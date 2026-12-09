@@ -1,0 +1,6 @@
+{
+  "name": "touge-drift",
+  "private": true,
+  "scripts": { "test": "node tests/smoke.cjs" },
+  "devDependencies": { "playwright-core": "1.57.0" }
+}
