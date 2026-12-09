@@ -1,0 +1,5 @@
+${x}
+./favicon.svg
+./fonts/barlow-condensed-extrabold-italic.ttf
+./images/akina-ae86.jpg
+/images/akina-ae86.jpg
