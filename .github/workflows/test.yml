@@ -1,0 +1,23 @@
+name: Test game
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Serve from a project subpath and test
+        run: |
+          mkdir -p /tmp/touge-test
+          ln -s "$GITHUB_WORKSPACE" /tmp/touge-test/project
+          python3 -m http.server 8000 --directory /tmp/touge-test &
+          BASE_URL=http://127.0.0.1:8000/project/ npm test
