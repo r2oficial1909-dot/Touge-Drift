@@ -10,7 +10,7 @@ Sirva a pasta por HTTP, por exemplo com `python3 -m http.server 8000`, e acesse 
 
 W/S aceleram e freiam, A/D dirigem, espaço aciona o freio de mão, R reposiciona o veículo, C muda a câmera, L liga/desliga os faróis e X aciona o pisca-alerta. Segure Z e pressione X para ligar ou desligar a seta conjugada. No celular, ative os controles mobile nas configurações.
 
-Na garagem é possível mudar as cores da carroceria e dos faróis. Em **Estética**, ajuste o offset e o camber das rodas e equipe os aerofólios Ducktail ou Rocket Bunny. Colisões com o tráfego e com as barreiras reduzem o ganho do combo atual em 50%.
+Na garagem é possível mudar as cores da carroceria e dos faróis. Em **Estética**, ajuste o offset (de -150 a +150 mm) e a cambagem (de -30° a +30°) das rodas e equipe os aerofólios Ducktail ou Rocket Bunny. Colisões com o tráfego e com as barreiras reduzem o ganho do combo atual em 50%.
 
 ## Publicação
 
