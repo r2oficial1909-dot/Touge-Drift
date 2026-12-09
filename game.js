@@ -29353,7 +29353,7 @@ function rN() {
     try {
         const t = JSON.parse(localStorage.getItem("touge-settings") || "{}");
         for (const e of ["mobile", "sound"]) typeof t[e] == "boolean" && (s[e] = t[e]);
-        typeof t.volume == "number" && (s.volume = Math.max(0, Math.min(100, t.volume))), typeof t.sensitivity == "number" && (s.sensitivity = Math.max(.6, Math.min(1.5, t.sensitivity))), (t.quality === "low" || t.quality === "auto" || t.quality === "high") && (s.quality = t.quality), t.camera === "close" && (s.camera = "close"), Object.hasOwn(Ra, t.paint) && (s.paint = t.paint), Object.hasOwn(HEADLIGHT_COLORS, t.headlight) && (s.headlight = t.headlight), typeof t.wheelOffset == "number" && (s.wheelOffset = Math.max(-40, Math.min(40, t.wheelOffset))), typeof t.camber == "number" && (s.camber = Math.max(-12, Math.min(0, t.camber))), (t.track === "akina" || t.track === "city") && (s.track = t.track), (t.timeOfDay === "day" || t.timeOfDay === "night") && (s.timeOfDay = t.timeOfDay)
+        typeof t.volume == "number" && (s.volume = Math.max(0, Math.min(100, t.volume))), typeof t.sensitivity == "number" && (s.sensitivity = Math.max(.6, Math.min(1.5, t.sensitivity))), (t.quality === "low" || t.quality === "auto" || t.quality === "high") && (s.quality = t.quality), t.camera === "close" && (s.camera = "close"), Object.hasOwn(Ra, t.paint) && (s.paint = t.paint), Object.hasOwn(HEADLIGHT_COLORS, t.headlight) && (s.headlight = t.headlight), typeof t.wheelOffset == "number" && (s.wheelOffset = Math.max(-150, Math.min(150, t.wheelOffset))), typeof t.camber == "number" && (s.camber = Math.max(-30, Math.min(30, t.camber))), (t.track === "akina" || t.track === "city") && (s.track = t.track), (t.timeOfDay === "day" || t.timeOfDay === "night") && (s.timeOfDay = t.timeOfDay)
     } catch {}
     return s
 }
@@ -30977,6 +30977,15 @@ function dy(s, t, e, a) {
     const l = new tg(o),
         u = l.attributes.position;
     for (let f = 0; f < u.count; f++) u.setXYZ(f, s * e, u.getY(f), u.getX(f));
+    // Both sides use the same shape, so orient each triangle outward before
+    // assigning outward normals. Double-sided materials otherwise flip the
+    // normal on one side and make its paint appear a different color.
+    const indices = l.index;
+    for (let f = 0; f < indices.count; f += 3) {
+        const a = indices.getX(f), b = indices.getX(f + 1), c = indices.getX(f + 2),
+            facing = (u.getY(b) - u.getY(a)) * (u.getZ(c) - u.getZ(a)) - (u.getZ(b) - u.getZ(a)) * (u.getY(c) - u.getY(a));
+        if (facing * s < 0) indices.setX(f + 1, c), indices.setX(f + 2, b)
+    }
     const h = new Float32Array(u.count * 3);
     for (let f = 0; f < u.count; f++) h[f * 3] = s;
     l.setAttribute("normal", new Kn(h, 3));
@@ -31941,8 +31950,8 @@ function HN({
         }), g.jsxs("div", {
             className: "stance-controls",
             children: [g.jsx("span", {className: "bench-caption", children: "AJUSTE DAS RODAS"}),
-                g.jsxs("label", {children: ["OFFSET: ", settings.wheelOffset, " mm", g.jsx("input", {type: "range", min: -40, max: 40, step: 1, value: settings.wheelOffset, onChange: ev => onSetting("wheelOffset", Number(ev.target.value))})]}),
-                g.jsxs("label", {children: ["CAMBER: ", settings.camber, "°", g.jsx("input", {type: "range", min: -12, max: 0, step: .5, value: settings.camber, onChange: ev => onSetting("camber", Number(ev.target.value))})]})]
+                g.jsxs("label", {children: ["OFFSET: ", settings.wheelOffset, " mm", g.jsx("input", {type: "range", min: -150, max: 150, step: 1, value: settings.wheelOffset, onChange: ev => onSetting("wheelOffset", Number(ev.target.value))})]}),
+                g.jsxs("label", {children: ["CAMBER: ", settings.camber, "°", g.jsx("input", {type: "range", min: -30, max: 30, step: .5, value: settings.camber, onChange: ev => onSetting("camber", Number(ev.target.value))})]})]
         }), g.jsxs("div", {
             className: "wheel-shop",
             children: [g.jsxs("div", {
