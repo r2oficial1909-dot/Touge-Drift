@@ -29290,6 +29290,14 @@ const b0 = {
         black: "Preto obsidiana",
         pink: "Rosa neon"
     },
+    FLAME_COLORS = {
+        orange: {label: "Laranja", color: "#ff9b32"},
+        blue: {label: "Azul", color: "#65aaff"},
+        purple: {label: "Roxo", color: "#d078ff"},
+        red: {label: "Vermelho", color: "#ff4545"},
+        green: {label: "Verde", color: "#72ff8a"},
+        white: {label: "Branco", color: "#fff7e8"}
+    },
     HEADLIGHT_COLORS = {
         warm: {
             label: "Branco quente",
@@ -29345,6 +29353,8 @@ function rN() {
         camera: "chase",
         paint: "panda",
         headlight: "warm",
+        flameColor: "orange",
+        flameIntensity: 100,
         wheelOffset: 0,
         camber: 0,
         track: "akina",
@@ -29353,7 +29363,7 @@ function rN() {
     try {
         const t = JSON.parse(localStorage.getItem("touge-settings") || "{}");
         for (const e of ["mobile", "sound"]) typeof t[e] == "boolean" && (s[e] = t[e]);
-        typeof t.volume == "number" && (s.volume = Math.max(0, Math.min(100, t.volume))), typeof t.sensitivity == "number" && (s.sensitivity = Math.max(.6, Math.min(1.5, t.sensitivity))), (t.quality === "low" || t.quality === "auto" || t.quality === "high") && (s.quality = t.quality), t.camera === "close" && (s.camera = "close"), Object.hasOwn(Ra, t.paint) && (s.paint = t.paint), Object.hasOwn(HEADLIGHT_COLORS, t.headlight) && (s.headlight = t.headlight), typeof t.wheelOffset == "number" && (s.wheelOffset = Math.max(-150, Math.min(150, t.wheelOffset))), typeof t.camber == "number" && (s.camber = Math.max(-30, Math.min(30, t.camber))), (t.track === "akina" || t.track === "city") && (s.track = t.track), (t.timeOfDay === "day" || t.timeOfDay === "night") && (s.timeOfDay = t.timeOfDay)
+        typeof t.volume == "number" && (s.volume = Math.max(0, Math.min(100, t.volume))), typeof t.sensitivity == "number" && (s.sensitivity = Math.max(.6, Math.min(1.5, t.sensitivity))), (t.quality === "low" || t.quality === "auto" || t.quality === "high") && (s.quality = t.quality), ["chase", "close", "cockpit"].includes(t.camera) && (s.camera = t.camera), Object.hasOwn(Ra, t.paint) && (s.paint = t.paint), Object.hasOwn(HEADLIGHT_COLORS, t.headlight) && (s.headlight = t.headlight), Object.hasOwn(FLAME_COLORS, t.flameColor) && (s.flameColor = t.flameColor), typeof t.flameIntensity == "number" && (s.flameIntensity = Math.max(0, Math.min(200, t.flameIntensity))), typeof t.wheelOffset == "number" && (s.wheelOffset = Math.max(-150, Math.min(150, t.wheelOffset))), typeof t.camber == "number" && (s.camber = Math.max(-30, Math.min(30, t.camber))), (t.track === "akina" || t.track === "city") && (s.track = t.track), (t.timeOfDay === "day" || t.timeOfDay === "night") && (s.timeOfDay = t.timeOfDay)
     } catch {}
     return s
 }
@@ -31208,7 +31218,7 @@ function UN(s, t, e, a) {
             const M = new ce(A, _);
             return M.castShadow = !0, M.receiveShadow = !0, M
         };
-    return o.add(u(.455, .535, .866, .918)), o.add(u(.442, .462, .914, .928, a)), o.userData.centerZ = s, o
+    return o.add(u(.455, .56, .866, .985)), o.add(u(.442, .467, .978, .995, a)), o.userData.centerZ = s, o
 }
 
 function ON(s, t, e, a) {
@@ -31269,7 +31279,7 @@ function ON(s, t, e, a) {
 function ag(s, t, r = {}) {
     for (const a of Ca)
         for (const o of cu) s.aero[a][o].visible = t[a] === o;
-    const e = t.fenders === "race" ? .105 : t.fenders === "street" ? .035 : 0,
+    const e = t.fenders === "race" ? .105 : t.fenders === "street" ? .075 : 0,
         n = (r.offset || 0) / 1e3,
         i = (r.camber || 0) * Math.PI / 180;
     if (s.wheels && s.wheels.forEach((a, o) => {
@@ -31309,6 +31319,58 @@ function PN(s, t, e) {
 function wM(s, t) {
     for (const e of s.wheelFaces)
         for (const a of Ur) e[a.id].visible = a.id === t
+}
+
+// A compact right-hand-drive AE86 cabin. Gauge texture is updated from the
+// actual simulation rather than from a fixed decorative dashboard.
+function createDriverInterior() {
+    const group = new ni;
+    group.name = "Interior AE86";
+    const dark = new oe({color: "#171d1c", roughness: .9}),
+        trim = new oe({color: "#313a38", roughness: .72}),
+        seat = new oe({color: "#30383a", roughness: .95}),
+        metal = new oe({color: "#858e87", metalness: .7, roughness: .32});
+    function box(name, w, h, d, x, y, z, material) {
+        const mesh = new ce(new Xe(w, h, d), material);
+        mesh.name = name; mesh.position.set(x, y, z); group.add(mesh); return mesh
+    }
+    box("Painel", 1.48, .22, .3, 0, .91, -.42, dark);
+    box("Console central", .24, .22, .65, 0, .65, .04, trim);
+    for (const x of [-.43, .43]) {
+        box("Assento", .48, .13, .55, x, .57, .42, seat);
+        box("Encosto", .46, .48, .12, x, .83, .68, seat);
+        box("Encosto de cabeça", .29, .16, .12, x, 1.13, .68, seat)
+    }
+    const wheel = new ni;
+    wheel.name = "Volante funcional"; wheel.position.set(.43, 1.01, -.04);
+    const rim = new ce(new Tf(.185, .022, 8, 32), dark); wheel.add(rim);
+    for (let i = 0; i < 3; i++) {
+        const spoke = new ce(new Xe(.024, .16, .018), metal);
+        spoke.rotation.z = i * Math.PI * 2 / 3; spoke.position.set(-Math.sin(spoke.rotation.z) * .07, Math.cos(spoke.rotation.z) * .07, 0); wheel.add(spoke)
+    }
+    wheel.add(new ce(new Tf(.05, .025, 8, 20), dark));
+    group.add(wheel);
+    const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 256;
+    const ctx = canvas.getContext("2d"), texture = new Hn(canvas);
+    texture.colorSpace = un;
+    const panel = new ce(new ci(.48, .22), new Na({map: texture, side: Dn}));
+    panel.name = "Painel de instrumentos funcional"; panel.position.set(.43, 1.045, -.245); group.add(panel);
+    const update = (speed, rpm, gear, lamps) => {
+        ctx.fillStyle = "#101915"; ctx.fillRect(0, 0, 512, 256);
+        const dial = (cx, title, value, max, display) => {
+            ctx.beginPath(); ctx.arc(cx, 115, 88, 0, Math.PI * 2); ctx.fillStyle = "#222c27"; ctx.fill(); ctx.strokeStyle = "#a6b7a5"; ctx.lineWidth = 5; ctx.stroke();
+            for (let i = 0; i <= 10; i++) { const a = Math.PI * .75 + i * Math.PI * 1.5 / 10; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a)*65,115 + Math.sin(a)*65); ctx.lineTo(cx + Math.cos(a)*78,115 + Math.sin(a)*78); ctx.strokeStyle = "#dce6d8"; ctx.lineWidth = 3; ctx.stroke() }
+            const angle = Math.PI * .75 + Math.min(1, Math.max(0, value / max)) * Math.PI * 1.5;
+            ctx.beginPath(); ctx.moveTo(cx,115); ctx.lineTo(cx + Math.cos(angle)*65,115 + Math.sin(angle)*65); ctx.strokeStyle = "#ff563e"; ctx.lineWidth = 5; ctx.stroke();
+            ctx.fillStyle = "#e5f1e1"; ctx.textAlign = "center"; ctx.font = "bold 17px sans-serif"; ctx.fillText(title,cx,175); ctx.font = "bold 25px sans-serif"; ctx.fillText(display,cx,135)
+        };
+        dial(130, "KM/H", speed, 240, String(Math.round(speed)));
+        dial(382, "RPM", rpm, 8500, String(Math.round(rpm / 100) / 10) + "k");
+        ctx.fillStyle = lamps ? "#9bff73" : "#809180"; ctx.textAlign = "center"; ctx.font = "bold 20px sans-serif"; ctx.fillText("MARCHA " + (gear < 0 ? "R" : gear),256,228);
+        texture.needsUpdate = !0
+    };
+    update(0, 950, 1, !0);
+    return {group, wheel, panel, update}
 }
 
 function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
@@ -31357,11 +31419,13 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
             clearcoat: 1,
             clearcoatRoughness: .06,
             envMapIntensity: 1.22,
+            transparent: !0, opacity: .28, depthWrite: !1,
             side: Dn
         }) : new oe({
             color: "#273f49",
             roughness: .16,
             metalness: .18,
+            transparent: !0, opacity: .28, depthWrite: !1,
             side: Dn
         }),
         x = new oe({
@@ -31476,7 +31540,11 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
             const Ce = new ce(new Tn(.242, .242, .085, 18, 1, !0), x);
             Ce.rotation.z = Math.PI / 2, Ce.position.x = j * .118, Ce.visible = t.fenders !== "stock", $.add(Ce), Y.push(Ce), q.add($), P.add(q), U.push($), H.push(q), G < 0 && N.push(q)
         }
+    const cabin = createDriverInterior();
+    o.add(cabin.group);
     const V = {
+        model: o,
+        cabin,
         group: P,
         chassis: E,
         wheelMounts: H,
@@ -31502,7 +31570,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     return V.setNight = G => {
         const j = nt && (G || F);
         A.emissiveIntensity = j ? G ? 3.4 : 1.3 : .02;
-        for (const q of M) q.group.visible = j, q.group.position.y = j ? 1.045 : .99, q.cap.position.y = j ? .15 : .03, q.housing.visible = j, q.lens.visible = j;
+        for (const q of M) q.group.visible = !0, q.group.position.y = .976, q.cap.position.y = j ? .158 : .01, q.housing.visible = j, q.lens.visible = j;
         v.emissiveIntensity = G ? 1.6 : .5
     }, V.setLamps = (G, j) => {
         nt = G, F = G && !j, V.setNight(j)
@@ -33045,7 +33113,7 @@ function JN() {
                 onBack: jt,
                 onCameraToggle: () => t(St => ({
                     ...St,
-                    camera: St.camera === "chase" ? "close" : "chase"
+                    camera: St.camera === "chase" ? "close" : St.camera === "close" ? "cockpit" : "chase"
                 }))
             }, E)
         }), M && g.jsx(YN, {
@@ -33176,6 +33244,9 @@ function JN() {
                         }), g.jsx("option", {
                             value: "close",
                             children: "Próxima ao carro"
+                        }), g.jsx("option", {
+                            value: "cockpit",
+                            children: "Interior / motorista"
                         })]
                     })]
                 }), g.jsxs("div", {
@@ -33454,6 +33525,19 @@ function JN() {
                             onClick: () => st("headlight", St), "aria-label": `Farol ${HEADLIGHT_COLORS[St].label}`, "aria-pressed": s.headlight === St,
                             children: s.headlight === St && g.jsx(la, {size: 17})
                         }, St))})]
+                }), g.jsxs("div", {
+                    className: "paint-row headlight-row",
+                    children: [g.jsxs("div", {children: [g.jsx("span", {className: "eyebrow", children: "COR DO FOGO"}), g.jsx("p", {children: FLAME_COLORS[s.flameColor].label})]}),
+                        g.jsx("div", {className: "paint-options", children: Object.keys(FLAME_COLORS).map(St => g.jsx("button", {
+                            className: `paint-option ${s.flameColor===St?"selected":""}`, style: {"--paint": FLAME_COLORS[St].color},
+                            onClick: () => st("flameColor", St), "aria-label": `Fogo ${FLAME_COLORS[St].label}`, "aria-pressed": s.flameColor === St,
+                            children: s.flameColor === St && g.jsx(la, {size: 17})
+                        }, St))})]
+                }), g.jsxs("div", {className: "stance-controls flame-controls", children: [
+                    g.jsxs("label", {children: ["INTENSIDADE DO FOGO: ", s.flameIntensity, "%", g.jsx("input", {
+                        type: "range", min: 0, max: 200, step: 5, value: s.flameIntensity,
+                        "aria-label": "Intensidade do fogo", onChange: ev => st("flameIntensity", Number(ev.target.value))
+                    })]}), g.jsx("small", {children: "0% desliga as chamas; elas aparecem nas trocas de marcha e desacelerações."})]
                 }), g.jsxs("button", {
                     className: "vehicle-custom-shortcut",
                     onClick: () => C("custom"),
@@ -35526,7 +35610,7 @@ function pD() {
     s.width = 64, s.height = 128;
     const t = s.getContext("2d"),
         e = t.createLinearGradient(0, 128, 0, 0);
-    e.addColorStop(0, "rgba(255,255,240,1)"), e.addColorStop(.16, "rgba(255,232,150,0.96)"), e.addColorStop(.38, "rgba(255,163,44,0.78)"), e.addColorStop(.66, "rgba(226,74,18,0.34)"), e.addColorStop(1, "rgba(150,26,6,0)"), t.fillStyle = e, t.beginPath(), t.moveTo(32, 128), t.bezierCurveTo(6, 96, 4, 52, 32, 0), t.bezierCurveTo(60, 52, 58, 96, 32, 128), t.fill();
+    e.addColorStop(0, "rgba(255,255,255,1)"), e.addColorStop(.16, "rgba(255,255,255,0.96)"), e.addColorStop(.38, "rgba(255,255,255,0.78)"), e.addColorStop(.66, "rgba(255,255,255,0.34)"), e.addColorStop(1, "rgba(255,255,255,0)"), t.fillStyle = e, t.beginPath(), t.moveTo(32, 128), t.bezierCurveTo(6, 96, 4, 52, 32, 0), t.bezierCurveTo(60, 52, 58, 96, 32, 128), t.fill();
     const a = new Hn(s);
     return a.colorSpace = un, a
 }
@@ -35604,6 +35688,8 @@ class mD {
     cursor = 0;
     glow = 0;
     lightEnabled = !0;
+    flameColor = "orange";
+    intensity = 1;
     constructor(t = 8) {
         this.group.name = "Exhaust flames", this.texture = pD(), this.geometry = new ci(.62, 1.5), this.geometry.translate(0, .75, 0);
         for (let l = 0; l < t; l++) {
@@ -35631,7 +35717,7 @@ class mD {
         e.width = e.height = 64;
         const a = e.getContext("2d"),
             o = a.createRadialGradient(32, 32, 2, 32, 32, 32);
-        o.addColorStop(0, "rgba(255,190,80,0.95)"), o.addColorStop(.35, "rgba(255,120,30,0.45)"), o.addColorStop(1, "rgba(255,70,10,0)"), a.fillStyle = o, a.fillRect(0, 0, 64, 64), this.glowTexture = new Hn(e), this.roadGlow = new ce(new ci(2.8, 3.8), new Na({
+        o.addColorStop(0, "rgba(255,255,255,0.95)"), o.addColorStop(.35, "rgba(255,255,255,0.45)"), o.addColorStop(1, "rgba(255,255,255,0)"), a.fillStyle = o, a.fillRect(0, 0, 64, 64), this.glowTexture = new Hn(e), this.roadGlow = new ce(new ci(2.8, 3.8), new Na({
             map: this.glowTexture,
             transparent: !0,
             opacity: 0,
@@ -35640,12 +35726,26 @@ class mD {
             toneMapped: !1
         })), this.roadGlow.visible = !1, this.roadGlow.renderOrder = 5, this.group.add(this.roadGlow), this.light = new KS("#ff9b32", 0, 9, 2), this.light.visible = !1, this.group.add(this.light)
     }
+    setAppearance(color, intensity) {
+        this.flameColor = Object.hasOwn(FLAME_COLORS, color) ? color : "orange";
+        this.intensity = Mi.clamp(Number.isFinite(intensity) ? intensity / 100 : 1, 0, 2);
+        const tint = FLAME_COLORS[this.flameColor].color;
+        this.light.color.set(tint), this.roadGlow.material.color.set(tint);
+        for (const flame of this.flames) flame.material.color.set(tint);
+        if (this.intensity === 0) {
+            this.glow = 0;
+            for (const flame of this.flames) flame.life = 0, flame.mesh.visible = !1, flame.material.opacity = 0;
+            this.roadGlow.visible = this.light.visible = !1
+        }
+    }
     burst(t, e, a, o) {
+        if (this.intensity <= 0) return;
+        o *= this.intensity;
         const l = o > .7 ? 3 : o > .45 ? 2 : 1;
         this.scratchAim.copy(e).normalize(), this.scratchBasis.lookAt(this.scratchZero, this.scratchAim, a);
         for (let u = 0; u < l; u++) {
             const h = this.flames[this.cursor++ % this.flames.length];
-            h.life = 1, h.span = .16 + Math.random() * .12 + o * .16, h.reach = (.62 + Math.random() * .5) * (.7 + o * 1.05), h.spin = (Math.random() - .5) * 1.6, h.mesh.position.copy(t), h.mesh.visible = !0, h.mesh.quaternion.setFromRotationMatrix(this.scratchBasis), h.mesh.rotateX(Math.PI / 2), h.mesh.rotateY(h.spin), h.mesh.scale.set(.9 + o * .55, h.reach, 1), h.material.opacity = 0, h.material.color.setHSL(.09 - o * .02, .95, .58 + o * .12)
+            h.life = 1, h.span = .16 + Math.random() * .12 + o * .16, h.reach = (.62 + Math.random() * .5) * (.7 + o * 1.05), h.spin = (Math.random() - .5) * 1.6, h.mesh.position.copy(t), h.mesh.visible = !0, h.mesh.quaternion.setFromRotationMatrix(this.scratchBasis), h.mesh.rotateX(Math.PI / 2), h.mesh.rotateY(h.spin), h.mesh.scale.set(.9 + o * .55, h.reach, 1), h.material.opacity = 0, h.material.color.set(FLAME_COLORS[this.flameColor].color)
         }
         this.roadGlow.position.copy(t).addScaledVector(e, .8), this.roadGlow.quaternion.setFromAxisAngle(a, Math.atan2(e.x, e.z)), this.roadGlow.rotateX(-Math.PI / 2), this.light.position.copy(t).addScaledVector(e, .35), this.light.visible = !0, this.glow = Math.max(this.glow, o)
     }
@@ -35655,9 +35755,9 @@ class mD {
             if (a.life <= 0) continue;
             a.life = Math.max(0, a.life - t / a.span);
             const o = Math.pow(a.life, .55);
-            a.material.opacity = o * .98, a.mesh.scale.y = a.reach * (.7 + (1 - a.life) * .55), a.mesh.scale.x = .95 + (1 - a.life) * .4, e = Math.max(e, a.material.opacity), a.life <= 0 && (a.mesh.visible = !1, a.material.opacity = 0)
+            a.material.opacity = Math.min(1, o * .98 * this.intensity), a.mesh.scale.y = a.reach * (.7 + (1 - a.life) * .55), a.mesh.scale.x = .95 + (1 - a.life) * .4, e = Math.max(e, a.material.opacity), a.life <= 0 && (a.mesh.visible = !1, a.material.opacity = 0)
         }
-        this.glow = Math.max(e, this.glow - t * 7), this.light.intensity = this.glow * 34, this.light.visible = this.lightEnabled && this.glow > .005, this.roadGlow.visible = this.glow > .005, this.roadGlow.material.opacity = this.glow * .72
+        this.glow = Math.max(e, this.glow - t * 7), this.light.intensity = this.glow * 34 * this.intensity, this.light.visible = this.lightEnabled && this.glow > .005, this.roadGlow.visible = this.glow > .005, this.roadGlow.material.opacity = Math.min(1, this.glow * .72 * this.intensity)
     }
     setPerformance(t) {
         this.lightEnabled = t, this.light.visible = t && this.glow > .005
@@ -35921,6 +36021,8 @@ class _D {
     fpsFrames = 0;
     qualityElapsed = 0;
     shadowElapsed = 0;
+    cockpitSteer = 0;
+    gaugeElapsed = 0;
     worldQuality = "high";
     constructor(t, e, a, o, l = () => {}, u = hu, h = kl, d = "akina", f = "day", x = zr, _ = "stock") {
         this.host = t, this.settings = e, this.mode = a, this.onStats = o, this.onEarn = l, this.appearance = h, this.stance = {
@@ -35963,7 +36065,7 @@ class _D {
                 const R = M("#ffac32", 1.85);
                 R.name = `Pisca-alerta: reflexo ${T} ${C}`, R.visible = !1, this.hazardGlows.push(R)
             }
-        this.setHeadlightColor(e.headlight || "warm"), this.applyTimeOfDay(), this.skidMarks = new fn(new ci(.19, .95), new Na({
+        this.setHeadlightColor(e.headlight || "warm"), this.flames.setAppearance(e.flameColor || "orange", e.flameIntensity ?? 100), this.applyTimeOfDay(), this.skidMarks = new fn(new ci(.19, .95), new Na({
             color: "#16211d",
             transparent: !0,
             opacity: .43,
@@ -36087,7 +36189,7 @@ class _D {
         this.settings = t, this.car.body.color.set(Ra[t.paint]), this.car.sidePaint.color.set(Ra[t.paint]), this.car.sidePaint.emissive.set(Ra[t.paint]), this.stance = {
             offset: t.wheelOffset || 0,
             camber: t.camber || 0
-        }, ag(this.car, this.appearance, this.stance), this.setHeadlightColor(t.headlight || "warm");
+        }, ag(this.car, this.appearance, this.stance), this.setHeadlightColor(t.headlight || "warm"), this.flames.setAppearance(t.flameColor || "orange", t.flameIntensity ?? 100);
         const e = t.quality === "high" ? "high" : "low";
         e !== this.worldQuality && (this.worldQuality = e, this.teardownWorld(), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.applyTimeOfDay(), this.resetVehicle(!0), this.flames.setPerformance(this.worldQuality === "high")), this.renderScale = t.quality === "high" ? 1 : t.quality === "low" ? .65 : this.renderScale, this.renderer.setPixelRatio(Math.min(devicePixelRatio, t.quality === "high" ? 1.25 : 1) * this.renderScale), this.stats.renderScale = Math.round(this.renderScale * 100);
         const a = t.quality === "high";
@@ -36246,6 +36348,12 @@ class _D {
             M.position.y = Se.wheelRadius + T, A < 2 && (M.rotation.y = this.dynamics.steerAngle), o.wheels[A].rotation.x -= this.dynamics.wheelSpeed[A] * t
         }
         this.car.brakeLight.emissiveIntensity = this.controls.brake || this.controls.drift ? 2.7 : .45;
+        o.cabin.wheel.rotation.z = this.dynamics.steerAngle * 3;
+        this.gaugeElapsed += t;
+        if (this.gaugeElapsed >= .1 || t === 0) {
+            o.cabin.update(this.stats.speed, this.dynamics.rpm, this.stats.gear, this.lampsOn);
+            this.gaugeElapsed = 0
+        }
         const S = 44 / Rm;
         this.sun.target.position.set(Math.round(this.x / S) * S, Math.round(this.y / S) * S, Math.round(this.z / S) * S), this.sun.position.copy(this.sun.target.position).add(wm), this.shadowElapsed += t, (t === 0 || this.shadowElapsed >= 1 / 30) && (o.shadows.update(o.group.quaternion, o.chassis, wm, this.renderer.shadowMap.enabled, this.localGroundHeight), this.shadowElapsed = 0), this.updateLightReflections()
     }
@@ -36257,6 +36365,21 @@ class _D {
         return (u.height - l) / Math.max(.2, this.roadUp.y - u.slopeX * this.roadUp.x - u.slopeZ * this.roadUp.z)
     };
     updateCamera(t, e = !1) {
+        if (this.settings.camera === "cockpit") {
+            this.cockpitSteer = e ? this.dynamics.steerAngle : Mi.damp(this.cockpitSteer, this.dynamics.steerAngle, 6, t);
+            this.car.model.updateWorldMatrix(!0, !1);
+            this.desiredCamera.set(.43, 1.27, .44).applyMatrix4(this.car.model.matrixWorld);
+            const turn = this.cockpitSteer * .55;
+            this.lookTarget.set(.43 - Math.sin(turn) * 10, 1.24, .44 - Math.cos(turn) * 10).applyMatrix4(this.car.model.matrixWorld);
+            this.camera.position.copy(this.desiredCamera), this.camera.up.set(0, 1, 0).transformDirection(this.car.model.matrixWorld), this.camera.lookAt(this.lookTarget);
+            this.camera.near = .05;
+            const fov = Mi.damp(this.camera.fov, 70, 6, t);
+            if (Math.abs(fov - this.camera.fov) > .01) this.camera.fov = fov;
+            this.camera.updateProjectionMatrix(), this.envLighting.follow(this.camera.position), this.world.updateFocus?.(this.x, this.z);
+            return
+        }
+        this.camera.up.set(0, 1, 0);
+        if (this.camera.near !== .15) this.camera.near = .15, this.camera.updateProjectionMatrix();
         const a = Math.hypot(this.vx, this.vz),
             o = ei[this.nearestIndex],
             l = this.settings.camera === "close" ? 7 : 10.5;
