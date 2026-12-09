@@ -1,0 +1,61 @@
+name: Fetch game build from preview
+
+on:
+  push:
+    branches: [arena/db547207-aumaoisa]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download game build
+        run: |
+          set -euo pipefail
+          BASE="https://01a25bad-d071-78cf-9b3d-c0ec324178e5.arena.site"
+          OUT="recovered"
+          mkdir -p "$OUT"
+
+          echo "== index.html =="
+          curl -sSL --max-time 60 -o "$OUT/index.html" "$BASE/index.html"
+          wc -c "$OUT/index.html"
+
+          echo "== extract referenced paths =="
+          # paths referenced in html/js/css: src/href attributes + string literals
+          {
+            grep -oE '(src|href)=["'"'"'][^"'"'"']+["'"'"']' "$OUT/index.html" | sed -E 's/^(src|href)=["'"'"']//; s/["'"'"']$//'
+            grep -oE '["'"'"'`](/[^"'"'"'` ]+\.(js|mjs|css|png|jpg|jpeg|webp|gif|svg|ico|ttf|otf|eot|woff2?|mp3|ogg|wav|m4a|mp4|webm|json|txt|xml|webmanifest))["'"'"'`]' "$OUT/index.html" | tr -d '"'"'"'`'
+            grep -oE 'url\((/[^)]+)\)' "$OUT/index.html" | sed -E 's/^url\(//; s/\)$//'
+          } | sed 's/[?#].*$//' | grep -vE '^https?://' | grep -vE '^$' | grep -vE '^/(index\.html)$' | sort -u > "$OUT/paths.txt" || true
+          cat "$OUT/paths.txt"
+
+          echo "== download referenced assets =="
+          while IFS= read -r p; do
+            [ -z "$p" ] && continue
+            dest="$OUT$p"
+            mkdir -p "$(dirname "$dest")"
+            code=$(curl -sSL --max-time 60 -o "$dest" -w '%{http_code}' "$BASE$p" || echo "000")
+            if [ "$code" != "200" ]; then
+              echo "SKIP $p -> $code"
+              rm -f "$dest"
+            else
+              echo "OK   $p ($(wc -c < "$dest") bytes)"
+            fi
+          done < "$OUT/paths.txt"
+
+          echo "== og image (screenshot of game) =="
+          curl -sSL --max-time 60 -o "$OUT/og-image.png" "https://screenshot-taker-prod.weichiang.workers.dev/message/01a25bad-d071-78cf-9b3d-c0ec324178e5/og-image.png" || true
+
+          echo "== done =="
+          find "$OUT" -type f | sort
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-build
+          path: recovered/
+          if-no-files-found: error
