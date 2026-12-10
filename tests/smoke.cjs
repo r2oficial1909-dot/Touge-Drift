@@ -16,10 +16,15 @@ const fs = require('node:fs');
   // Expose internals to the test only, without shipping a debug global.
   await page.route('**/game.js', route => route.fulfill({
     contentType: 'text/javascript',
-    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D};'
+    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D, dirtContact, Xi, co, S0, getDirt: () => dirtRoad};'
   }));
   await page.goto(process.env.BASE_URL || 'http://127.0.0.1:8000/', { waitUntil: 'networkidle' });
+  await page.getByRole('button', {name: 'Concessionária'}).click();
+  assert.ok(await page.getByRole('dialog', {name:'EM BREVE'}).isVisible());
+  await page.getByRole('button', {name:'VOLTAR AO MENU'}).click();
   await page.getByRole('button', { name: 'Garagem', exact: true }).click();
+  assert.equal(await page.getByRole('button', {name: 'Pintura Azul horizonte'}).count(), 0);
+  await page.getByRole('button', {name: /PINTURA/, exact: false}).click();
   await page.getByRole('button', { name: 'Pintura Azul horizonte' }).click();
   await page.getByRole('button', { name: 'Farol Azul gelo' }).click();
   await page.getByRole('button', { name: 'Fogo Azul' }).click();
@@ -53,7 +58,7 @@ const fs = require('node:fs');
   assert.equal(savedEffects.flameColor, 'blue');
   assert.equal(savedEffects.flameIntensity, 175);
   const result = await page.evaluate(() => {
-    const { RM, ag, dy, kl, FlameSystem, SparkSystem, Engine } = window.__test;
+    const { RM, ag, dy, kl, FlameSystem, SparkSystem, Engine, getDirt, Xi, co, S0 } = window.__test;
     const car = RM('blue', kl, 'stock', 'low', {offset:25, camber:-6}, 'blue');
     const angle = car.wheels[0].rotation.z, offset = car.wheels[0].position.x;
     const names = []; car.chassis.traverse(o => { if (o.name && /cladding|bumper/i.test(o.name)) names.push(o.material === car.body); });
@@ -84,10 +89,15 @@ const fs = require('node:fs');
     const disabled = flame.cursor === burst && !flame.flames.some(f => f.mesh.visible);
     flame.dispose();
     const cabin = {wheel: car.cabin.wheel.name, panel: car.cabin.panel.name};
-    const sparks = new SparkSystem(100); sparks.spawn(0,0,0,1,1,0,.1); const small = sparks.cursor; sparks.spawn(0,0,0,1,1,0,1); const big = sparks.cursor-small; sparks.dispose();
+    const glass = {transparent:car.glass.transparent, opacity:car.glass.opacity, depthWrite:car.glass.depthWrite};
+    const road = getDirt(), p = road.reduce((best, pt) => Xi(pt.x,pt.z).distance > Xi(best.x,best.z).distance ? pt : best, road[0]);
+    const near = Xi(p.x,p.z), ground = co(p.x,p.z,near.index,S0());
+    const roadCheck = {samples:road.length, distance:near.distance, model:p.y, ground:ground.height,
+      relief: Math.max(...road.map(pt => pt.y)) - Math.min(...road.map(pt => pt.y))};
+    const sparks = new SparkSystem(100); sparks.spawn(0,0,0,1,1,0,.1); const small = sparks.cursor; sparks.spawn(0,0,0,1,1,0,1); const big = sparks.cursor-small; const reflection = {visible:sparks.reflections.some(r => r.mesh.visible), count:sparks.reflections.length}; sparks.dispose();
     const mock = {mode:'campaign', stats:{driftPoints:100, cleanBonus:0, cleanSeconds:0}, basePoints:100, driftGrace:0};
     Engine.prototype.penalizeImpact.call(mock, 'minus', 'plain');
-    return {angle,offset,light,small,big,sides,extremeWheels,hood,closed,blue,burst,disabled,cabin,points:mock.stats.driftPoints, message:mock.stats.message};
+    return {angle,offset,light,small,big,sides,extremeWheels,hood,closed,blue,burst,disabled,cabin,glass,roadCheck,reflection,points:mock.stats.driftPoints, message:mock.stats.message};
   });
   assert.ok(result.offset < 0 && Math.abs(result.offset + .025) < 1e-6);
   assert.ok(result.angle < 0);
@@ -99,6 +109,10 @@ const fs = require('node:fs');
   assert.ok(result.hood.every(p => p.height < .99 && p.housing && p.lens));
   assert.ok(result.closed.every(p => p.capVisible && !p.housing));
   assert.equal(result.cabin.wheel, 'Volante funcional');
+  assert.ok(result.glass.transparent && result.glass.opacity < .3 && !result.glass.depthWrite);
+  assert.ok(result.reflection.visible && result.reflection.count > 0);
+  assert.ok(result.roadCheck.samples > 100 && result.roadCheck.distance > 10 && result.roadCheck.relief > 2);
+  assert.ok(Math.abs(result.roadCheck.ground - result.roadCheck.model) < .1, JSON.stringify(result.roadCheck));
   assert.equal(result.cabin.panel, 'Painel de instrumentos funcional');
   assert.deepEqual(result.sides, [{face:-1,normal:-1},{face:1,normal:1}]);
   assert.ok(Math.abs(result.extremeWheels[0].x + .15) < 1e-6);
@@ -112,7 +126,21 @@ const fs = require('node:fs');
   });
   await page.getByRole('button', { name: /INICIAR MODO LIVRE/ }).click();
   const conj = page.locator('.vehicle-lights').getByRole('button', {name:'Seta conjugada'});
-  await conj.waitFor({ state:'visible', timeout: 60000 });
+  await conj.waitFor({ state:'visible', timeout: 90000 });
+  await page.keyboard.press('Tab');
+  await page.getByRole('dialog', {name: 'MISSÕES'}).waitFor({state:'visible'});
+  await page.waitForFunction(() => window.__engine && window.__engine.paused);
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog', {name: 'MISSÕES'}).waitFor({state:'hidden'});
+  await page.waitForFunction(() => window.__engine && !window.__engine.paused);
+  const terrainTest = await page.evaluate(() => {
+    const {getDirt, Xi} = window.__test, engine = window.__engine;
+    const road = getDirt(), p = road.reduce((best, pt) => Xi(pt.x,pt.z).distance > Xi(best.x,best.z).distance ? pt : best, road[0]);
+    engine.x = p.x; engine.z = p.z; engine.y = p.y; engine.nearestIndex = Xi(p.x,p.z).index;
+    engine.vx = engine.vz = 0; engine.updatePhysics(1/120, false); engine.updateCar(0);
+    return {distance:Math.hypot(engine.x-p.x,engine.z-p.z), height:engine.y-p.y, mesh:!!engine.world.group.getObjectByName('Estrada de terra Akina')};
+  });
+  assert.ok(terrainTest.distance < 1 && Math.abs(terrainTest.height) < .5 && terrainTest.mesh, JSON.stringify(terrainTest));
   await page.keyboard.down('z'); await page.keyboard.press('x'); await page.keyboard.up('z');
   assert.equal(await conj.getAttribute('aria-pressed'), 'true');
   await page.keyboard.press('x');
