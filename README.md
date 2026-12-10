@@ -8,7 +8,7 @@ Sirva a pasta por HTTP, por exemplo com `python3 -m http.server 8000`, e acesse 
 
 ## Controles
 
-W/S aceleram e freiam, A/D dirigem, espaço aciona o freio de mão, R reposiciona o veículo, C alterna entre as câmeras panorâmica, próxima e interna (a visão do motorista acompanha a direção), L liga/desliga os faróis e X aciona o pisca-alerta. Segure Z e pressione X para ligar ou desligar a seta conjugada. No celular, ative os controles mobile nas configurações.
+W/S aceleram e freiam, A/D dirigem, espaço aciona o freio de mão, R reposiciona o veículo, C alterna entre as câmeras panorâmica, próxima e interna (a visão interna permanece alinhada à carroceria, sem seguir as rodas), L liga/desliga os faróis e X aciona o pisca-alerta. Segure Z e pressione X para ligar ou desligar a seta conjugada. No celular, ative os controles mobile nas configurações.
 
 Na garagem é possível mudar as cores da carroceria, dos faróis e das chamas, além de regular a intensidade do fogo de 0% a 200%. As chamas aparecem em situações como trocas de marcha e desaceleração; 0% as desliga. Em **Estética**, ajuste o offset (de -150 a +150 mm) e a cambagem (de -30° a +30°) das rodas e equipe os aerofólios Ducktail ou Rocket Bunny. Colisões com o tráfego e com as barreiras reduzem o ganho do combo atual em 50%.
 
@@ -18,8 +18,8 @@ A ação `.github/workflows/deploy-pages.yml` publica a pasta do jogo no GitHub 
 
 As fontes Barlow são distribuídas sob a licença em `fonts/OFL.txt`.
 
-Na garagem, a aba **Pintura** reúne as cores do carro, dos faróis e do fogo. Durante a sessão, pressione **Tab** para abrir as missões; a tela de missões mostra “EM BREVE”. Em Akina Pass há uma estrada de terra com relevo que atravessa a montanha.
+Na garagem, a aba **Pintura** reúne as cores do carro, dos faróis e do fogo, além de adesivos: Vazio, Panda com segunda cor, e Drift com patrocínios fictícios e nome do piloto. As escolhas aparecem na prévia e no jogo e são salvas no navegador. Durante a sessão, pressione **Tab** para abrir as missões; a tela de missões mostra “EM BREVE”. Em Akina Pass há uma estrada de terra com relevo que atravessa a montanha.
 
-Na primeira visita, escolha **Modo mobile** ou **Modo desktop**; a escolha é salva no navegador e pode ser alterada em Configurações. No mobile, o HUD mantém velocidade, pausa e controles principais visíveis; toque em **MAIS** para acessar luzes, mapa, câmera e reposicionamento. O editor de controles continua disponível. O motor usa síntese de seis cilindros turbo inspirada no 2JZ, não uma gravação de um Supra. O núcleo de síntese em `audio/engine-worklet.js` é de RawCommit, sob a licença MIT em `audio/LICENSE-engine-synth.txt`; navegadores sem AudioWorklet usam o som anterior como alternativa.
+Na primeira visita, escolha **Modo mobile** ou **Modo desktop**; a escolha é salva no navegador e pode ser alterada em Configurações. Em seguida, informe um nome de piloto de 2 a 10 caracteres, que também pode ser alterado em Configurações. No mobile, o HUD mantém velocidade, pausa e controles principais visíveis; toque em **MAIS** para acessar luzes, mapa, câmera e reposicionamento. O editor de controles continua disponível. O motor usa síntese de seis cilindros turbo inspirada no 2JZ, não uma gravação de um Supra. O núcleo de síntese em `audio/engine-worklet.js` é de RawCommit, sob a licença MIT em `audio/LICENSE-engine-synth.txt`; navegadores sem AudioWorklet usam o som anterior como alternativa.
 
 Em **Configurações → Cenário → Clima**, escolha tempo limpo, chuva, neve ou névoa; a escolha fica salva e funciona em Akina e na cidade. A chuva traz gotas, água escorrendo e poças visuais; a neve reduz a aderência dos pneus e a névoa limita a visibilidade. Na câmera interna, as mãos acompanham o volante e se movem para o câmbio e para o freio de mão. A estrada de terra em Akina tem cercas de madeira e casinhas próximas à floresta.
