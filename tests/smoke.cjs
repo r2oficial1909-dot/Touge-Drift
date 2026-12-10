@@ -271,7 +271,7 @@ const fs = require('node:fs');
   assert.ok(result.lowering.progress > .49 && result.lowering.progress < .51 && result.lowering.light === 0);
   assert.ok(result.hood.every(p => p.height < .99 && p.housing && p.lens && Math.abs(p.cap-.158)<1e-6));
   assert.ok(result.closed.every(p => p.capVisible && !p.housing));
-  assert.equal(result.cabin.wheel, 'Volante de drift');
+  assert.equal(result.cabin.wheel, 'Volante de corrida');
   assert.ok(result.glass.transparent && result.glass.opacity < .3 && !result.glass.depthWrite);
   assert.ok(result.reflection.visible && result.reflection.count > 0);
   assert.ok(result.roadCheck.samples > 100 && result.roadCheck.distance > 10 && result.roadCheck.relief > 2);
