@@ -29393,6 +29393,12 @@ const b0 = {
         }
     };
 
+function validPilotName(name) {
+    if (typeof name !== "string") return !1;
+    const chars = Array.from(name.trim());
+    return chars.length >= 2 && chars.length <= 10 && !/[\u0000-\u001f\u007f]/.test(name)
+}
+
 function rN() {
     const s = {
         mobile: window.matchMedia("(pointer: coarse)").matches,
@@ -29402,6 +29408,9 @@ function rN() {
         sensitivity: 1,
         camera: "chase",
         paint: "panda",
+        secondPaint: "black",
+        livery: "empty",
+        pilotName: "",
         headlight: "warm",
         flameColor: "orange",
         flameIntensity: 100,
@@ -29415,7 +29424,10 @@ function rN() {
         const t = JSON.parse(localStorage.getItem("touge-settings") || "{}");
         for (const e of ["mobile", "sound"]) typeof t[e] == "boolean" && (s[e] = t[e]);
         typeof t.volume == "number" && (s.volume = Math.max(0, Math.min(100, t.volume))), typeof t.sensitivity == "number" && (s.sensitivity = Math.max(.6, Math.min(1.5, t.sensitivity))), (t.quality === "low" || t.quality === "auto" || t.quality === "high") && (s.quality = t.quality), ["chase", "close", "cockpit"].includes(t.camera) && (s.camera = t.camera), Object.hasOwn(Ra, t.paint) && (s.paint = t.paint), Object.hasOwn(HEADLIGHT_COLORS, t.headlight) && (s.headlight = t.headlight), Object.hasOwn(FLAME_COLORS, t.flameColor) && (s.flameColor = t.flameColor), typeof t.flameIntensity == "number" && (s.flameIntensity = Math.max(0, Math.min(200, t.flameIntensity))), typeof t.wheelOffset == "number" && (s.wheelOffset = Math.max(-150, Math.min(150, t.wheelOffset))), typeof t.camber == "number" && (s.camber = Math.max(-30, Math.min(30, t.camber))), (t.track === "akina" || t.track === "city") && (s.track = t.track), (t.timeOfDay === "day" || t.timeOfDay === "night") && (s.timeOfDay = t.timeOfDay);
-        ["clear", "rain", "snow", "fog"].includes(t.weather) && (s.weather = t.weather)
+        ["clear", "rain", "snow", "fog"].includes(t.weather) && (s.weather = t.weather);
+        Object.hasOwn(Ra, t.secondPaint) && (s.secondPaint = t.secondPaint);
+        ["empty", "panda", "drift"].includes(t.livery) && (s.livery = t.livery);
+        validPilotName(t.pilotName) && (s.pilotName = t.pilotName.trim())
     } catch {}
     return s
 }
@@ -31142,7 +31154,7 @@ function DN(s, t) {
             ]
         ];
         for (const v of _) {
-            const y = dy(f, v, .874, t.twoTone ? t.black : t.paint);
+            const y = dy(f, v, .874, t.sidePaint);
             y.name = "Panda two-tone lower cladding", s.add(y)
         }
         e(.018, .018, 2.04, f * .882, .683, 0, t.trim, "Panda waistline trim"), e(.016, .022, 1.45, f * .879, .985, .05, t.trim, "Window sill"), a([f * .883, .65, -.74], [f * .883, 1.035, -.74], .015, t.trim), a([f * .883, .65, .63], [f * .883, 1.035, .63], .016, t.trim), e(.026, .035, .19, f * .893, .873, .43, t.black, "AE86 recessed door handle"), e(.026, .018, .11, f * .909, .874, .42, t.silver), e(.185, .128, .25, f * 1.005, 1.11, -.6, t.black, "Trueno side mirror"), e(.015, .07, .16, f * 1.105, 1.115, -.6, t.silver), a([f * .858, 1.046, -.72], [f * .69, 1.455, -.22], .025, t.trim), a([f * .69, 1.455, -.22], [f * .69, 1.455, .56], .025, t.trim), s.add(Aa([f * .866, 1.073, -.61, f * .695, 1.431, -.195, f * .695, 1.431, .532, f * .866, 1.073, .543], t.glass)), a([f * .69, 1.455, .6], [f * .69, 1.455, .72], .025, t.trim), a([f * .69, 1.455, .72], [f * .852, 1.06, 1.47], .025, t.trim), s.add(Aa([f * .867, 1.075, .664, f * .696, 1.431, .649, f * .696, 1.431, .718, f * .859, 1.081, 1.385], t.glass)), a([f * .86, 1.038, -.74], [f * .69, 1.466, -.24], .072, t.paint), a([f * .864, 1.04, .597], [f * .692, 1.466, .565], .064, t.paint), a([f * .856, 1.052, 1.51], [f * .692, 1.465, .735], .075, t.paint), a([f * .694, 1.464, -.22], [f * .694, 1.464, .738], .042, t.trim)
@@ -31203,10 +31215,6 @@ function DN(s, t) {
     for (const f of [-1, 1]) e(.54, .164, .019, f * .553, .859, 2.151, t.brake), e(.12, .164, .021, f * .826, .859, 2.155, f < 0 ? t.indicatorLeft : t.indicatorRight), e(.11, .143, .024, f * .215, .859, 2.156, t.silver), e(.525, .013, .024, f * .553, .825, 2.17, t.trim), e(.525, .013, .024, f * .553, .889, 2.17, t.trim);
     const d = Mm("TOYOTA   TRUENO", .82, .115);
     d.position.set(.025, 1.016, 2.132), s.add(d), e(1.82, .13, .17, 0, .473, 2.087, t.twoTone ? t.black : t.paint, "AE86 rear bumper"), e(1.73, .026, .16, 0, .385, 2.093, t.trim);
-    for (const f of [-1, 1]) {
-        const x = Mm("FUJIWARA TOFU", .74, .125, "#1b2525");
-        x.position.set(f * .891, .855, -.165), x.rotation.y = f * Math.PI / 2, s.add(x)
-    }
     return {
         popupPods: u
     }
@@ -31270,7 +31278,7 @@ function UN(s, t, e, a) {
             const M = new ce(A, _);
             return M.castShadow = !0, M.receiveShadow = !0, M
         };
-    return o.add(u(.455, .56, .866, .985)), o.add(u(.442, .467, .978, .995, a)), o.userData.centerZ = s, o
+    return o.add(u(.455, .60, .866, 1.035)), o.add(u(.442, .467, 1.028, 1.045, a)), o.userData.centerZ = s, o
 }
 
 function ON(s, t, e, a) {
@@ -31404,6 +31412,16 @@ function createDriverInterior() {
     group.add(wheel);
     // Right-hand-drive driver: hands follow the rim and the left reaches for the controls.
     const skin = new oe({color:"#bf8e70", roughness:.75}), sleeve = new oe({color:"#263138", roughness:.95});
+    const driver = new ni; driver.name = "Piloto"; group.add(driver);
+    const suit = new oe({color:"#293d43",roughness:.88}), visor = new oe({color:"#1b3540",metalness:.45,roughness:.2}), helmet = new oe({color:"#e4e9df",roughness:.33});
+    const torso = new ce(new Xe(.42,.42,.22),suit); torso.name="Corpo do piloto"; torso.position.set(.43,.89,.52); driver.add(torso);
+    for (const side of [-1,1]) {
+        const leg = new ce(new Xe(.15,.16,.42),suit); leg.position.set(.43+side*.11,.61,.27); driver.add(leg);
+        const belt = new ce(new Xe(.04,.36,.02),dark); belt.position.set(.43+side*.1,.9,.393); belt.rotation.z=side*.22; driver.add(belt)
+    }
+    const driverHead = new ni; driverHead.name="Capacete do piloto"; driverHead.position.set(.43,1.23,.48); driver.add(driverHead);
+    const shell=new ce(new lu(.165,16,12),helmet); shell.scale.set(1,1.1,.95); driverHead.add(shell);
+    const visorMesh=new ce(new Xe(.24,.085,.025),visor); visorMesh.position.set(0,.025,-.147); driverHead.add(visorMesh);
     const shiftLever = new ni; shiftLever.name = "Alavanca de câmbio"; shiftLever.position.set(.02,.75,.12); group.add(shiftLever);
     const stick = new ce(new Tn(.014,.018,.18,8), metal); stick.position.y=.09; shiftLever.add(stick);
     const knob = new ce(new lu(.035,10,8), dark); knob.position.y=.19; shiftLever.add(knob);
@@ -31459,7 +31477,27 @@ function createDriverInterior() {
         texture.needsUpdate = !0
     };
     update(0, 950, 1, !0);
-    return {group, wheel, panel, update, hands, shiftLever, brakeLever, animateDriver}
+    return {group, wheel, panel, update, hands, shiftLever, brakeLever, animateDriver, driver, driverHead}
+}
+
+// Side cladding is a separate paintable surface; black trim stays untouched.
+function applyLivery(car, settings) {
+    const paint = Ra[settings.paint] || Ra.panda, secondary = Ra[settings.secondPaint] || Ra.black;
+    const style = ["panda","drift"].includes(settings.livery) ? settings.livery : "empty";
+    car.body.color.set(paint); car.sidePaint.color.set(style === "panda" ? secondary : paint);
+    car.sidePaint.emissive.set(style === "panda" ? secondary : paint);
+    car.decalGroup.visible = style === "drift";
+    const name = validPilotName(settings.pilotName) ? settings.pilotName.trim() : "PILOTO";
+    if (car.decalName !== name) {
+        const c=car.decalCanvas.getContext("2d"); c.clearRect(0,0,1024,256);
+        c.fillStyle="rgba(12,18,19,.87)"; c.fillRect(0,10,1024,236);
+        c.fillStyle="#b8ee63"; c.fillRect(0,10,18,236); c.fillRect(1004,10,20,236);
+        c.textAlign="left"; c.fillStyle="#f7fbf1"; c.font="italic bold 74px sans-serif"; c.fillText(name.toUpperCase(),40,92,500);
+        c.fillStyle="#c3f66b"; c.font="bold 28px sans-serif"; c.fillText("TOUGE DRIFT / PILOTO",42,134,490);
+        c.fillStyle="#f7fbf1"; c.font="italic bold 38px sans-serif"; c.fillText("AKINA  •  DRIFT LAB",42,199,650);
+        c.fillStyle="#c3f66b"; c.font="bold 86px sans-serif"; c.textAlign="center"; c.fillText("86",850,166,220);
+        car.decalTexture.needsUpdate=!0; car.decalName=name
+    }
 }
 
 function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
@@ -31486,7 +31524,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
             roughness: .42,
             metalness: .06,
             emissive: Ra[s],
-            emissiveIntensity: .35,
+            emissiveIntensity: 0,
             side: Dn
         }),
         h = new oe({
@@ -31631,9 +31669,19 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
         }
     const cabin = createDriverInterior();
     o.add(cabin.group);
+    const decalCanvas = document.createElement("canvas"); decalCanvas.width = 1024; decalCanvas.height = 256;
+    const decalTexture = new Hn(decalCanvas); decalTexture.colorSpace = un;
+    const decalMaterial = new Na({map:decalTexture, transparent:!0, depthWrite:!1, side:Dn, polygonOffset:!0, polygonOffsetFactor:-2});
+    const decalGroup = new ni; decalGroup.name="Adesivos de drift";
+    for (const side of [-1,1]) {
+        const decal = new ce(new ci(1.65,.32),decalMaterial);
+        decal.position.set(side*.895,.86,.04); decal.rotation.y=side*Math.PI/2; decal.renderOrder=3; decalGroup.add(decal)
+    }
+    o.add(decalGroup);
     const V = {
         model: o,
         cabin,
+        decalGroup, decalCanvas, decalTexture, decalName: null,
         group: P,
         chassis: E,
         wheelMounts: H,
@@ -31654,13 +31702,13 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
         setHazards: (G, j) => {},
         exhaustTip: C
     };
-    P.add(V.shadows.group), ag(V, t, p);
+    P.add(V.shadows.group), ag(V, t, p), applyLivery(V, {paint:s,secondPaint:"black",livery:"empty",pilotName:""});
     let nt = !0,
         F = !1;
     return V.setNight = G => {
         const j = nt && (G || F);
         A.emissiveIntensity = j ? G ? 3.4 : 1.3 : .02;
-        for (const q of M) q.group.visible = !0, q.group.position.y = .976, q.cap.position.y = j ? .158 : .01, q.housing.visible = j, q.lens.visible = j;
+        for (const q of M) q.group.visible = !0, q.group.position.y = .976, q.cap.position.y = j ? .158 : .01, q.cap.rotation.x = j ? 0 : -.17, q.housing.visible = j, q.lens.visible = j;
         v.emissiveIntensity = G ? 1.6 : .5
     }, V.setLamps = (G, j) => {
         nt = G, F = G && !j, V.setNight(j)
@@ -31772,7 +31820,8 @@ function DM({
     appearance: t = kl,
     wheelStyle: e = "stock",
     stance: stance = {offset: 0, camber: 0},
-    headlight: headlight = "warm"
+    headlight: headlight = "warm",
+    liverySettings = {}
 }) {
     const a = Ht.useRef(null),
         o = Ht.useRef(null),
@@ -31859,8 +31908,8 @@ function DM({
             cancelAnimationFrame(H), U.disconnect(), A.dispose(y), M.shadow.dispose(), CM(y), D.geometry.dispose(), D.material.dispose(), v.dispose(), v.forceContextLoss(), v.domElement.remove(), o.current = null, l.current = null, u.current = null
         }
     }, []), Ht.useEffect(() => {
-        o.current?.color.set(Ra[s]), l.current?.sidePaint.color.set(Ra[s]), l.current?.sidePaint.emissive.set(Ra[s])
-    }, [s]), Ht.useEffect(() => {
+        l.current && applyLivery(l.current, {...liverySettings, paint:s})
+    }, [s, liverySettings.livery, liverySettings.secondPaint, liverySettings.pilotName]), Ht.useEffect(() => {
         l.current && (ag(l.current, t, stance), wM(l.current, e), l.current.headlight.color.set((HEADLIGHT_COLORS[headlight] || HEADLIGHT_COLORS.warm).lens), l.current.headlight.emissive.set((HEADLIGHT_COLORS[headlight] || HEADLIGHT_COLORS.warm).emissive), u.current && (u.current.shadowMap.needsUpdate = !0))
     }, [t, e, stance.offset, stance.camber, headlight]), g.jsx("div", {
         className: "garage-preview",
@@ -32025,7 +32074,7 @@ function HN({
                 children: [g.jsx(DM, {
                     paint: t,
                     appearance: s.appearance, wheelStyle: s.wheelStyle,
-                    stance: {offset: settings.wheelOffset, camber: settings.camber}, headlight: settings.headlight
+                    stance: {offset: settings.wheelOffset, camber: settings.camber}, headlight: settings.headlight, liverySettings: settings
                 }), g.jsxs("p", {
                     children: ["PRÉVIA AO VIVO ", g.jsx("i", {}), " ARRASTE PARA GIRAR"]
                 })]
@@ -32827,11 +32876,25 @@ function YN({
 const ZN = Ht.lazy(() => My(() => Promise.resolve().then(() => SD), void 0, import.meta.url)),
     KN = Ht.lazy(() => My(() => Promise.resolve().then(() => IN), void 0, import.meta.url));
 
+function PilotNameForm({value, onSave, first = !1}) {
+    const [draft, setDraft] = Ht.useState(value || "");
+    const valid = validPilotName(draft);
+    return g.jsxs("form", {className:"pilot-name-form", onSubmit: ev => {ev.preventDefault(); if (valid) onSave(draft.trim())}, children:[
+        g.jsx("label", {htmlFor:first ? "pilot-name-welcome" : "pilot-name-settings", children:"Nome do piloto"}),
+        g.jsxs("div", {className:"pilot-name-row", children:[
+            g.jsx("input", {id:first ? "pilot-name-welcome" : "pilot-name-settings", type:"text", value:draft, maxLength:20, autoFocus:first,
+                autoComplete:"nickname", onChange: ev => setDraft(ev.target.value), "aria-describedby":first?"pilot-name-help-welcome":"pilot-name-help-settings"}),
+            g.jsx("button", {className:"pilot-name-save", type:"submit", disabled:!valid, children:first?"CONTINUAR":"SALVAR"})
+        ]}),
+        g.jsx("small", {id:first?"pilot-name-help-welcome":"pilot-name-help-settings", children:"Use de 2 a 10 caracteres. Você pode alterar depois."})
+    ]})
+}
+
 function PaintPanel({settings: s, onSetting: st, career: x}) {
     return g.jsxs("div", {className: "paint-panel", children: [
         g.jsx(Ht.Suspense, {fallback: g.jsx("div", {className: "garage-preview preview-loading", children: "PREPARANDO PRÉVIA..."}),
             children: g.jsx(KN, {paint: s.paint, appearance: x.appearance, wheelStyle: x.wheelStyle,
-                stance: {offset: s.wheelOffset, camber: s.camber}, headlight: s.headlight})}),
+                stance: {offset: s.wheelOffset, camber: s.camber}, headlight: s.headlight, liverySettings: s})}),
         g.jsxs("div", {
                     className: "paint-row",
                     children: [g.jsxs("div", {
@@ -32856,7 +32919,17 @@ function PaintPanel({settings: s, onSetting: st, career: x}) {
                             })
                         }, St))
                     })]
-                }), g.jsxs("div", {
+                }), g.jsxs("section", {className:"livery-section", "aria-label":"Adesivos", children:[
+                    g.jsx("span", {className:"eyebrow", children:"ADESIVOS"}),
+                    g.jsxs("div", {className:"livery-options", role:"group", "aria-label":"Escolher adesivos", children:[
+                        ...[["empty","VAZIO"],["panda","PANDA"],["drift","DRIFT / PATROCÍNIOS"]].map(([id,label]) => g.jsx("button", {type:"button", className:s.livery===id?"selected":"", "aria-pressed":s.livery===id, onClick:()=>st("livery",id), children:label},id))
+                    ]}),
+                    g.jsx("small", {children:s.livery === "panda" ? "Escolha a cor da faixa inferior." : s.livery === "drift" ? "Marcas fictícias de drift e seu nome no carro." : "Cor sólida com detalhes originais em preto."}),
+                    s.livery === "panda" && g.jsxs("div", {className:"paint-row second-paint", children:[
+                        g.jsxs("div", {children:[g.jsx("span", {className:"eyebrow", children:"SEGUNDA COR"}),g.jsx("p", {children:PAINT_LABELS[s.secondPaint]})]}),
+                        g.jsx("div", {className:"paint-options", children:Object.keys(Ra).map(id => g.jsx("button", {className:`paint-option ${s.secondPaint===id?"selected":""}`, style:{"--paint":Ra[id]}, "aria-label":`Segunda cor ${PAINT_LABELS[id]}`, "aria-pressed":s.secondPaint===id, onClick:()=>st("secondPaint",id), children:s.secondPaint===id?g.jsx(la,{size:17}):null},id))})
+                    ]})
+                ]}), g.jsxs("div", {
                     className: "paint-row headlight-row",
                     children: [g.jsxs("div", {children: [g.jsx("span", {className: "eyebrow", children: "COR DO FAROL"}), g.jsx("p", {children: HEADLIGHT_COLORS[s.headlight].label})]}),
                         g.jsx("div", {className: "paint-options", children: Object.keys(HEADLIGHT_COLORS).map(St => g.jsx("button", {
@@ -32924,6 +32997,7 @@ const menuMusic = new MenuMusic;
 
 function JN() {
     const [welcome, setWelcome] = Ht.useState(() => { try { return localStorage.getItem("touge-mode-chosen-v1") !== "yes" } catch { return !0 } });
+    const [askName, setAskName] = Ht.useState(() => !validPilotName(rN().pilotName));
     const [s, t] = Ht.useState(rN), [e, a] = Ht.useState(oN), [o, l] = Ht.useState(null), [u, h] = Ht.useState("menu"), [d, f] = Ht.useState(mN), [x, _] = Ht.useState(pN), [v, y] = Ht.useState(EN), [S, A] = Ht.useState(XN), [M, b] = Ht.useState(!1), [T, C] = Ht.useState("vehicle"), [R, D] = Ht.useState("general"), P = Ht.useRef(x), [E, U] = Ht.useState(0), [H, N] = Ht.useState({
         ...b0
     }), [Y, J] = Ht.useState(null), [rt, V] = Ht.useState(!1), [nt, F] = Ht.useState(""), G = Ht.useRef(null), j = Ht.useRef(!1), q = e.reduce((St, ne) => Math.max(St, ne.score), 0);
@@ -33113,10 +33187,10 @@ function JN() {
                     }), g.jsxs("button", {
                         className: "pilot career-wallet",
                         onClick: () => Gt("workshop"),
-                        "aria-label": `Abrir oficina. Saldo ${zn(x.balance)}`,
+                        "aria-label": `Abrir upgrades e cust. Saldo ${zn(x.balance)}`,
                         children: [g.jsxs("div", {
                             children: [g.jsx("span", {
-                                children: "CARTEIRA DA CAMPANHA"
+                                children: s.pilotName ? `${s.pilotName} · CARTEIRA` : "CARTEIRA DA CAMPANHA"
                             }), g.jsx("strong", {
                                 children: zn(x.balance)
                             })]
@@ -33326,6 +33400,9 @@ function JN() {
                     g.jsxs("button", {type: "button", onClick: () => { st("mobile", !1); try { localStorage.setItem("touge-mode-chosen-v1", "yes") } catch {} setWelcome(!1) }, children: [g.jsx("strong", {children: "MODO DESKTOP"}), g.jsx("span", {children: "Teclado e interface completa"})]})
                 ]})
             ]})]
+        }), !welcome && askName && g.jsx("div", {className:"welcome-backdrop", role:"dialog", "aria-modal":"true", "aria-labelledby":"pilot-welcome-title",
+            onKeyDown: ev => { if (ev.key !== "Tab") return; const fields=ev.currentTarget.querySelectorAll("input,button:not([disabled])"); if (fields.length && (ev.shiftKey && document.activeElement === fields[0] || !ev.shiftKey && document.activeElement === fields[fields.length-1])) {ev.preventDefault(); (ev.shiftKey?fields[fields.length-1]:fields[0]).focus()} },
+            children:g.jsxs("div", {className:"welcome-card", children:[g.jsx("span", {className:"welcome-eyebrow", children:"TOUGE DRIFT / PILOTO"}),g.jsx("h1", {id:"pilot-welcome-title", children:"Como podemos chamar você?"}),g.jsx("p", {children:"Seu nome acompanha você na pista e pode aparecer nos adesivos do carro."}),g.jsx(PilotNameForm, {value:s.pilotName, first:!0, onSave:name => {st("pilotName",name); setAskName(!1)}})]})
         }), M && g.jsx(YN, {
             layout: S,
             onSave: St => {
@@ -33357,7 +33434,9 @@ function JN() {
                 setup: v,
                 onChange: I
             }) : g.jsxs(g.Fragment, {
-                children: [g.jsxs("div", {
+                children: [g.jsxs("div", {className:"settings-section-label", children:[g.jsx(D0,{size:16})," PILOTO"]}),
+                g.jsx(PilotNameForm, {value:s.pilotName, onSave:name => st("pilotName",name)}),
+                g.jsxs("div", {
                     className: "settings-section-label",
                     children: [g.jsx(X1, {
                         size: 16
@@ -33610,7 +33689,7 @@ function JN() {
                 })]
             })]
         }), o === "garage" && g.jsxs(lo, {
-            title: T === "vehicle" ? "UMA LENDA. SUA." : T === "workshop" ? "OFICINA DO AE86." : T === "paint" ? "PINTURA E CORES." : "A SUA ASSINATURA.",
+            title: T === "vehicle" ? "UMA LENDA. SUA." : T === "workshop" ? "UPGRADES E CUST." : T === "paint" ? "PINTURA E CORES." : "A SUA ASSINATURA.",
             eyebrow: T === "vehicle" ? "GARAGEM / 01" : T === "workshop" ? "CAMPANHA / PREPARAÇÃO" : T === "paint" ? "GARAGEM / PINTURA" : "GARAGEM / ESTÉTICA",
             onClose: () => l(null),
             className: `garage-modal ${T!=="vehicle"?"workshop-modal":""} ${T==="custom"?"custom-modal":""}`,
@@ -33628,7 +33707,7 @@ function JN() {
                     onClick: () => C("workshop"),
                     children: [g.jsx(jp, {
                         size: 14
-                    }), " OFICINA"]
+                    }), " UPGRADES E CUST."]
                 }), g.jsxs("button", {
                     "aria-pressed": T === "custom",
                     onClick: () => C("custom"),
@@ -33675,7 +33754,7 @@ function JN() {
                         paint: s.paint,
                         appearance: x.appearance,
                         wheelStyle: x.wheelStyle,
-                        stance: {offset: s.wheelOffset, camber: s.camber}, headlight: s.headlight
+                        stance: {offset: s.wheelOffset, camber: s.camber}, headlight: s.headlight, liverySettings: s
                     })
                 }), g.jsxs("div", {
                     className: "car-specs",
@@ -34089,7 +34168,7 @@ function JN() {
                 }), d === "campaign" && g.jsxs("button", {
                     className: "secondary-button",
                     onClick: () => Gt("workshop"),
-                    children: ["OFICINA DO AE86 ", g.jsx(jp, {
+                    children: ["UPGRADES E CUST. ", g.jsx(jp, {
                         size: 17
                     })]
                 }), g.jsxs("button", {
@@ -35520,15 +35599,20 @@ function cD(s, t, e) {
         }));
     v.name = "Acostamento Akina"; y.name = "Asfalto Akina";
     o.add(v, y), a.push(v.geometry, y.geometry, v.material, y.material);
-    const dirtPositions = [], dirtUV = [], dirtIndices = [];
+    // Sample the whole width, not just the edges: the dirt and the asphalt then
+    // agree in height through the junction instead of interpenetrating/flickering.
+    const dirtPositions = [], dirtUV = [], dirtIndices = [], dirtColors = [], columns = 13;
     for (let i = 0; i < dirtRoad.length; i++) {
-        const p = dirtRoad[i], prev = dirtRoad[Math.max(0, i-1)], next = dirtRoad[Math.min(dirtRoad.length-1, i+1)],
-            dx = next.x-prev.x, dz = next.z-prev.z, len = Math.hypot(dx,dz), nx = -dz/len, nz = dx/len;
-        for (const side of [-1, 1]) {
-            const x = p.x + nx*5.8*side, z = p.z + nz*5.8*side, nearest = Xi(x,z), height = co(x,z,nearest.index,S0()).height;
-            dirtPositions.push(x, height + .016, z); dirtUV.push((side+1)/2, i*.32)
+        const p = dirtRoad[i], prev = dirtRoad[Math.max(0,i-1)], next = dirtRoad[Math.min(dirtRoad.length-1,i+1)],
+            dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
+        for (let col=0; col<columns; col++) {
+            const offset=-5.8+11.6*col/(columns-1), x=p.x+nx*offset,z=p.z+nz*offset, nearest=Xi(x,z),
+                height=co(x,z,nearest.index,S0()).height, alpha=Mi.smoothstep(nearest.distance,5.5,8.5);
+            dirtPositions.push(x,height+.016,z); dirtUV.push(col/(columns-1),i*.32); dirtColors.push(1,1,1,alpha)
         }
-        if (i < dirtRoad.length-1) { const j=i*2; dirtIndices.push(j,j+1,j+2,j+1,j+3,j+2) }
+        if (i<dirtRoad.length-1) for (let col=0;col<columns-1;col++) {
+            const j=i*columns+col; dirtIndices.push(j,j+1,j+columns,j+1,j+columns+1,j+columns)
+        }
     }
     const shoulderPositions = [], shoulderIndices = [];
     for (let i = 0; i < dirtRoad.length; i++) {
@@ -35545,8 +35629,8 @@ function cD(s, t, e) {
     const shoulderMaterial = new oe({color:"#6e7652", roughness:1, side:Dn});
     const shoulders = new ce(shoulderGeometry, shoulderMaterial); shoulders.name = "Acostamentos da estrada de terra"; shoulders.receiveShadow = !0; o.add(shoulders); a.push(shoulderGeometry, shoulderMaterial);
     const dirtGeometry = new Ln;
-    dirtGeometry.setAttribute("position", new Ue(dirtPositions,3)); dirtGeometry.setAttribute("uv", new Ue(dirtUV,2)); dirtGeometry.setIndex(dirtIndices); dirtGeometry.computeVertexNormals();
-    const dirtTexture = lD(t, 110, 45), dirtMaterial = new oe({map:dirtTexture, color:"#ac794d", roughness:1, side:Dn});
+    dirtGeometry.setAttribute("position", new Ue(dirtPositions,3)); dirtGeometry.setAttribute("uv", new Ue(dirtUV,2)); dirtGeometry.setAttribute("color", new Ue(dirtColors,4)); dirtGeometry.setIndex(dirtIndices); dirtGeometry.computeVertexNormals();
+    const dirtTexture = lD(t, 110, 45), dirtMaterial = new oe({map:dirtTexture, color:"#ac794d", roughness:1, side:Dn, vertexColors:!0, transparent:!0, depthWrite:!1, polygonOffset:!0, polygonOffsetFactor:-1});
     const dirtMesh = new ce(dirtGeometry,dirtMaterial); dirtMesh.name = "Estrada de terra Akina"; dirtMesh.receiveShadow = !0; o.add(dirtMesh); a.push(dirtGeometry,dirtMaterial,dirtTexture);
     const S = new oe({
             color: "#c8d1bd",
@@ -36372,7 +36456,7 @@ class WeatherSystem {
             const mat=obj.material; if (!mat || Array.isArray(mat)) return;
             if (!this.materialState.has(mat)) this.materialState.set(mat,{color:mat.color.clone(),roughness:mat.roughness,vertexColors:mat.vertexColors,map:mat.map});
             const base=this.materialState.get(mat); mat.color.copy(base.color); mat.roughness=base.roughness; mat.vertexColors=base.vertexColors; mat.map=base.map;
-            if (this.weather==="snow") {mat.color.set(obj.name.includes('Asfalto')?'#c4cfce':'#e3eeee'); mat.vertexColors=!1; mat.map=null; mat.roughness=.86}
+            if (this.weather==="snow") {mat.color.set(obj.name.includes('Asfalto')?'#c4cfce':'#e3eeee'); mat.vertexColors=obj.name === "Estrada de terra Akina"; mat.map=null; mat.roughness=.86}
             else if (this.weather==="rain") {mat.color.multiplyScalar(.72); if (typeof mat.roughness==='number') mat.roughness=.24}
             mat.needsUpdate=!0
         })
@@ -36495,7 +36579,7 @@ class _D {
             antialias: e.quality === "high",
             powerPreference: "high-performance",
             stencil: !1
-        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.05, this.renderer.shadowMap.enabled = e.quality === "high", this.renderer.shadowMap.type = El, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 3), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 1.4, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = RM(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
+        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.05, this.renderer.shadowMap.enabled = e.quality === "high", this.renderer.shadowMap.type = El, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 3), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 1.4, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = RM(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
         for (const T of [-1, 1]) {
             const C = new tT("#ffeccb", 0, 70, .52, .45, 1);
             C.position.set(T * .52, .7, -2.05);
@@ -36650,7 +36734,7 @@ class _D {
     }
     setSettings(t) {
         const oldWeather = this.settings.weather;
-        this.settings = t, this.car.body.color.set(Ra[t.paint]), this.car.sidePaint.color.set(Ra[t.paint]), this.car.sidePaint.emissive.set(Ra[t.paint]), this.stance = {
+        this.settings = t, applyLivery(this.car, t), this.stance = {
             offset: t.wheelOffset || 0,
             camber: t.camber || 0
         }, ag(this.car, this.appearance, this.stance), this.setHeadlightColor(t.headlight || "warm"), this.flames.setAppearance(t.flameColor || "orange", t.flameIntensity ?? 100);
@@ -36855,18 +36939,18 @@ class _D {
     };
     updateCamera(t, e = !1) {
         if (this.settings.camera === "cockpit") {
-            this.cockpitSteer = e ? this.dynamics.steerAngle : Mi.damp(this.cockpitSteer, this.dynamics.steerAngle, 6, t);
+            this.car.cabin.driverHead.visible = !1;
             this.car.model.updateWorldMatrix(!0, !1);
-            this.desiredCamera.set(.43, 1.27, .44).applyMatrix4(this.car.model.matrixWorld);
-            const turn = this.cockpitSteer * .55;
-            this.lookTarget.set(.43 - Math.sin(turn) * 10, 1.24, .44 - Math.cos(turn) * 10).applyMatrix4(this.car.model.matrixWorld);
+            this.desiredCamera.set(.43, 1.25, .45).applyMatrix4(this.car.model.matrixWorld);
+            this.lookTarget.set(.43, 1.12, -9.55).applyMatrix4(this.car.model.matrixWorld);
             this.camera.position.copy(this.desiredCamera), this.camera.up.set(0, 1, 0).transformDirection(this.car.model.matrixWorld), this.camera.lookAt(this.lookTarget);
             this.camera.near = .05;
-            const fov = Mi.damp(this.camera.fov, 70, 6, t);
+            const fov = Mi.damp(this.camera.fov, 76, 6, t);
             if (Math.abs(fov - this.camera.fov) > .01) this.camera.fov = fov;
             this.camera.updateProjectionMatrix(), this.envLighting.follow(this.camera.position), this.world.updateFocus?.(this.x, this.z);
             return
         }
+        this.car.cabin.driverHead.visible = !0;
         this.camera.up.set(0, 1, 0);
         if (this.camera.near !== .15) this.camera.near = .15, this.camera.updateProjectionMatrix();
         const a = Math.hypot(this.vx, this.vz),
