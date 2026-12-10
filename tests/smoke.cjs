@@ -16,7 +16,7 @@ const fs = require('node:fs');
   // Expose internals to the test only, without shipping a debug global.
   await page.route('**/game.js', route => route.fulfill({
     contentType: 'text/javascript',
-    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D, Dynamics: TM, weatherGrip, dirtContact, Xi, co, S0, stepVehicleGravity, menuMusic, getNormals: () => Zn, getDirt: () => dirtRoad};'
+    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D, Dynamics: TM, weatherGrip, dirtContact, Xi, co, S0, stepVehicleGravity, menuMusic, applyMechanicalUpgrades, getNormals: () => Zn, getDirt: () => dirtRoad}; const testOriginalRM = RM; RM = (...args) => {const car = testOriginalRM(...args); window.__lastCar = car; return car};'
   }));
   // Avoid an OS-native picker blocking automation while still verifying the user gesture opens it.
   await page.addInitScript(() => { window.__pickerOpens=0; HTMLInputElement.prototype.showPicker=function(){ if(this.type==='color') window.__pickerOpens++; }; });
@@ -34,6 +34,7 @@ const fs = require('node:fs');
   await nameDialog.getByLabel('Nome do piloto').fill('Takumi');
   await nameDialog.getByRole('button', {name:'CONTINUAR'}).click();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('touge-settings')).pilotName === 'Takumi');
+  await page.evaluate(() => localStorage.setItem('touge-career-v1', JSON.stringify({balance:100000,earned:100000})));
   await page.reload({waitUntil: 'networkidle'});
   assert.equal(await welcome.count(), 0);
   await page.getByRole('button', {name: 'Concessionária'}).click();
@@ -67,6 +68,38 @@ const fs = require('node:fs');
   await page.getByRole('dialog', {name:'DO SEU JEITO.'}).getByRole('button', {name:'Fechar'}).click();
   await page.getByRole('button', { name: 'Garagem', exact: true }).click();
   assert.equal(await page.getByRole('button', {name: 'Pintura Azul horizonte'}).count(), 0);
+  assert.equal(await page.getByRole('button', {name: 'Testar suspensão'}).count(), 0);
+  await page.getByRole('button', {name:/UPGRADES E CUST\./}).click();
+  await page.waitForFunction(() => window.__lastCar?.hood.rotation.x > .5, {timeout:30000});
+  assert.ok(await page.locator('.workshop-visual canvas').isVisible());
+  assert.equal(await page.locator('.workshop-visual').getAttribute('data-focus'), 'engine');
+  assert.equal(await page.evaluate(() => window.__lastCar.engine2jz.group.name), 'Motor 2JZ seis cilindros');
+  assert.equal(await page.evaluate(() => window.__lastCar.engine2jz.group.visible), true);
+  await page.getByRole('button', {name:'Selecionar Turbo'}).click();
+  assert.match(await page.locator('.workshop-preview-caption').innerText(), /NÃO INSTALADO/);
+  assert.equal(await page.evaluate(() => window.__lastCar.engine2jz.variants.turbo[1].visible), false);
+  await page.getByRole('button', {name:/Comprar Turbo nível 1/}).click();
+  await page.getByRole('button', {name:/Confirmar Turbo nível 1/}).click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('touge-career-v1')).upgrades.turbo === 1 && window.__lastCar.engine2jz.variants.turbo[1].visible);
+  await page.getByRole('button', {name:'Selecionar Entrada de ar'}).click();
+  for (let stage=1;stage<=3;stage++) {
+    await page.getByRole('button', {name:new RegExp(`Comprar Entrada de ar nível ${stage}`)}).click();
+    await page.getByRole('button', {name:new RegExp(`Confirmar Entrada de ar nível ${stage}`)}).click();
+    await page.waitForFunction(n => window.__lastCar.engine2jz.variants.intake[n].visible,stage);
+  }
+  if (process.env.SCREENSHOT_DIR) { fs.mkdirSync(process.env.SCREENSHOT_DIR, {recursive:true}); await page.screenshot({path:process.env.SCREENSHOT_DIR+'/workshop-engine.png'}); }
+  await page.getByRole('button', {name:'Selecionar Pistões'}).click();
+  await page.waitForFunction(() => window.__lastCar.engine2jz.parts.pistons.visible && window.__lastCar.engine2jz.parts.internals.visible);
+  await page.getByRole('button', {name:'Selecionar Escapamento'}).click();
+  await page.waitForFunction(() => window.__lastCar.hood.rotation.x < .1 && window.__lastCar.exhaustHighlight.visible, {timeout:30000});
+  assert.match(await page.locator('.workshop-preview-caption').innerText(), /TRASEIRA/);
+  await page.waitForFunction(() => !window.__lastCar.engine2jz.group.visible, null, {timeout:30000});
+  await page.getByRole('button', {name:'Selecionar Pneus'}).click();
+  await page.waitForFunction(() => window.__lastCar.tireHighlights.every(r => r.visible));
+  assert.match(await page.locator('.workshop-preview-caption').innerText(), /LATERAL/);
+  await page.getByRole('button', {name:'Selecionar Transmissão'}).click();
+  await page.waitForFunction(() => window.__lastCar.upgradeGearbox.position.x === .84);
+  assert.match(await page.locator('.workshop-preview-caption').innerText(), /TRANSMISSÃO EM CORTE/);
   await page.getByRole('button', {name: /PINTURA/, exact: false}).click();
   assert.equal(await page.locator('.paint-option').count(), 0);
   await page.getByRole('button', {name:'PANDA', exact:true}).click();
@@ -113,6 +146,8 @@ const fs = require('node:fs');
   await page.getByRole('button', {name: /ESTÉTICA/}).click();
   assert.equal(await page.locator('.stance-controls input').nth(0).inputValue(), '-150');
   assert.equal(await page.locator('.stance-controls input').nth(1).inputValue(), '-30');
+  const savedMechanical = await page.evaluate(() => JSON.parse(localStorage.getItem('touge-career-v1')).upgrades);
+  assert.equal(savedMechanical.turbo, 1); assert.equal(savedMechanical.intake, 3);
   const savedEffects = await page.evaluate(() => JSON.parse(localStorage.getItem('touge-settings')));
   assert.equal(savedEffects.flameColor, '#ff3399');
   assert.equal(savedEffects.paint, '#3178bd');
@@ -225,6 +260,14 @@ const fs = require('node:fs');
   await page.keyboard.press('Escape');
   await page.getByRole('dialog', {name: 'MISSÕES'}).waitFor({state:'hidden'});
   await page.waitForFunction(() => window.__engine && !window.__engine.paused);
+  const mechanicalGame = await page.evaluate(() => {
+    const e=window.__engine, upgrades=JSON.parse(localStorage.getItem('touge-career-v1')).upgrades;
+    e.mode='campaign'; e.setUpgrades(upgrades);
+    const installed={turbo:e.car.engine2jz.variants.turbo[1].visible,intake:e.car.engine2jz.variants.intake[3].visible};
+    e.mode='free'; e.setUpgrades(upgrades);
+    return {installed,freeTurbo:e.car.engine2jz.variants.turbo[1].visible,freeIntake:e.car.engine2jz.variants.intake[0].visible};
+  });
+  assert.deepEqual(mechanicalGame,{installed:{turbo:true,intake:true},freeTurbo:false,freeIntake:true});
   const terrainTest = await page.evaluate(() => {
     const {getDirt, Xi, co, S0, Engine, getNormals} = window.__test, engine = window.__engine;
     const road = getDirt(), p = road.reduce((best, pt) => Xi(pt.x,pt.z).distance > Xi(best.x,best.z).distance ? pt : best, road[0]);

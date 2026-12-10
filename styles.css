@@ -42,3 +42,5 @@
 
 /* Keep all mobile camera tools reachable even on narrow screens. */
 .touch-extra-row{flex-wrap:wrap;max-width:240px}.game-canvas canvas{cursor:grab}.game-canvas canvas:active{cursor:grabbing}
+/* A larger inspection window in the upgrade sheet, including mobile layouts. */
+.workshop-visual{background:#101d15;border:1px solid #78966a40;overflow:hidden}.workshop-visual .garage-preview{height:260px;margin:0;cursor:default}.workshop-preview-caption{color:#b7ccaa;letter-spacing:.8px;font-size:9px;line-height:1.4;margin:0;padding:9px 12px;border-top:1px solid #78966a40}@media(max-width:600px){.workshop-visual .garage-preview{height:220px}.workshop-preview-caption{font-size:8px}}
