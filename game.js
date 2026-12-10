@@ -29312,6 +29312,7 @@ const b0 = {
     Nf = () => ({
         throttle: !1,
         brake: !1,
+        clutch: !1,
         left: !1,
         right: !1,
         drift: !1
@@ -30885,7 +30886,7 @@ class TM {
             else {
                 const yn = yM(this.tune, v) * (1 + .4 * this.boost),
                     We = 47 * f / 7200 + this.tune.transmission * 2.2 + this.tune.engine * .9 + this.tune.turbo * .8;
-                W = Math.min(6600 * yn, Se.wheelPower * yn / Math.max(7, a)) * this.throttleOpening * (1 + .035 * this.tune.transmission) * Nn((We - a) / 4, 0, 1) * (this.shiftRemaining > 0 ? .45 : 1);
+                W = Math.min(6600 * yn, Se.wheelPower * yn / Math.max(7, a)) * this.throttleOpening * (1 + .035 * this.tune.transmission) * (this.controls.clutch ? .15 : 1) * Nn((We - a) / 4, 0, 1) * (this.shiftRemaining > 0 ? .45 : 1);
                 const Fe = Nn((Math.abs(M) - .34) / .42, 0, 1);
                 W *= 1 - (.48 + .085 * this.tune.tires) * this.catchAssist * Fe, W *= 1 - .17 * Nn((Math.abs(M) - .42) / .42, 0, 1) * (1 - this.handbrake), W *= 1 - .56 * Nn((Math.abs(M) - .82) / .38, 0, 1) * (1 - this.handbrake)
             } const bt = Math.tanh(a * 3),
@@ -31354,6 +31355,10 @@ function ON(s, t, e, a) {
 function ag(s, t, r = {}) {
     for (const a of Ca)
         for (const o of cu) s.aero[a][o].visible = t[a] === o;
+    const stockBumper = t.frontBumper === "stock";
+    if (s.bodyFrontNose) s.bodyFrontNose.visible = stockBumper;
+    if (s.bodyFrontGrille) s.bodyFrontGrille.visible = stockBumper;
+    if (s.bodyFrontBumper) s.bodyFrontBumper.visible = stockBumper;
     const e = t.fenders === "race" ? .105 : t.fenders === "street" ? .075 : 0,
         n = (r.offset || 0) / 1e3,
         i = (r.camber || 0) * Math.PI / 180;
@@ -31453,13 +31458,17 @@ function createDriverInterior() {
         group.add(pedal);pedals.push(pedal)
     }
     const wheel = new ni;
-    wheel.name = "Volante funcional"; wheel.position.set(.43, 1.01, -.04);
-    const rim = new ce(new Tf(.185, .022, 8, 32), dark); wheel.add(rim);
-    for (let i = 0; i < 3; i++) {
-        const spoke = new ce(new Xe(.024, .16, .018), metal);
-        spoke.rotation.z = i * Math.PI * 2 / 3; spoke.position.set(-Math.sin(spoke.rotation.z) * .07, Math.cos(spoke.rotation.z) * .07, 0); wheel.add(spoke)
+    wheel.name = "Volante de drift"; wheel.position.set(.43, 1.01, -.04);
+    // Dish-style drift wheel: larger diameter, deep dish, 6 spokes, quick-release hub.
+    const rim = new ce(new Tf(.215, .026, 10, 32), dark); wheel.add(rim);
+    const dish = new ce(new Tf(.175, .012, 10, 32), new oe({color:"#101415",roughness:.9})); dish.position.z=.012; wheel.add(dish);
+    for (let i = 0; i < 6; i++) {
+        const angle = i * Math.PI * 2 / 6;
+        const spoke = new ce(new Xe(.022, .135, .016), metal);
+        spoke.rotation.z = angle; spoke.position.set(-Math.sin(angle) * .095, Math.cos(angle) * .095, .006); wheel.add(spoke)
     }
-    wheel.add(new ce(new Tf(.05, .025, 8, 20), dark));
+    const hub = new ce(new Tf(.075, .04, 10, 24), metal); hub.position.z=.024; wheel.add(hub);
+    const quickRelease = new ce(new Xe(.03, .03, .05), dark); quickRelease.position.z=.046; wheel.add(quickRelease);
     group.add(wheel);
     // Right-hand-drive driver: hands follow the rim and the left reaches for the controls.
     const skin = new oe({color:"#bf8e70", roughness:.75}), sleeve = new oe({color:"#263138", roughness:.95});
@@ -31725,6 +31734,10 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
             headlight: A,
             twoTone: !1
         }),
+        // Fix front overlap: body-mounted nose/grille/bumper are replaced by aftermarket bumpers (street/race).
+        bodyFrontNose = o.getObjectByName("Trueno tapered nose"),
+        bodyFrontGrille = o.getObjectByName("Trueno black grille"),
+        bodyFrontBumper = o.getObjectByName("Trueno front bumper"),
         b = new Na({
             map: LN("AE 86", "#1d3030", "#d8dfd4", 256)
         });
@@ -31801,8 +31814,8 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     }
     o.add(decalGroup);
     const engine2jz=create2JZ(); o.add(engine2jz.group);
-    // One continuous outlet sits below every rear bumper/diffuser, never inside it.
-    const exhaustAssembly=new ni; exhaustAssembly.name="Conjunto único do escapamento";
+    // Escapamento: ponteira única nos para-choques stock/street, duas ponteiras no para-choque de circuito (race) que saem fogo dos dois lados.
+    const exhaustAssembly=new ni; exhaustAssembly.name="Conjunto do escapamento";
     exhaustAssembly.position.set(.58,.235,2.14);o.add(exhaustAssembly);
     const upgradeExhaust=new ce(new Tn(.075,.075,.34,20,1,!0),engine2jz.parts.materials.exhaust);
     upgradeExhaust.name="Tubo de escape";upgradeExhaust.rotation.x=Math.PI/2;exhaustAssembly.add(upgradeExhaust);
@@ -31810,7 +31823,11 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     exhaustMouth.name="Interior da ponteira";exhaustMouth.position.z=.165;exhaustAssembly.add(exhaustMouth);
     const exhaustHighlight=new ce(new Tf(.095,.009,8,24),new oe({color:"#bce875",emissive:"#739c35",emissiveIntensity:.65}));
     exhaustHighlight.position.z=.175;exhaustHighlight.visible=!1;exhaustAssembly.add(exhaustHighlight);
-    const C = new wn; C.name="exhaust tip"; C.position.z=.18; exhaustAssembly.add(C);
+    const isRaceRear = t.rearBumper === "race";
+    const exhaustTips = [];
+    const addTip = (x,z) => { const tip = new wn; tip.name="exhaust tip"; tip.position.set(x,0,z); exhaustAssembly.add(tip); exhaustTips.push(tip); return tip; };
+    if (isRaceRear) { addTip(-.24,.16); addTip(.24,.16); } else { addTip(0,.18); }
+    const C = exhaustTips[0];
     const upgradeGearbox=new ce(new Xe(.28,.21,.48),engine2jz.parts.materials.transmission);
     upgradeGearbox.name="Transmissão";upgradeGearbox.position.set(.33,.31,.20);o.add(upgradeGearbox);
     const tireHighlights=[], tireUpgradeStripes=[];
@@ -31821,8 +31838,8 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     }
     const V = {
         model: o,
-        cabin, hood, engine2jz, exhaustAssembly, upgradeExhaust, exhaustMouth, upgradeGearbox, exhaustHighlight, tireHighlights, tireUpgradeStripes,
-        decalGroup, decalCanvas, decalTexture, decalName: null,
+        cabin, hood, engine2jz, exhaustAssembly, upgradeExhaust, exhaustMouth, upgradeGearbox, exhaustHighlight, tireHighlights, tireUpgradeStripes, exhaustTips,
+        decalGroup, decalCanvas, decalTexture, decalName: null, bodyFrontNose, bodyFrontGrille, bodyFrontBumper,
         group: P,
         chassis: E,
         wheelMounts: H,
@@ -31841,7 +31858,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
         setNight: G => {},
         setLamps: (G, j) => {},
         setHazards: (G, j) => {},
-        exhaustTip: C
+        exhaustTip: C, exhaustTips
     };
     P.add(V.shadows.group), ag(V, t, p), applyLivery(V, {paint:s,secondPaint:"black",livery:"empty",pilotName:""}), applyMechanicalUpgrades(V, hu);
     let lampsOn = !1, isNight = !1;
@@ -36830,14 +36847,16 @@ class _D {
         const h = o.shiftPulse > 0;
         h && (o.shiftPulse = 0);
         const d = Mi.clamp((o.rpm - 3200) / 4600, 0, 1);
+        const tips = this.car.exhaustTips || [this.car.exhaustTip];
+        const burstFrom = (x, strength) => { this.flames.burst(x, this.roadBack, this.roadUp, strength); };
         if ((h || u && d > .45) && this.flameCooldown <= 0 && this.stats.speed > 4) {
-            const x = this.car.exhaustTip.getWorldPosition(this.contactPoint),
-                _ = Mi.clamp(h ? a : a * (.5 + d * .55) * .7, .18, 1);
-            this.flames.burst(x, this.roadBack, this.roadUp, _), this.flameCooldown = e >= 3 ? .1 : .2, this.stats.message = this.stats.message || ""
+            const _ = Mi.clamp(h ? a : a * (.5 + d * .55) * .7, .18, 1);
+            for (const tip of tips) { const x = tip.getWorldPosition(this.contactPoint); burstFrom(x, _); }
+            this.flameCooldown = e >= 3 ? .1 : .2, this.stats.message = this.stats.message || ""
         }
         if (e >= 3 && l && d > .93 && this.flameCooldown <= 0 && this.stats.speed > 10) {
-            const x = this.car.exhaustTip.getWorldPosition(this.contactPoint);
-            this.flames.burst(x, this.roadBack, this.roadUp, .55), this.flameCooldown = .16
+            for (const tip of tips) { const x = tip.getWorldPosition(this.contactPoint); burstFrom(x, .55); }
+            this.flameCooldown = .16
         }
         this.flames.update(t)
     }
@@ -37185,7 +37204,9 @@ const ef = {
     ArrowLeft: "left",
     KeyD: "right",
     ArrowRight: "right",
-    Space: "drift"
+    Space: "drift",
+    ShiftLeft: "clutch",
+    ShiftRight: "clutch"
 };
 
 function yD({
