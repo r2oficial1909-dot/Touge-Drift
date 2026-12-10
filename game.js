@@ -31514,7 +31514,7 @@ function applyLivery(car, settings) {
 // A compact, stylised 2JZ inline-six, built inside the original engine bay.
 // All upgrade variants are prebuilt so changes are immediate and safely disposable with the car.
 function create2JZ() {
-    const group = new ni; group.name = "Motor 2JZ seis cilindros";
+    const group = new ni; group.name = "Motor 2JZ seis cilindros"; group.visible = !1;
     const parts = {}, variants = {intake:[], turbo:[]};
     const material = (color, metalness=.5) => new oe({color, metalness, roughness:.38, emissive:"#000000"});
     const steel=material("#a8b1b1",.78), dark=material("#283537"), red=material("#a52f2e"), black=material("#171e20"), silver=material("#d0d8d5",.82);
@@ -31564,6 +31564,10 @@ function applyMechanicalUpgrades(car, upgrades = hu, focus = null) {
     engine.parts.pistons.visible=focus === "pistons";engine.parts.camshaft.visible=focus === "camshaft";
     for(const [key,mat] of Object.entries(engine.parts.materials)) { mat.emissive.set(key === focus ? "#719b35" : "#000000"); mat.emissiveIntensity=key === focus ? .45 : 0 }
     engine.parts.materials.engine.color.set(["#8d9997","#a8b1aa","#b6bdba","#d3d8d3"][u.engine]);
+    engine.parts.materials.camshaft.color.set(["#bd413d","#b5bdba","#667f9b","#b49a62"][u.camshaft]);
+    engine.parts.materials.pistons.color.set(["#9ca8a3","#b5bdbc","#9daebb","#cbb888"][u.pistons]);
+    engine.parts.materials.transmission.color.set(["#9ca8a3","#b5bfbc","#8da7b6","#cbb886"][u.transmission]);
+    for(const stripe of car.tireUpgradeStripes) {stripe.visible=u.tires>0; stripe.material.color.set(["#404744","#949d99","#b8c1b8","#dfd4a0"][u.tires])}
     car.upgradeExhaust.visible=u.exhaust>0;car.upgradeExhaust.scale.setScalar(1+u.exhaust*.12);
     car.upgradeGearbox.position.x=focus === "transmission" ? .84 : .33;
     car.upgradeGearbox.material.emissive.set(focus==="transmission" ? "#719b35" : "#000000");
@@ -31761,11 +31765,15 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     exhaustHighlight.position.set(.58,.34,2.33);exhaustHighlight.visible=!1;o.add(exhaustHighlight);
     const upgradeGearbox=new ce(new Xe(.28,.21,.48),engine2jz.parts.materials.transmission);
     upgradeGearbox.name="Transmissão";upgradeGearbox.position.set(.33,.31,.20);o.add(upgradeGearbox);
-    const tireHighlights=[];
-    for(const [wheelIndex,wheel] of U.entries()) {const ring=new ce(new Tf(.368,.014,8,32),new oe({color:"#bce875",emissive:"#739c35",emissiveIntensity:.65}));ring.rotation.y=Math.PI/2;ring.position.x=wheelIndex % 2 === 0 ? -.16 : .16;ring.visible=!1;wheel.add(ring);tireHighlights.push(ring)}
+    const tireHighlights=[], tireUpgradeStripes=[];
+    for(const [wheelIndex,wheel] of U.entries()) {
+        const side=wheelIndex % 2 === 0 ? -1 : 1;
+        const ring=new ce(new Tf(.368,.014,8,32),new oe({color:"#bce875",emissive:"#739c35",emissiveIntensity:.65}));ring.rotation.y=Math.PI/2;ring.position.x=side*.16;ring.visible=!1;wheel.add(ring);tireHighlights.push(ring);
+        const stripe=new ce(new Tf(.33,.006,6,32),new oe({color:"#949d99",roughness:.9}));stripe.rotation.y=Math.PI/2;stripe.position.x=side*.157;stripe.visible=!1;wheel.add(stripe);tireUpgradeStripes.push(stripe)
+    }
     const V = {
         model: o,
-        cabin, hood, engine2jz, upgradeExhaust, upgradeGearbox, exhaustHighlight, tireHighlights,
+        cabin, hood, engine2jz, upgradeExhaust, upgradeGearbox, exhaustHighlight, tireHighlights, tireUpgradeStripes,
         decalGroup, decalCanvas, decalTexture, decalName: null,
         group: P,
         chassis: E,
@@ -31988,6 +31996,7 @@ function DM({
             if (!part && !Y && !reduced) N += q * .09;
             const hoodTarget=engineView ? 1.12 : 0;
             T.hood.rotation.x = reduced ? hoodTarget : Mi.damp(T.hood.rotation.x,hoodTarget,3.4,q);
+            T.engine2jz.group.visible = T.hood.rotation.x > .01;
             if(part === "exhaust") {cameraTarget.set(2.5,1.65,4.5);cameraAim.set(.48,.45,2.0)}
             else if(part === "tires") {cameraTarget.set(3.8,1.6,-1.6);cameraAim.set(.65,.4,-1.3)}
             else if(part === "transmission") {cameraTarget.set(4.2,1.35,.65);cameraAim.set(.2,.43,.12)}
