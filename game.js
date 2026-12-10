@@ -36852,7 +36852,7 @@ class _D {
         const h = o.shiftPulse > 0;
         h && (o.shiftPulse = 0);
         const d = Mi.clamp((o.rpm - 3200) / 4600, 0, 1);
-        const tips = this.car.exhaustTips || [this.car.exhaustTip];
+        const tips = this.car.exhaustTips ? this.car.exhaustTips.filter(t => t.visible) : [this.car.exhaustTip];
         const burstFrom = (x, strength) => { this.flames.burst(x, this.roadBack, this.roadUp, strength); };
         if ((h || u && d > .45) && this.flameCooldown <= 0 && this.stats.speed > 4) {
             const _ = Mi.clamp(h ? a : a * (.5 + d * .55) * .7, .18, 1);
