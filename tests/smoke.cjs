@@ -74,6 +74,7 @@ const fs = require('node:fs');
   assert.ok(await page.locator('.workshop-visual canvas').isVisible());
   assert.equal(await page.locator('.workshop-visual').getAttribute('data-focus'), 'engine');
   assert.equal(await page.evaluate(() => window.__lastCar.engine2jz.group.name), 'Motor 2JZ seis cilindros');
+  assert.equal(await page.evaluate(() => window.__lastCar.engine2jz.group.visible), true);
   await page.getByRole('button', {name:'Selecionar Turbo'}).click();
   assert.match(await page.locator('.workshop-preview-caption').innerText(), /NÃO INSTALADO/);
   assert.equal(await page.evaluate(() => window.__lastCar.engine2jz.variants.turbo[1].visible), false);
@@ -87,12 +88,12 @@ const fs = require('node:fs');
     await page.waitForFunction(n => window.__lastCar.engine2jz.variants.intake[n].visible,stage);
   }
   if (process.env.SCREENSHOT_DIR) { fs.mkdirSync(process.env.SCREENSHOT_DIR, {recursive:true}); await page.screenshot({path:process.env.SCREENSHOT_DIR+'/workshop-engine.png'}); }
-  if (process.env.CI_VISUAL_ANNOTATION) { const image=(await page.locator('.workshop-visual').screenshot({type:'jpeg',quality:30})).toString('base64'); for(let i=0;i<image.length;i+=3500) console.log('::notice::PREVIEW_IMAGE_'+String(i/3500).padStart(3,'0')+'_'+image.slice(i,i+3500)); }
   await page.getByRole('button', {name:'Selecionar Pistões'}).click();
   await page.waitForFunction(() => window.__lastCar.engine2jz.parts.pistons.visible && window.__lastCar.engine2jz.parts.internals.visible);
   await page.getByRole('button', {name:'Selecionar Escapamento'}).click();
   await page.waitForFunction(() => window.__lastCar.hood.rotation.x < .1 && window.__lastCar.exhaustHighlight.visible, {timeout:30000});
   assert.match(await page.locator('.workshop-preview-caption').innerText(), /TRASEIRA/);
+  await page.waitForFunction(() => !window.__lastCar.engine2jz.group.visible, null, {timeout:30000});
   await page.getByRole('button', {name:'Selecionar Pneus'}).click();
   await page.waitForFunction(() => window.__lastCar.tireHighlights.every(r => r.visible));
   assert.match(await page.locator('.workshop-preview-caption').innerText(), /LATERAL/);

@@ -32000,7 +32000,7 @@ function DM({
             if(part === "exhaust") {cameraTarget.set(2.5,1.65,4.5);cameraAim.set(.48,.45,2.0)}
             else if(part === "tires") {cameraTarget.set(3.8,1.6,-1.6);cameraAim.set(.65,.4,-1.3)}
             else if(part === "transmission") {cameraTarget.set(4.2,1.35,.65);cameraAim.set(.2,.43,.12)}
-            else if(engineView) {cameraTarget.set(2.65,2.7,-3.5);cameraAim.set(0,.87,-1.35)}
+            else if(engineView) {cameraTarget.set(part === "intake" ? -2.65 : 2.65,2.7,-3.5);cameraAim.set(0,.87,-1.35)}
             else {cameraTarget.set(Math.sin(N)*5.5,2.35,Math.cos(N)*5.5);cameraAim.set(0,.68,0)}
             if(reduced || !rt) S.position.copy(cameraTarget),smoothAim.copy(cameraAim);
             else S.position.lerp(cameraTarget,1-Math.exp(-4*q)),smoothAim.lerp(cameraAim,1-Math.exp(-4*q));
