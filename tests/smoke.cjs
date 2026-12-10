@@ -16,7 +16,7 @@ const fs = require('node:fs');
   // Expose internals to the test only, without shipping a debug global.
   await page.route('**/game.js', route => route.fulfill({
     contentType: 'text/javascript',
-    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D, Dynamics: TM, weatherGrip, dirtContact, Xi, co, S0, stepVehicleGravity, menuMusic, applyMechanicalUpgrades, getNormals: () => Zn, getDirt: () => dirtRoad}; const testOriginalRM = RM; RM = (...args) => {const car = testOriginalRM(...args); window.__lastCar = car; return car};'
+    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D, Dynamics: TM, weatherGrip, dirtContact, Xi, co, S0, stepVehicleGravity, menuMusic, applyMechanicalUpgrades, getNormals: () => Zn, getDirt: () => dirtRoad}; const testOriginalRM = RM; RM = (...args) => {const car = testOriginalRM(...args); window.__lastCar = car; return car}; const testLookAt = Wi.prototype.lookAt; Wi.prototype.lookAt = function(...args) {if (document.querySelector(".workshop-visual canvas")) window.__workshopCamera = this; return testLookAt.apply(this,args)};'
   }));
   // Avoid an OS-native picker blocking automation while still verifying the user gesture opens it.
   await page.addInitScript(() => { window.__pickerOpens=0; HTMLInputElement.prototype.showPicker=function(){ if(this.type==='color') window.__pickerOpens++; }; });
@@ -69,19 +69,27 @@ const fs = require('node:fs');
   await page.getByRole('button', { name: 'Garagem', exact: true }).click();
   assert.equal(await page.getByRole('button', {name: 'Pintura Azul horizonte'}).count(), 0);
   assert.equal(await page.getByRole('button', {name: 'Testar suspensão'}).count(), 0);
-  await page.getByRole('button', {name:/UPGRADES E CUST\./}).click();
+  assert.ok(await page.getByRole('dialog', {name:'UMA LENDA SUA'}).isVisible());
+  await page.locator('.garage-preview canvas').waitFor({state:'visible'});
+  await page.waitForFunction(() => window.__lastCar?.lampProgress === 0);
+  assert.ok(await page.evaluate(() => window.__lastCar.popupPods.every(p => !p.lens.visible && !p.housing.visible) && window.__lastCar.headlight.emissiveIntensity === 0));
+  await page.getByRole('button', {name:'UPGRADES E CUST', exact:true}).click();
+  assert.ok(await page.getByRole('dialog', {name:'UPGRADES E CUST'}).isVisible());
   await page.waitForFunction(() => window.__lastCar?.hood.rotation.x > .5, {timeout:30000});
   assert.ok(await page.locator('.workshop-visual canvas').isVisible());
   assert.equal(await page.locator('.workshop-visual').getAttribute('data-focus'), 'engine');
   assert.equal(await page.evaluate(() => window.__lastCar.engine2jz.group.name), 'Motor 2JZ seis cilindros');
   assert.equal(await page.evaluate(() => window.__lastCar.engine2jz.group.visible), true);
   await page.getByRole('button', {name:'Selecionar Turbo'}).click();
+  await page.waitForFunction(() => window.__workshopCamera?.position.x > 1.35 && window.__workshopCamera.position.x < 1.75 && window.__workshopCamera.position.z > -2.7 && window.__workshopCamera.position.z < -2.3);
+  assert.equal(await page.evaluate(() => window.__lastCar.lampBrightness), 0);
   assert.match(await page.locator('.workshop-preview-caption').innerText(), /NÃO INSTALADO/);
   assert.equal(await page.evaluate(() => window.__lastCar.engine2jz.variants.turbo[1].visible), false);
   await page.getByRole('button', {name:/Comprar Turbo nível 1/}).click();
   await page.getByRole('button', {name:/Confirmar Turbo nível 1/}).click();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('touge-career-v1')).upgrades.turbo === 1 && window.__lastCar.engine2jz.variants.turbo[1].visible);
   await page.getByRole('button', {name:'Selecionar Entrada de ar'}).click();
+  await page.waitForFunction(() => window.__workshopCamera?.position.x < -1.3 && window.__workshopCamera.position.z > -2.7);
   for (let stage=1;stage<=3;stage++) {
     await page.getByRole('button', {name:new RegExp(`Comprar Entrada de ar nível ${stage}`)}).click();
     await page.getByRole('button', {name:new RegExp(`Confirmar Entrada de ar nível ${stage}`)}).click();
@@ -101,6 +109,7 @@ const fs = require('node:fs');
   await page.waitForFunction(() => window.__lastCar.upgradeGearbox.position.x === .84);
   assert.match(await page.locator('.workshop-preview-caption').innerText(), /TRANSMISSÃO EM CORTE/);
   await page.getByRole('button', {name: /PINTURA/, exact: false}).click();
+  assert.ok(await page.getByRole('dialog', {name:'PINTURA E CORES'}).isVisible());
   assert.equal(await page.locator('.paint-option').count(), 0);
   await page.getByRole('button', {name:'PANDA', exact:true}).click();
   const customize = async (section, value) => {
@@ -121,6 +130,7 @@ const fs = require('node:fs');
   await page.getByRole('slider', { name: 'Intensidade do fogo' }).fill('175');
   await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem('touge-settings')); return s && s.flameColor === '#ff3399' && s.flameIntensity === 175; });
   await page.getByRole('button', { name: /ESTÉTICA/ }).click();
+  assert.ok(await page.getByRole('dialog', {name:'A SUA ASSINATURA'}).isVisible());
   const sliders = page.locator('.stance-controls input');
   await sliders.nth(0).fill('25');
   await sliders.nth(1).fill('-6');
@@ -169,11 +179,14 @@ const fs = require('node:fs');
     });
     const extreme = RM('blue', kl, 'stock', 'low', {offset: 150, camber: 30}, 'blue');
     const extremeWheels = extreme.wheels.map(w => ({x:w.position.x, z:w.rotation.z}));
-    const hood = car.popupPods.map(pod => {
-      car.setLamps(true, false);
-      return {height:pod.group.position.y, cap:pod.cap.position.y, housing:pod.housing.visible, lens:pod.lens.visible};
-    });
-    car.setLamps(false, false);
+    const initial = {progress:car.lampProgress, light:car.headlight.emissiveIntensity, closed:car.popupPods.every(p=>!p.lens.visible && !p.housing.visible)};
+    car.setLamps(true, false); car.updateLamps(.325);
+    const halfway = {progress:car.lampProgress, cap:car.popupPods[0].cap.position.y, light:car.headlight.emissiveIntensity};
+    car.updateLamps(.325);
+    const hood = car.popupPods.map(pod => ({height:pod.group.position.y, cap:pod.cap.position.y, housing:pod.housing.visible, lens:pod.lens.visible}));
+    car.setLamps(false, false); car.updateLamps(.325);
+    const lowering = {progress:car.lampProgress, cap:car.popupPods[0].cap.position.y, light:car.headlight.emissiveIntensity};
+    car.updateLamps(.325);
     const closed = car.popupPods.map(pod => ({capVisible:pod.group.visible, housing:pod.housing.visible, cap:pod.cap.position.y}));
     const flame = new FlameSystem();
     flame.setAppearance('blue', 175);
@@ -216,7 +229,7 @@ const fs = require('node:fs');
     const sparks = new SparkSystem(100); sparks.spawn(0,0,0,1,1,0,.1); const small = sparks.cursor; sparks.spawn(0,0,0,1,1,0,1); const big = sparks.cursor-small; const reflection = {visible:sparks.reflections.some(r => r.mesh.visible), count:sparks.reflections.length}; sparks.dispose();
     const mock = {mode:'campaign', stats:{driftPoints:100, cleanBonus:0, cleanSeconds:0}, basePoints:100, driftGrace:0};
     Engine.prototype.penalizeImpact.call(mock, 'minus', 'plain');
-    return {angle,offset,light,small,big,sides,extremeWheels,hood,closed,blue,burst,disabled,cabin,glass,roadCheck,gravity,scraping,reflection,points:mock.stats.driftPoints, message:mock.stats.message};
+    return {angle,offset,light,small,big,sides,extremeWheels,hood,closed,initial,halfway,lowering,blue,burst,disabled,cabin,glass,roadCheck,gravity,scraping,reflection,points:mock.stats.driftPoints, message:mock.stats.message};
   });
   assert.ok(result.offset < 0 && Math.abs(result.offset + .025) < 1e-6);
   assert.ok(result.angle < 0);
@@ -225,7 +238,10 @@ const fs = require('node:fs');
   assert.ok(result.big > result.small);
   assert.equal(result.blue, '65aaff');
   assert.ok(result.burst > 0 && result.disabled);
-  assert.ok(result.hood.every(p => p.height < .99 && p.housing && p.lens));
+  assert.ok(result.initial.closed && result.initial.progress === 0 && result.initial.light === 0);
+  assert.ok(result.halfway.progress > .49 && result.halfway.progress < .51 && result.halfway.cap > .01 && result.halfway.cap < .158 && result.halfway.light > 0);
+  assert.ok(result.lowering.progress > .49 && result.lowering.progress < .51 && result.lowering.light === 0);
+  assert.ok(result.hood.every(p => p.height < .99 && p.housing && p.lens && Math.abs(p.cap-.158)<1e-6));
   assert.ok(result.closed.every(p => p.capVisible && !p.housing));
   assert.equal(result.cabin.wheel, 'Volante funcional');
   assert.ok(result.glass.transparent && result.glass.opacity < .3 && !result.glass.depthWrite);
@@ -268,6 +284,17 @@ const fs = require('node:fs');
     return {installed,freeTurbo:e.car.engine2jz.variants.turbo[1].visible,freeIntake:e.car.engine2jz.variants.intake[0].visible};
   });
   assert.deepEqual(mechanicalGame,{installed:{turbo:true,intake:true},freeTurbo:false,freeIntake:true});
+  const beams = await page.evaluate(() => {
+    const e=window.__engine; e.setPaused(true); const oldNight=e.night;
+    e.night=true; e.lampsOn=false; e.car.setLamps(false,true); e.car.updateLamps(1); e.updateHeadlightBeams();
+    const off=e.headlights[0].intensity;
+    e.toggleLamps(); e.car.updateLamps(.325); e.updateHeadlightBeams(); const half=e.headlights[0].intensity;
+    e.car.updateLamps(.325); e.updateHeadlightBeams(); const full=e.headlights[0].intensity;
+    e.toggleLamps(); e.car.updateLamps(.325); const closing=e.car.lampProgress;
+    e.night=oldNight; e.lampsOn=true; e.car.setLamps(true,oldNight); e.setPaused(false);
+    return {off,half,full,closing};
+  });
+  assert.ok(beams.off===0 && beams.half>0 && beams.half<beams.full && beams.full===46 && beams.closing>.49 && beams.closing<.51, JSON.stringify(beams));
   const terrainTest = await page.evaluate(() => {
     const {getDirt, Xi, co, S0, Engine, getNormals} = window.__test, engine = window.__engine;
     const road = getDirt(), p = road.reduce((best, pt) => Xi(pt.x,pt.z).distance > Xi(best.x,best.z).distance ? pt : best, road[0]);

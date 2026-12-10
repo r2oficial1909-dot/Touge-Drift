@@ -31796,16 +31796,27 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
         exhaustTip: C
     };
     P.add(V.shadows.group), ag(V, t, p), applyLivery(V, {paint:s,secondPaint:"black",livery:"empty",pilotName:""}), applyMechanicalUpgrades(V, hu);
-    let nt = !0,
-        F = !1;
-    return V.setNight = G => {
-        const j = nt && (G || F);
-        A.emissiveIntensity = j ? G ? 3.4 : 1.3 : .02;
-        for (const q of M) q.group.visible = !0, q.group.position.y = .976, q.cap.position.y = j ? .158 : .01, q.cap.rotation.x = j ? 0 : -.17, q.housing.visible = j, q.lens.visible = j;
-        v.emissiveIntensity = G ? 1.6 : .5
-    }, V.setLamps = (G, j) => {
-        nt = G, F = G && !j, V.setNight(j)
-    }, V.setHazards = (G, j) => {
+    let lampsOn = !1, isNight = !1;
+    V.lampProgress = 0; V.lampBrightness = 0;
+    // The lamp pods rise and retract together over roughly 0.65 s.
+    V.updateLamps = dt => {
+        const goal=lampsOn ? 1 : 0, amount=Math.max(0,dt)/.65;
+        V.lampProgress = goal > V.lampProgress ? Math.min(goal,V.lampProgress+amount) : Math.max(goal,V.lampProgress-amount);
+        const p=V.lampProgress, light=lampsOn ? Mi.smoothstep(p,.25,.85) : 0;
+        V.lampBrightness=light;
+        A.emissiveIntensity = light * (isNight ? 3.4 : 1.3);
+        for (const q of M) {
+            q.group.visible=!0; q.group.position.y=.976;
+            q.cap.position.y=.01+.148*p; q.cap.rotation.x=-.17*(1-p);
+            q.housing.position.y=.072-.148*(1-p); q.lens.position.y=.075-.148*(1-p);
+            q.housing.visible=q.lens.visible=p>.02
+        }
+        v.emissiveIntensity=isNight ? 1.6 : .5
+    };
+    V.setNight = night => {isNight=!!night; V.updateLamps(0)};
+    V.setLamps = (on, night) => {lampsOn=!!on; isNight=!!night; V.updateLamps(0)};
+    V.updateLamps(0);
+    return V.setHazards = (G, j) => {
         const q = Number(j);
         y.emissiveIntensity = .05 + G * 4.4, S.emissiveIntensity = .05 + q * 4.4, y.color.setRGB(.56 + G * .44, .33 + G * .29, .08), S.color.setRGB(.56 + q * .44, .33 + q * .29, .08)
     }, V
@@ -31953,7 +31964,7 @@ function DM({
         const b = new v0("#b9eb86", 2);
         b.position.set(-4, 2, -3), y.add(b);
         const T = RM(s, t, e, "high", stance, headlight);
-        T.setLamps(!0, !1), y.add(T.group), o.current = T.body, l.current = T;
+        T.setLamps(!1, !1), y.add(T.group), o.current = T.body, l.current = T;
         T.shadows.update(T.group.quaternion, T.chassis, M.position, !0);
         const R = new ce(new Y0(5.5, 80), new oe({
             color: "#354139",
@@ -32000,7 +32011,10 @@ function DM({
             if(part === "exhaust") {cameraTarget.set(2.5,1.65,4.5);cameraAim.set(.48,.45,2.0)}
             else if(part === "tires") {cameraTarget.set(3.8,1.6,-1.6);cameraAim.set(.65,.4,-1.3)}
             else if(part === "transmission") {cameraTarget.set(4.2,1.35,.65);cameraAim.set(.2,.43,.12)}
-            else if(engineView) {cameraTarget.set(part === "intake" ? -2.65 : 2.65,2.7,-3.5);cameraAim.set(0,.87,-1.35)}
+            else if(part === "turbo") {cameraTarget.set(1.55,1.65,-2.5);cameraAim.set(.44,.94,-1.5)}
+            else if(part === "intake") {cameraTarget.set(-1.55,1.65,-2.5);cameraAim.set(-.38,.96,-1.4)}
+            else if(part === "pistons" || part === "camshaft") {cameraTarget.set(1.3,1.9,-2.5);cameraAim.set(0,1.13,-1.4)}
+            else if(engineView) {cameraTarget.set(1.9,2.15,-3.0);cameraAim.set(0,.94,-1.35)}
             else {cameraTarget.set(Math.sin(N)*5.5,2.35,Math.cos(N)*5.5);cameraAim.set(0,.68,0)}
             if(reduced || !rt) S.position.copy(cameraTarget),smoothAim.copy(cameraAim);
             else S.position.lerp(cameraTarget,1-Math.exp(-4*q)),smoothAim.lerp(cameraAim,1-Math.exp(-4*q));
@@ -33763,7 +33777,7 @@ function JN() {
                 })]
             })]
         }), o === "garage" && g.jsxs(lo, {
-            title: T === "vehicle" ? "UMA LENDA. SUA." : T === "workshop" ? "UPGRADES E CUST." : T === "paint" ? "PINTURA E CORES." : "A SUA ASSINATURA.",
+            title: T === "vehicle" ? "UMA LENDA SUA" : T === "workshop" ? "UPGRADES E CUST" : T === "paint" ? "PINTURA E CORES" : "A SUA ASSINATURA",
             eyebrow: T === "vehicle" ? "GARAGEM / 01" : T === "workshop" ? "CAMPANHA / PREPARAÇÃO" : T === "paint" ? "GARAGEM / PINTURA" : "GARAGEM / ESTÉTICA",
             onClose: () => l(null),
             className: `garage-modal ${T!=="vehicle"?"workshop-modal":""} ${T==="custom"?"custom-modal":""}`,
@@ -33781,7 +33795,7 @@ function JN() {
                     onClick: () => C("workshop"),
                     children: [g.jsx(jp, {
                         size: 14
-                    }), " UPGRADES E CUST."]
+                    }), " UPGRADES E CUST"]
                 }), g.jsxs("button", {
                     "aria-pressed": T === "custom",
                     onClick: () => C("custom"),
@@ -36717,9 +36731,12 @@ class _D {
     }
     toggleLamps() {
         this.lampsOn = !this.lampsOn, this.car.setLamps(this.lampsOn, this.night);
-        const t = this.night && this.lampsOn;
-        for (const e of this.headlights) e.visible = t && this.worldQuality === "high", e.intensity = t ? 46 : 0;
+        this.updateHeadlightBeams();
         return this.lampsOn
+    }
+    updateHeadlightBeams() {
+        const brightness=this.night ? this.car.lampBrightness : 0;
+        for (const light of this.headlights) light.visible = brightness > 0 && this.worldQuality === "high", light.intensity = 46 * brightness
     }
     get hazards() {
         return this.hazardsOn
@@ -36800,8 +36817,7 @@ class _D {
         this.car.setLamps(this.lampsOn, this.night), this.scene.background.set(t.sky);
         const e = this.scene.fog;
         e.color.set(t.fog), e.density = t.fogDensity, this.sky.color.set(t.hemiSky), this.sky.groundColor.set(t.hemiGround), this.sky.intensity = t.hemiIntensity, this.sun.color.set(t.sun), this.sun.intensity = t.sunIntensity, this.renderer.toneMappingExposure = this.night ? 1.18 : 1.08;
-        const a = this.night && this.lampsOn;
-        for (const o of this.headlights) o.visible = a && this.worldQuality === "high", o.intensity = a ? 46 : 0;
+        this.updateHeadlightBeams();
         this.envLighting.apply(this.scene, this.kind, this.night, this.worldQuality === "high"), this.smoke.setNight(this.night), this.world.setNight(this.night), this.world.updateFocus?.(this.x, this.z), this.updateHazardReflections();
         const weather = this.settings.weather || "clear";
         if (weather === "fog") e.density = .022, e.color.set(this.night ? "#29363c" : "#aab6b4"), this.scene.background.copy(e.color);
@@ -36900,7 +36916,7 @@ class _D {
         this.stats.drifting = T, this.stats.driftAngle = Math.round(b), this.updateRewards(t, a, b, T), this.stats.speed = Math.round(Math.hypot(this.vx, this.vz) * 3.6), this.stats.gear = S < -.6 ? -1 : this.dynamics.gear, this.stats.boost = this.dynamics.boost, this.stats.elapsed += t, this.stats.x = this.x, this.stats.z = this.z, this.stats.heading = this.yaw, this.messageTime -= t, this.messageTime <= 0 && (this.stats.message = ""), e && this.updateVisuals(t)
     }
     updateVisuals(t) {
-        this.updateCar(t), this.updateParticles(t, this.stats.drifting), this.updateHazards(t), this.updateFlames(t), this.sparks.update(t, this.camera)
+        this.car.updateLamps(t), this.updateHeadlightBeams(), this.updateCar(t), this.updateParticles(t, this.stats.drifting), this.updateHazards(t), this.updateFlames(t), this.sparks.update(t, this.camera)
     }
     updateRewards(t, e, a, o) {
         const previousMultiplier = this.stats.multiplier;
@@ -36974,7 +36990,7 @@ class _D {
         for (let h = 0; h < this.headGlow.length; h++) {
             const d = this.headGlow[h],
                 f = d.material,
-                x = this.lampsOn ? this.night ? .78 : .16 : 0;
+                x = this.car.lampBrightness * (this.night ? .78 : .16);
             f.opacity += (x - f.opacity) * .16, d.visible = f.opacity > .005, d.visible && (d.position.copy(this.car.group.position).addScaledVector(this.roadBack, -5.4).addScaledVector(this.roadRight, (h === 0 ? -1 : 1) * 1.5).addScaledVector(this.roadUp, .06), d.quaternion.copy(this.car.group.quaternion), d.rotateX(-Math.PI / 2))
         }
     }
