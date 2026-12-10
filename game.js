@@ -29393,6 +29393,13 @@ const b0 = {
         }
     };
 
+// Accept both existing named presets and arbitrary RGB colors chosen by the player.
+function isCustomColor(value) { return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) }
+function paintColor(value) { return Ra[value] || (isCustomColor(value) ? value : Ra.panda) }
+function headlightColor(value) { return HEADLIGHT_COLORS[value] || (isCustomColor(value) ? {label:value.toUpperCase(), lens:value, emissive:value, beam:value, glow:value} : HEADLIGHT_COLORS.warm) }
+function flameColor(value) { return FLAME_COLORS[value] || (isCustomColor(value) ? {label:value.toUpperCase(), color:value} : FLAME_COLORS.orange) }
+function colorLabel(value, labels) { return labels[value] || (isCustomColor(value) ? value.toUpperCase() : "Personalizada") }
+
 function validPilotName(name) {
     if (typeof name !== "string") return !1;
     const chars = Array.from(name.trim());
@@ -29423,9 +29430,9 @@ function rN() {
     try {
         const t = JSON.parse(localStorage.getItem("touge-settings") || "{}");
         for (const e of ["mobile", "sound"]) typeof t[e] == "boolean" && (s[e] = t[e]);
-        typeof t.volume == "number" && (s.volume = Math.max(0, Math.min(100, t.volume))), typeof t.sensitivity == "number" && (s.sensitivity = Math.max(.6, Math.min(1.5, t.sensitivity))), (t.quality === "low" || t.quality === "auto" || t.quality === "high") && (s.quality = t.quality), ["chase", "close", "cockpit"].includes(t.camera) && (s.camera = t.camera), Object.hasOwn(Ra, t.paint) && (s.paint = t.paint), Object.hasOwn(HEADLIGHT_COLORS, t.headlight) && (s.headlight = t.headlight), Object.hasOwn(FLAME_COLORS, t.flameColor) && (s.flameColor = t.flameColor), typeof t.flameIntensity == "number" && (s.flameIntensity = Math.max(0, Math.min(200, t.flameIntensity))), typeof t.wheelOffset == "number" && (s.wheelOffset = Math.max(-150, Math.min(150, t.wheelOffset))), typeof t.camber == "number" && (s.camber = Math.max(-30, Math.min(30, t.camber))), (t.track === "akina" || t.track === "city") && (s.track = t.track), (t.timeOfDay === "day" || t.timeOfDay === "night") && (s.timeOfDay = t.timeOfDay);
+        typeof t.volume == "number" && (s.volume = Math.max(0, Math.min(100, t.volume))), typeof t.sensitivity == "number" && (s.sensitivity = Math.max(.6, Math.min(1.5, t.sensitivity))), (t.quality === "low" || t.quality === "auto" || t.quality === "high") && (s.quality = t.quality), ["chase", "close", "cockpit"].includes(t.camera) && (s.camera = t.camera), (Object.hasOwn(Ra, t.paint) || isCustomColor(t.paint)) && (s.paint = t.paint), (Object.hasOwn(HEADLIGHT_COLORS, t.headlight) || isCustomColor(t.headlight)) && (s.headlight = t.headlight), (Object.hasOwn(FLAME_COLORS, t.flameColor) || isCustomColor(t.flameColor)) && (s.flameColor = t.flameColor), typeof t.flameIntensity == "number" && (s.flameIntensity = Math.max(0, Math.min(200, t.flameIntensity))), typeof t.wheelOffset == "number" && (s.wheelOffset = Math.max(-150, Math.min(150, t.wheelOffset))), typeof t.camber == "number" && (s.camber = Math.max(-30, Math.min(30, t.camber))), (t.track === "akina" || t.track === "city") && (s.track = t.track), (t.timeOfDay === "day" || t.timeOfDay === "night") && (s.timeOfDay = t.timeOfDay);
         ["clear", "rain", "snow", "fog"].includes(t.weather) && (s.weather = t.weather);
-        Object.hasOwn(Ra, t.secondPaint) && (s.secondPaint = t.secondPaint);
+        (Object.hasOwn(Ra, t.secondPaint) || isCustomColor(t.secondPaint)) && (s.secondPaint = t.secondPaint);
         ["empty", "panda", "drift"].includes(t.livery) && (s.livery = t.livery);
         validPilotName(t.pilotName) && (s.pilotName = t.pilotName.trim())
     } catch {}
@@ -31482,7 +31489,7 @@ function createDriverInterior() {
 
 // Side cladding is a separate paintable surface; black trim stays untouched.
 function applyLivery(car, settings) {
-    const paint = Ra[settings.paint] || Ra.panda, secondary = Ra[settings.secondPaint] || Ra.black;
+    const paint = paintColor(settings.paint), secondary = settings.secondPaint ? paintColor(settings.secondPaint) : Ra.black;
     const style = ["panda","drift"].includes(settings.livery) ? settings.livery : "empty";
     car.body.color.set(paint); car.sidePaint.color.set(style === "panda" ? secondary : paint);
     car.sidePaint.emissive.set(style === "panda" ? secondary : paint);
@@ -31506,7 +31513,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
 }, m = "warm") {
     const o = new ni,
         l = a === "high" ? new I_({
-            color: Ra[s],
+            color: paintColor(s),
             roughness: .25,
             metalness: .16,
             clearcoat: 1,
@@ -31514,16 +31521,16 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
             envMapIntensity: 1.1,
             side: Dn
         }) : new oe({
-            color: Ra[s],
+            color: paintColor(s),
             roughness: .34,
             metalness: .12,
             side: Dn
         }),
         u = new oe({
-            color: Ra[s],
+            color: paintColor(s),
             roughness: .42,
             metalness: .06,
-            emissive: Ra[s],
+            emissive: paintColor(s),
             emissiveIntensity: 0,
             side: Dn
         }),
@@ -31584,8 +31591,8 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
             roughness: .25
         }),
         A = new oe({
-            color: (HEADLIGHT_COLORS[m] || HEADLIGHT_COLORS.warm).lens,
-            emissive: (HEADLIGHT_COLORS[m] || HEADLIGHT_COLORS.warm).emissive,
+            color: headlightColor(m).lens,
+            emissive: headlightColor(m).emissive,
             emissiveIntensity: 1.4,
             roughness: .15
         }),
@@ -31910,7 +31917,7 @@ function DM({
     }, []), Ht.useEffect(() => {
         l.current && applyLivery(l.current, {...liverySettings, paint:s})
     }, [s, liverySettings.livery, liverySettings.secondPaint, liverySettings.pilotName]), Ht.useEffect(() => {
-        l.current && (ag(l.current, t, stance), wM(l.current, e), l.current.headlight.color.set((HEADLIGHT_COLORS[headlight] || HEADLIGHT_COLORS.warm).lens), l.current.headlight.emissive.set((HEADLIGHT_COLORS[headlight] || HEADLIGHT_COLORS.warm).emissive), u.current && (u.current.shadowMap.needsUpdate = !0))
+        l.current && (ag(l.current, t, stance), wM(l.current, e), l.current.headlight.color.set(headlightColor(headlight).lens), l.current.headlight.emissive.set(headlightColor(headlight).emissive), u.current && (u.current.shadowMap.needsUpdate = !0))
     }, [t, e, stance.offset, stance.camber, headlight]), g.jsx("div", {
         className: "garage-preview",
         ref: a,
@@ -32890,67 +32897,50 @@ function PilotNameForm({value, onSave, first = !1}) {
     ]})
 }
 
+function ColorCustomizer({title, value, color, label, onChange}) {
+    const [open, setOpen] = Ht.useState(!1), picker = Ht.useRef(null);
+    const id = Ht.useId();
+    const openPicker = () => {
+        setOpen(!0);
+        // The native picker opens in the same click gesture, including on mobile.
+        try { if (picker.current.showPicker) picker.current.showPicker(); else picker.current.click() }
+        catch { picker.current.click() }
+    };
+    return g.jsxs("div", {className:"paint-row color-customizer", children:[
+        g.jsxs("div", {className:"color-copy", children:[g.jsx("span", {className:"eyebrow", children:title}), g.jsx("p", {children:label})]}),
+        g.jsxs("div", {className:"color-actions", children:[
+            g.jsxs("button", {type:"button", className:"customize-color-button", onClick:openPicker, "aria-label":`Personalizar ${title.toLowerCase()}`, "aria-expanded":open, "aria-controls":id, children:[
+                g.jsxs("svg", {viewBox:"0 0 24 24", width:16, height:16, fill:"none", stroke:"currentColor", strokeWidth:2, strokeLinecap:"round", strokeLinejoin:"round", "aria-hidden":!0, children:[g.jsx("path", {d:"M12 20h9"}), g.jsx("path", {d:"M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"})]}), "PERSONALIZAR"
+            ]}),
+            g.jsxs("div", {className:`color-picker-panel ${open?"is-open":""}`, id, children:[
+                g.jsx("label", {htmlFor:`${id}-input`, children:"Escolha qualquer cor"}),
+                g.jsx("input", {ref:picker, id:`${id}-input`, type:"color", value:color, "aria-label":`Paleta ${title.toLowerCase()}`, onChange:ev => onChange(ev.target.value)}),
+                g.jsx("output", {children:color.toUpperCase()}),
+                g.jsx("button", {type:"button", className:"color-picker-close", onClick:()=>setOpen(!1), "aria-label":`Fechar paleta ${title.toLowerCase()}`, children:"FECHAR"})
+            ]})
+        ]})
+    ]})
+}
+
 function PaintPanel({settings: s, onSetting: st, career: x}) {
-    return g.jsxs("div", {className: "paint-panel", children: [
-        g.jsx(Ht.Suspense, {fallback: g.jsx("div", {className: "garage-preview preview-loading", children: "PREPARANDO PRÉVIA..."}),
-            children: g.jsx(KN, {paint: s.paint, appearance: x.appearance, wheelStyle: x.wheelStyle,
-                stance: {offset: s.wheelOffset, camber: s.camber}, headlight: s.headlight, liverySettings: s})}),
-        g.jsxs("div", {
-                    className: "paint-row",
-                    children: [g.jsxs("div", {
-                        children: [g.jsx("span", {
-                            className: "eyebrow",
-                            children: "SUA ASSINATURA"
-                        }), g.jsx("p", {
-                            children: PAINT_LABELS[s.paint]
-                        })]
-                    }), g.jsx("div", {
-                        className: "paint-options",
-                        children: Object.keys(Ra).map(St => g.jsx("button", {
-                            className: `paint-option ${s.paint===St?"selected":""}`,
-                            style: {
-                                "--paint": Ra[St]
-                            },
-                            onClick: () => st("paint", St),
-                            "aria-label": `Pintura ${PAINT_LABELS[St]}`,
-                            "aria-pressed": s.paint === St,
-                            children: s.paint === St && g.jsx(la, {
-                                size: 17
-                            })
-                        }, St))
-                    })]
-                }), g.jsxs("section", {className:"livery-section", "aria-label":"Adesivos", children:[
-                    g.jsx("span", {className:"eyebrow", children:"ADESIVOS"}),
-                    g.jsxs("div", {className:"livery-options", role:"group", "aria-label":"Escolher adesivos", children:[
-                        ...[["empty","VAZIO"],["panda","PANDA"],["drift","DRIFT / PATROCÍNIOS"]].map(([id,label]) => g.jsx("button", {type:"button", className:s.livery===id?"selected":"", "aria-pressed":s.livery===id, onClick:()=>st("livery",id), children:label},id))
-                    ]}),
-                    g.jsx("small", {children:s.livery === "panda" ? "Escolha a cor da faixa inferior." : s.livery === "drift" ? "Marcas fictícias de drift e seu nome no carro." : "Cor sólida com detalhes originais em preto."}),
-                    s.livery === "panda" && g.jsxs("div", {className:"paint-row second-paint", children:[
-                        g.jsxs("div", {children:[g.jsx("span", {className:"eyebrow", children:"SEGUNDA COR"}),g.jsx("p", {children:PAINT_LABELS[s.secondPaint]})]}),
-                        g.jsx("div", {className:"paint-options", children:Object.keys(Ra).map(id => g.jsx("button", {className:`paint-option ${s.secondPaint===id?"selected":""}`, style:{"--paint":Ra[id]}, "aria-label":`Segunda cor ${PAINT_LABELS[id]}`, "aria-pressed":s.secondPaint===id, onClick:()=>st("secondPaint",id), children:s.secondPaint===id?g.jsx(la,{size:17}):null},id))})
-                    ]})
-                ]}), g.jsxs("div", {
-                    className: "paint-row headlight-row",
-                    children: [g.jsxs("div", {children: [g.jsx("span", {className: "eyebrow", children: "COR DO FAROL"}), g.jsx("p", {children: HEADLIGHT_COLORS[s.headlight].label})]}),
-                        g.jsx("div", {className: "paint-options", children: Object.keys(HEADLIGHT_COLORS).map(St => g.jsx("button", {
-                            className: `paint-option ${s.headlight===St?"selected":""}`, style: {"--paint": HEADLIGHT_COLORS[St].glow},
-                            onClick: () => st("headlight", St), "aria-label": `Farol ${HEADLIGHT_COLORS[St].label}`, "aria-pressed": s.headlight === St,
-                            children: s.headlight === St && g.jsx(la, {size: 17})
-                        }, St))})]
-                }), g.jsxs("div", {
-                    className: "paint-row headlight-row",
-                    children: [g.jsxs("div", {children: [g.jsx("span", {className: "eyebrow", children: "COR DO FOGO"}), g.jsx("p", {children: FLAME_COLORS[s.flameColor].label})]}),
-                        g.jsx("div", {className: "paint-options", children: Object.keys(FLAME_COLORS).map(St => g.jsx("button", {
-                            className: `paint-option ${s.flameColor===St?"selected":""}`, style: {"--paint": FLAME_COLORS[St].color},
-                            onClick: () => st("flameColor", St), "aria-label": `Fogo ${FLAME_COLORS[St].label}`, "aria-pressed": s.flameColor === St,
-                            children: s.flameColor === St && g.jsx(la, {size: 17})
-                        }, St))})]
-                }), g.jsxs("div", {className: "stance-controls flame-controls", children: [
-                    g.jsxs("label", {children: ["INTENSIDADE DO FOGO: ", s.flameIntensity, "%", g.jsx("input", {
-                        type: "range", min: 0, max: 200, step: 5, value: s.flameIntensity,
-                        "aria-label": "Intensidade do fogo", onChange: ev => st("flameIntensity", Number(ev.target.value))
-                    })]}), g.jsx("small", {children: "0% desliga as chamas; elas aparecem nas trocas de marcha e desacelerações."})]
-                })
+    const paint = (title, key) => g.jsx(ColorCustomizer, {title, value:s[key], color:paintColor(s[key]), label:colorLabel(s[key],PAINT_LABELS), onChange:value=>st(key,value)});
+    return g.jsxs("div", {className:"paint-panel", children:[
+        g.jsx(Ht.Suspense, {fallback:g.jsx("div", {className:"garage-preview preview-loading", children:"PREPARANDO PRÉVIA..."}),
+            children:g.jsx(KN, {paint:s.paint, appearance:x.appearance, wheelStyle:x.wheelStyle, stance:{offset:s.wheelOffset, camber:s.camber}, headlight:s.headlight, liverySettings:s})}),
+        paint("COR DA PINTURA", "paint"),
+        g.jsxs("section", {className:"livery-section", "aria-label":"Adesivos", children:[
+            g.jsx("span", {className:"eyebrow", children:"ADESIVOS"}),
+            g.jsx("div", {className:"livery-options", role:"group", "aria-label":"Escolher adesivos", children:
+                [["empty","VAZIO"],["panda","PANDA"],["drift","DRIFT / PATROCÍNIOS"]].map(([id,label])=>g.jsx("button", {type:"button", className:s.livery===id?"selected":"", "aria-pressed":s.livery===id, onClick:()=>st("livery",id), children:label},id))}),
+            g.jsx("small", {children:s.livery === "panda" ? "Escolha a cor da faixa inferior." : s.livery === "drift" ? "Marcas fictícias de drift e seu nome no carro." : "Cor sólida com detalhes originais em preto."}),
+            s.livery === "panda" && paint("SEGUNDA COR", "secondPaint")
+        ]}),
+        g.jsx(ColorCustomizer, {title:"COR DO FAROL", value:s.headlight, color:headlightColor(s.headlight).glow, label:headlightColor(s.headlight).label, onChange:value=>st("headlight",value)}),
+        g.jsx(ColorCustomizer, {title:"COR DO FOGO", value:s.flameColor, color:flameColor(s.flameColor).color, label:flameColor(s.flameColor).label, onChange:value=>st("flameColor",value)}),
+        g.jsxs("div", {className:"stance-controls flame-controls", children:[
+            g.jsxs("label", {children:["INTENSIDADE DO FOGO: ", s.flameIntensity, "%", g.jsx("input", {type:"range", min:0, max:200, step:5, value:s.flameIntensity, "aria-label":"Intensidade do fogo", onChange:ev=>st("flameIntensity",Number(ev.target.value))})]}),
+            g.jsx("small", {children:"0% desliga as chamas; elas aparecem nas trocas de marcha e desacelerações."})
+        ]})
     ]})
 }
 
@@ -36181,9 +36171,9 @@ class mD {
         })), this.roadGlow.visible = !1, this.roadGlow.renderOrder = 5, this.group.add(this.roadGlow), this.light = new KS("#ff9b32", 0, 9, 2), this.light.visible = !1, this.group.add(this.light)
     }
     setAppearance(color, intensity) {
-        this.flameColor = Object.hasOwn(FLAME_COLORS, color) ? color : "orange";
+        this.flameColor = Object.hasOwn(FLAME_COLORS, color) || isCustomColor(color) ? color : "orange";
         this.intensity = Mi.clamp(Number.isFinite(intensity) ? intensity / 100 : 1, 0, 2);
-        const tint = FLAME_COLORS[this.flameColor].color;
+        const tint = flameColor(this.flameColor).color;
         this.light.color.set(tint), this.roadGlow.material.color.set(tint);
         for (const flame of this.flames) flame.material.color.set(tint);
         if (this.intensity === 0) {
@@ -36199,7 +36189,7 @@ class mD {
         this.scratchAim.copy(e).normalize(), this.scratchBasis.lookAt(this.scratchZero, this.scratchAim, a);
         for (let u = 0; u < l; u++) {
             const h = this.flames[this.cursor++ % this.flames.length];
-            h.life = 1, h.span = .16 + Math.random() * .12 + o * .16, h.reach = (.62 + Math.random() * .5) * (.7 + o * 1.05), h.spin = (Math.random() - .5) * 1.6, h.mesh.position.copy(t), h.mesh.visible = !0, h.mesh.quaternion.setFromRotationMatrix(this.scratchBasis), h.mesh.rotateX(Math.PI / 2), h.mesh.rotateY(h.spin), h.mesh.scale.set(.9 + o * .55, h.reach, 1), h.material.opacity = 0, h.material.color.set(FLAME_COLORS[this.flameColor].color)
+            h.life = 1, h.span = .16 + Math.random() * .12 + o * .16, h.reach = (.62 + Math.random() * .5) * (.7 + o * 1.05), h.spin = (Math.random() - .5) * 1.6, h.mesh.position.copy(t), h.mesh.visible = !0, h.mesh.quaternion.setFromRotationMatrix(this.scratchBasis), h.mesh.rotateX(Math.PI / 2), h.mesh.rotateY(h.spin), h.mesh.scale.set(.9 + o * .55, h.reach, 1), h.material.opacity = 0, h.material.color.set(flameColor(this.flameColor).color)
         }
         this.roadGlow.position.copy(t).addScaledVector(e, .8), this.roadGlow.quaternion.setFromAxisAngle(a, Math.atan2(e.x, e.z)), this.roadGlow.rotateX(-Math.PI / 2), this.light.position.copy(t).addScaledVector(e, .35), this.light.visible = !0, this.glow = Math.max(this.glow, o)
     }
@@ -36694,7 +36684,7 @@ class _D {
         this.appearance = t, ag(this.car, t, this.stance)
     }
     setHeadlightColor(t) {
-        const e = HEADLIGHT_COLORS[t] || HEADLIGHT_COLORS.warm;
+        const e = headlightColor(t);
         this.car.headlight && (this.car.headlight.color.set(e.lens), this.car.headlight.emissive.set(e.emissive));
         for (const a of this.headlights) a.color.set(e.beam);
         for (const a of this.headGlow) a.material.color.set(e.glow)
