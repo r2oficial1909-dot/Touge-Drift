@@ -156,7 +156,7 @@ const fs = require('node:fs');
   const conj = page.locator('.vehicle-lights').getByRole('button', {name:'Seta conjugada'});
   await conj.waitFor({ state:'visible', timeout: 90000 });
   await page.waitForFunction(() => window.__test.menuMusic.menu === false && window.__test.menuMusic.timer === null);
-  assert.equal(await page.evaluate(() => window.__test.menuMusic.master.gain.value), 0);
+  await page.waitForFunction(() => window.__test.menuMusic.context.state === 'suspended');
   await page.keyboard.press('Tab');
   await page.getByRole('dialog', {name: 'MISSÕES'}).waitFor({state:'visible'});
   assert.match(await page.getByRole('dialog', {name: 'MISSÕES'}).innerText(), /EM BREVE/);
