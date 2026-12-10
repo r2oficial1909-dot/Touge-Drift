@@ -87,7 +87,7 @@ const fs = require('node:fs');
     await page.waitForFunction(n => window.__lastCar.engine2jz.variants.intake[n].visible,stage);
   }
   if (process.env.SCREENSHOT_DIR) { fs.mkdirSync(process.env.SCREENSHOT_DIR, {recursive:true}); await page.screenshot({path:process.env.SCREENSHOT_DIR+'/workshop-engine.png'}); }
-  if (process.env.CI_VISUAL_ANNOTATION) console.log('::notice::PREVIEW_IMAGE_' + (await page.locator('.workshop-visual').screenshot({type:'jpeg',quality:35})).toString('base64'));
+  if (process.env.CI_VISUAL_ANNOTATION) { const image=(await page.locator('.workshop-visual').screenshot({type:'jpeg',quality:30})).toString('base64'); for(let i=0;i<image.length;i+=3500) console.log('::notice::PREVIEW_IMAGE_'+String(i/3500).padStart(3,'0')+'_'+image.slice(i,i+3500)); }
   await page.getByRole('button', {name:'Selecionar Pistões'}).click();
   await page.waitForFunction(() => window.__lastCar.engine2jz.parts.pistons.visible && window.__lastCar.engine2jz.parts.internals.visible);
   await page.getByRole('button', {name:'Selecionar Escapamento'}).click();
