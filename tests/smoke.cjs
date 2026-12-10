@@ -113,7 +113,9 @@ const fs = require('node:fs');
     for (let i=0; i<120; i++) {scrape.guardrailSparkCooldown = Math.max(0,scrape.guardrailSparkCooldown-1/120); Engine.prototype.resolveGuardrail.call(scrape,1,0,6.485)}
     const movingCalls = calls; scrape.vz = 0;
     for (let i=0; i<30; i++) {scrape.guardrailSparkCooldown = Math.max(0,scrape.guardrailSparkCooldown-1/120); Engine.prototype.resolveGuardrail.call(scrape,1,0,6.485)}
-    const scraping = {movingCalls, stationaryCalls:calls-movingCalls};
+    const stationaryCalls = calls-movingCalls;
+    scrape.vz = .1; scrape.guardrailSparkCooldown = 0; Engine.prototype.resolveGuardrail.call(scrape,1,0,6.485);
+    const scraping = {movingCalls, stationaryCalls, slowCalls:calls-movingCalls-stationaryCalls};
     const sparks = new SparkSystem(100); sparks.spawn(0,0,0,1,1,0,.1); const small = sparks.cursor; sparks.spawn(0,0,0,1,1,0,1); const big = sparks.cursor-small; const reflection = {visible:sparks.reflections.some(r => r.mesh.visible), count:sparks.reflections.length}; sparks.dispose();
     const mock = {mode:'campaign', stats:{driftPoints:100, cleanBonus:0, cleanSeconds:0}, basePoints:100, driftGrace:0};
     Engine.prototype.penalizeImpact.call(mock, 'minus', 'plain');
@@ -136,7 +138,7 @@ const fs = require('node:fs');
   assert.ok(result.roadCheck.maxJoinError < .7 && result.roadCheck.maxGrade < .3, JSON.stringify(result.roadCheck));
   assert.equal(result.gravity.stationaryY, 0);
   assert.ok(result.gravity.maxAir > .08 && result.gravity.airFrames > 5 && !result.gravity.finalAir && Math.abs(result.gravity.finalY - 2) < .001, JSON.stringify(result.gravity));
-  assert.ok(result.scraping.movingCalls > 10 && result.scraping.stationaryCalls === 0, JSON.stringify(result.scraping));
+  assert.ok(result.scraping.movingCalls > 10 && result.scraping.stationaryCalls === 0 && result.scraping.slowCalls > 0, JSON.stringify(result.scraping));
   assert.equal(result.cabin.panel, 'Painel de instrumentos funcional');
   assert.deepEqual(result.sides, [{face:-1,normal:-1},{face:1,normal:1}]);
   assert.ok(Math.abs(result.extremeWheels[0].x + .15) < 1e-6);

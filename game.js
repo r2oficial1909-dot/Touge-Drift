@@ -28952,7 +28952,8 @@ function M0(s) {
     const t = Rl.curve;
     cn = t.getSpacedPoints(nn);
     if (Rl.scene === "mountain") for (const point of cn) point.y = 36 + (point.y - 36) * .5;
-    ei = cn.map((point, index) => cn[(index % nn + 1) % nn].clone().sub(cn[(index % nn - 1 + nn) % nn]).normalize()), Zn = ei.map(e => new k(-e.z, 0, e.x).normalize()), is = Math.round(t.getLength()), Bl = Rl.halfWidth, uM = tN(cn, Zn, Bl), eN(cn), buildDirtRoad()
+    ei = Rl.scene === "mountain" ? cn.map((point, index) => cn[(index % nn + 1) % nn].clone().sub(cn[(index % nn - 1 + nn) % nn]).normalize()) : cn.map((point, index) => t.getTangentAt(index / nn).normalize());
+    Zn = ei.map(e => new k(-e.z, 0, e.x).normalize()), is = Math.round(t.getLength()), Bl = Rl.halfWidth, uM = tN(cn, Zn, Bl), eN(cn), buildDirtRoad()
 }
 
 // Shared, sampled dirt shortcut: terrain, visual mesh and wheel contacts use
@@ -36419,7 +36420,7 @@ class _D {
             _ = Se.halfWidth * Math.abs(f) + Se.halfLength * Math.abs(x),
             v = Math.abs(a) + _ - (Bl + .51);
         const motion = Math.hypot(this.vx, this.vz);
-        if (v >= -.09 && motion > .4 && this.guardrailSparkCooldown <= 0 && this.y - this.surface.height < 1.1) {
+        if (v >= -.09 && motion > .05 && this.guardrailSparkCooldown <= 0 && this.y - this.surface.height < 1.1) {
             const impact = Math.max(0, this.vx * t + this.vz * e), strength = Mi.clamp((impact + motion * .22) / 12, .16, 1);
             this.sparks.spawn(this.x + t * _, this.y + .45, this.z + e * _, -t, .35, -e, strength);
             this.guardrailSparkCooldown = .055
