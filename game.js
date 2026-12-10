@@ -36338,7 +36338,10 @@ class WeatherSystem {
         this.waterMaterial=new Na({map:this.texture,transparent:!0,opacity:.8,depthWrite:!1,side:Dn,polygonOffset:!0,polygonOffsetFactor:-2});
         this.water=new ni; this.water.name="Água escorrendo na carroceria"; car.model.add(this.water);
         const quad = points => {const mesh=Aa(points,this.waterMaterial); mesh.castShadow=!1; mesh.renderOrder=4; this.water.add(mesh)};
-        quad([-.77,1.083,-1.9,.77,1.083,-1.9,.78,1.092,-.85,-.78,1.092,-.85]);
+        // Follow the hood's changing slope instead of floating a flat sheet above it.
+        quad([-.70,1.001,-1.9,.70,1.001,-1.9,.72,1.043,-1.68,-.72,1.043,-1.68]);
+        quad([-.72,1.043,-1.68,.72,1.043,-1.68,.74,1.083,-1.05,-.74,1.083,-1.05]);
+        quad([-.74,1.083,-1.05,.74,1.083,-1.05,.74,1.087,-.80,-.74,1.087,-.80]);
         quad([-.76,1.094,-.797,.76,1.094,-.797,.64,1.45,-.25,-.64,1.45,-.25]);
         quad([-.67,1.475,-.24,.67,1.475,-.24,.67,1.475,.72,-.67,1.475,.72]);
         for (const side of [-1,1]) quad([side*.887,.7,-.72,side*.887,.7,.62,side*.887,1,.62,side*.887,1,-.72]);
