@@ -19,3 +19,5 @@ A ação `.github/workflows/deploy-pages.yml` publica a pasta do jogo no GitHub 
 As fontes Barlow são distribuídas sob a licença em `fonts/OFL.txt`.
 
 Na garagem, a aba **Pintura** reúne as cores do carro, dos faróis e do fogo. Durante a sessão, pressione **Tab** para abrir as missões; a tela de missões mostra “EM BREVE”. Em Akina Pass há uma estrada de terra com relevo que atravessa a montanha.
+
+Na primeira visita, escolha **Modo mobile** ou **Modo desktop**; a escolha é salva no navegador e pode ser alterada em Configurações. No mobile, o HUD mantém velocidade, pausa e controles principais visíveis; toque em **MAIS** para acessar luzes, mapa, câmera e reposicionamento. O editor de controles continua disponível. O motor usa síntese de seis cilindros turbo inspirada no 2JZ, não uma gravação de um Supra. O núcleo de síntese em `audio/engine-worklet.js` é de RawCommit, sob a licença MIT em `audio/LICENSE-engine-synth.txt`; navegadores sem AudioWorklet usam o som anterior como alternativa.
