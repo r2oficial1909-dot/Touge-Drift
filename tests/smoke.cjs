@@ -326,14 +326,27 @@ const fs = require('node:fs');
   await page.keyboard.press('c');
   await page.keyboard.press('c');
   await page.waitForFunction(() => window.__engine?.settings.camera === 'cockpit' && window.__engine.camera.near === .05 && !window.__engine.car.cabin.driverHead.visible);
-  const before = await page.evaluate(() => ({steer:window.__engine.cockpitSteer, target:window.__engine.car.model.worldToLocal(window.__engine.lookTarget.clone()).toArray()}));
-  await page.keyboard.down('a');
-  await page.waitForTimeout(1400);
-  await page.keyboard.up('a');
-  const after = await page.evaluate(() => ({steer:window.__engine.cockpitSteer, wheel:window.__engine.car.cabin.wheel.rotation.z, target:window.__engine.car.model.worldToLocal(window.__engine.lookTarget.clone()).toArray(), near:window.__engine.camera.near, flame:window.__engine.flames.flameColor, intensity:window.__engine.flames.intensity}));
-  assert.ok(after.wheel > 0, JSON.stringify({before,after}));
-  assert.equal(after.steer, before.steer);
-  assert.ok(after.target.every((n,i) => Math.abs(n - before.target[i]) < .05), JSON.stringify({before,after}));
+  // Isolate camera response from the moving physics simulation.
+  const driftLook = await page.evaluate(() => {
+    const e=window.__engine; e.setPaused(true); e.resetCameraOrbit(); e.yaw=0; e.updateCar(0);
+    const sample = (vx,vz,steer) => {e.vx=vx;e.vz=vz;e.dynamics.steerAngle=steer;e.updateCamera(1,true);return {angle:e.cockpitDriftLook, target:e.car.model.worldToLocal(e.lookTarget.clone()).toArray(), head:e.car.cabin.driverHead.visible}};
+    const straight=sample(0,-12,0), wheel=sample(0,-12,.5), right=sample(8,-12,0), left=sample(-8,-12,0), reverse=sample(8,4,0), low=sample(1,-1,0);
+    e.vx=e.vz=0; e.updateCamera(1,true);
+    return {straight,wheel,right,left,reverse,low};
+  });
+  assert.ok(Math.abs(driftLook.wheel.angle)<.001 && Math.abs(driftLook.straight.angle)<.001, JSON.stringify(driftLook));
+  assert.ok(driftLook.right.angle>.1 && driftLook.left.angle<-.1 && driftLook.right.target[0]>driftLook.straight.target[0] && driftLook.left.target[0]<driftLook.straight.target[0], JSON.stringify(driftLook));
+  assert.ok(Math.abs(driftLook.reverse.angle)<.001 && Math.abs(driftLook.low.angle)<.001 && !driftLook.right.head, JSON.stringify(driftLook));
+  const dragCamera = async () => {
+    await page.mouse.move(650, 380); await page.mouse.down(); await page.mouse.move(750, 430, {steps:5}); await page.mouse.up();
+    return page.evaluate(() => {const e=window.__engine;e.updateCamera(1,true);return {yaw:e.cameraOrbitYaw,pitch:e.cameraOrbitPitch, target:e.car.model.worldToLocal(e.lookTarget.clone()).toArray(),position:e.camera.position.toArray(), head:e.car.cabin.driverHead.visible}});
+  };
+  const cockpitOrbit = await dragCamera();
+  assert.ok(cockpitOrbit.yaw>.5 && cockpitOrbit.pitch<-.1 && !cockpitOrbit.head, JSON.stringify(cockpitOrbit));
+  await page.keyboard.press('v');
+  assert.deepEqual(await page.evaluate(() => [window.__engine.cameraOrbitYaw,window.__engine.cameraOrbitPitch]), [0,0]);
+  await page.evaluate(() => window.__engine.setPaused(false));
+  const after = await page.evaluate(() => ({near:window.__engine.camera.near, flame:window.__engine.flames.flameColor, intensity:window.__engine.flames.intensity}));
   assert.equal(after.near, .05);
   const pilot = await page.evaluate(() => ({name:window.__engine.car.decalName, decals:window.__engine.car.decalGroup.visible, head:window.__engine.car.cabin.driverHead.visible, driver:!!window.__engine.car.model.getObjectByName('Piloto')}));
   assert.deepEqual(pilot, {name:'Rin', decals:true, head:false, driver:true});
@@ -342,7 +355,16 @@ const fs = require('node:fs');
   assert.deepEqual(customColors, {body:'3178bd', headlight:'3456e1', flame:'ff3399'});
   assert.equal(after.intensity, 1.75);
   await page.keyboard.press('c');
-  await page.waitForFunction(() => window.__engine?.settings.camera === 'chase' && window.__engine.camera.near === .15);
+  await page.waitForFunction(() => window.__engine?.settings.camera === 'chase' && window.__engine.camera.near === .15 && window.__engine.car.cabin.driverHead.visible);
+  for (const mode of ['chase','close']) {
+    if (mode === 'close') { await page.keyboard.press('c'); await page.waitForFunction(() => window.__engine?.settings.camera === 'close'); }
+    const baseline = await page.evaluate(() => {const e=window.__engine;e.setPaused(true);e.updateCamera(1,true);return e.camera.position.toArray()});
+    const orbit=await dragCamera();
+    assert.ok(orbit.yaw>.5 && orbit.pitch<-.1 && orbit.head && orbit.position.some((n,i)=>Math.abs(n-baseline[i])>.2), JSON.stringify({mode,baseline,orbit}));
+    await page.keyboard.press('v');
+    assert.deepEqual(await page.evaluate(() => [window.__engine.cameraOrbitYaw,window.__engine.cameraOrbitPitch]), [0,0]);
+    await page.evaluate(() => window.__engine.setPaused(false));
+  }
   const climate = await page.evaluate(() => {
     const engine=window.__engine, {Dynamics,weatherGrip}=window.__test, cabin=engine.car.cabin;
     engine.setPaused(true);
@@ -388,6 +410,7 @@ const fs = require('node:fs');
   assert.deepEqual(errors, []);
   console.log('Garage, settings, driving and lights: OK');
   const mobileContext = await browser.newContext({viewport:{width:844,height:390}, isMobile:true, hasTouch:true});
+  await mobileContext.route('**/game.js', route => route.fulfill({contentType:'text/javascript', body:fs.readFileSync('game.js','utf8') + '\nconst originalTestCamera = _D.prototype.updateCamera; _D.prototype.updateCamera = function(...args) {window.__mobileEngine=this; return originalTestCamera.apply(this,args)};'}));
   const mobile = await mobileContext.newPage();
   const mobileErrors = [];
   mobile.on('pageerror', error => mobileErrors.push(error.message));
@@ -411,7 +434,20 @@ const fs = require('node:fs');
   const right = await mobile.getByRole('button',{name:'Acelerar'}).boundingBox();
   const more = await mobile.getByRole('button',{name:'Mais controles'}).boundingBox();
   assert.ok(left.x+left.width < more.x && more.x+more.width < right.x, JSON.stringify({left,right,more}));
+  // Drag on the clear canvas while a second finger holds the accelerator.
+  const cdp = await mobileContext.newCDPSession(mobile);
+  const accel = await mobile.getByRole('button',{name:'Acelerar'}).boundingBox();
+  const pedal = {x:Math.round(accel.x+accel.width/2),y:Math.round(accel.y+accel.height/2),id:1};
+  assert.equal(await mobile.evaluate(() => document.elementFromPoint(500,200).tagName), 'CANVAS');
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pedal]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[pedal,{x:500,y:200,id:2}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[pedal,{x:580,y:230,id:2}]});
+  const touchCamera = await mobile.evaluate(() => ({yaw:window.__mobileEngine.cameraOrbitYaw,throttle:window.__mobileEngine.controls.throttle}));
+  assert.ok(touchCamera.yaw>.4 && touchCamera.throttle, JSON.stringify(touchCamera));
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await mobile.getByRole('button',{name:'Mais controles'}).tap();
+  await mobile.getByRole('button',{name:'Centralizar câmera'}).tap();
+  assert.equal(await mobile.evaluate(() => window.__mobileEngine.cameraOrbitYaw), 0);
   await mobile.getByRole('button',{name:'Alternar mapa'}).tap();
   assert.ok(await mobile.locator('.game-minimap').isVisible());
   await mobile.getByRole('button',{name:'Trocar câmera'}).tap();
