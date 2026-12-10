@@ -32884,6 +32884,7 @@ class MenuMusic {
 const menuMusic = new MenuMusic;
 
 function JN() {
+    const [welcome, setWelcome] = Ht.useState(() => { try { return localStorage.getItem("touge-mode-chosen-v1") !== "yes" } catch { return !0 } });
     const [s, t] = Ht.useState(rN), [e, a] = Ht.useState(oN), [o, l] = Ht.useState(null), [u, h] = Ht.useState("menu"), [d, f] = Ht.useState(mN), [x, _] = Ht.useState(pN), [v, y] = Ht.useState(EN), [S, A] = Ht.useState(XN), [M, b] = Ht.useState(!1), [T, C] = Ht.useState("vehicle"), [R, D] = Ht.useState("general"), P = Ht.useRef(x), [E, U] = Ht.useState(0), [H, N] = Ht.useState({
         ...b0
     }), [Y, J] = Ht.useState(null), [rt, V] = Ht.useState(!1), [nt, F] = Ht.useState(""), G = Ht.useRef(null), j = Ht.useRef(!1), q = e.reduce((St, ne) => Math.max(St, ne.score), 0);
@@ -32991,7 +32992,7 @@ function JN() {
             }
         };
     return g.jsxs("main", {
-        className: `app ${u!=="menu"?"in-game":""}`,
+        className: `app ${u!=="menu"?"in-game":""} ${s.mobile?"mobile-ui":""}`,
         children: [g.jsxs("div", {
             className: "menu-background",
             "aria-hidden": "true",
@@ -33274,6 +33275,18 @@ function JN() {
                     camera: St.camera === "chase" ? "close" : St.camera === "close" ? "cockpit" : "chase"
                 }))
             }, E)
+        }), welcome && g.jsxs("div", {
+            className: "welcome-backdrop", role: "dialog", "aria-modal": "true", "aria-labelledby": "welcome-title", "aria-describedby": "welcome-description",
+            onKeyDown: ev => { if (ev.key !== "Tab") return; const buttons = ev.currentTarget.querySelectorAll(".welcome-options button"); if (ev.shiftKey && document.activeElement === buttons[0]) { ev.preventDefault(); buttons[buttons.length-1].focus() } else if (!ev.shiftKey && document.activeElement === buttons[buttons.length-1]) { ev.preventDefault(); buttons[0].focus() } },
+            children: [g.jsxs("div", {className: "welcome-card", children: [
+                g.jsx("span", {className: "welcome-eyebrow", children: "TOUGE DRIFT / BEM-VINDO"}),
+                g.jsx("h1", {id: "welcome-title", children: "Sua pista começa aqui."}),
+                g.jsx("p", {id: "welcome-description", children: "Escolha como você quer jogar. Você pode mudar de modo nas configurações a qualquer momento."}),
+                g.jsxs("div", {className: "welcome-options", children: [
+                    g.jsxs("button", {type: "button", autoFocus: !0, onClick: () => { st("mobile", !0); try { localStorage.setItem("touge-mode-chosen-v1", "yes") } catch {} setWelcome(!1) }, children: [g.jsx("strong", {children: "MODO MOBILE"}), g.jsx("span", {children: "Controles por toque e tela simplificada"})]}),
+                    g.jsxs("button", {type: "button", onClick: () => { st("mobile", !1); try { localStorage.setItem("touge-mode-chosen-v1", "yes") } catch {} setWelcome(!1) }, children: [g.jsx("strong", {children: "MODO DESKTOP"}), g.jsx("span", {children: "Teclado e interface completa"})]})
+                ]})
+            ]})]
         }), M && g.jsx(YN, {
             layout: S,
             onSave: St => {
@@ -34131,10 +34144,12 @@ function JN() {
 M2.createRoot(document.getElementById("root")).render(g.jsx(Ht.StrictMode, {
     children: g.jsx(JN, {})
 }));
+// Six-cylinder turbo pulse synthesis. Inspired by a 2JZ; it is not a recording.
+const INLINE_SIX_SOUND = {"engine.layout":"I6","engine.cylinders":6,"engine.strokes":4,"engine.rotary":false,"engine.firingOrder":"1-5-3-6-2-4","engine.bankA":"","engine.intervals":"","engine.headerDelays":"","engine.headerSpread":0,"engine.cylVariance":0.06,"engine.cylLevels":"","engine.idle":850,"engine.redline":7200,"engine.limiter":7500,"engine.inertia":0.9,"engine.vtecRPM":0,"engine.basePitch":55,"engine.sweepStart":2.3,"engine.sweepTime":22,"engine.decay":14,"engine.overlap":1.4,"engine.click":0.45,"engine.clickTone":2500,"engine.harmonics":0.35,"engine.bankInterval":0.7,"engine.pitchRise":6,"engine.jitterTime":1.5,"engine.jitterPitch":1.5,"engine.jitterAmp":2.5,"engine.body":0.3,"engine.cylPitch":0,"engine.misfire":0,"engine.cycleVar":0.38,"engine.loadShape":0.4,"engine.sweepAdapt":0,"engine.idleWobble":0,"engine.idleRough":0,"engine.mechanical":0.12,"engine.knock":0,"engine.knockFreq":3200,"exhaust.length":2.8,"exhaust.diameter":80,"exhaust.feedback":0.5,"exhaust.damping":0.4,"exhaust.muffler":0.4,"exhaust.straight":false,"exhaust.resonatorFreq":145,"exhaust.resonatorGain":3,"exhaust.bankDelay":0,"exhaust.bankLength":8,"exhaust.crossover":0.15,"exhaust.width":0.6,"exhaust.expansion":0,"exhaust.expansionPeak":0.75,"exhaust.noise":0.25,"exhaust.noiseColor":1800,"exhaust.scream":0.35,"exhaust.screamStart":0.75,"exhaust.decelGain":-9,"dist.drive":1.8,"dist.rpmDrive":2.5,"dist.loadDrive":2,"dist.asym":0.1,"dist.oversample":2,"eq.freqLo":800,"eq.freqHi":2500,"eq.gainLo":0,"eq.gainHi":6,"eq.q":0.9,"eq.loadLow":5,"curve.pitch":"pow","curve.pitchK":0.85,"curve.eq":"smooth","curve.eqK":1,"curve.noise":"pow","curve.noiseK":1.5,"curve.drive":"linear","curve.driveK":1,"curve.table":"0, 0.12, 0.35, 0.65, 1","pops.crackle":0.08,"pops.backfire":0.12,"pops.bangs":4,"pops.bangLevel":0.7,"pops.tone":2000,"pops.antilag":false,"pops.antilagRate":8,"pops.onShift":0.4,"pops.limiter":0.3,"intake.level":0.5,"intake.tone":900,"intake.q":1.2,"intake.track":0.6,"intake.honk":0.4,"turbo.enabled":true,"turbo.level":0.7,"turbo.spoolRPM":3200,"turbo.lag":0.9,"turbo.whistleMin":1600,"turbo.whistleMax":6000,"turbo.whoosh":0.4,"turbo.twin":true,"turbo.bov":"bov","turbo.bovLevel":0.8,"turbo.bovTone":2800,"sc.enabled":false,"sc.type":"roots","sc.level":0.5,"sc.ratio":30,"trans.whine":0.2,"trans.teeth":23,"trans.straightCut":false,"trans.ratios":"3.827, 2.360, 1.685, 1.312, 1.000, 0.793","trans.final":3.545,"trans.shiftTime":150,"trans.clunk":0.5,"trans.shiftAt":0.97,"acc.alternator":0.25,"acc.altRatio":2.8,"acc.altPoles":36,"acc.injectors":0.2,"acc.injTone":6500,"acc.chain":0.2,"acc.fuelPump":0.2,"acc.belt":0.15,"vib.panels":0.35,"vib.panelFreq":45,"vib.rattleTone":1300,"vib.exhaust":0.3,"vib.hangerTone":2400,"vib.lash":0.5,"lim.rate":22,"lim.depth":0.9,"lim.bounce":150,"lim.skip":0.6,"lim.duty":0.45,"mix.engine":-2,"mix.exhaust":0,"mix.intake":-3,"mix.turbo":-2,"mix.supercharger":-3,"mix.transmission":-4,"mix.pops":-2,"mix.chassis":0,"mix.master":0,"mix.camera":"exterior","mix.reverb":0.5,"env.type":"open","env.distance":6,"cabin.modes":"41, 66, 104, 150","cabin.boom":9,"cabin.q":6};
 class QN {
     context = null; master = null; oscillator = null; harmonic = null; engineGain = null;
     engineFilter = null; skidGain = null; skidTone = null; skidToneGain = null; noise = null; noiseBuffer = null;
-    active = !1; lastImpact = -10;
+    active = !1; lastImpact = -10; engineWorklet = null; workletLoading = null; disposed = !1;
     start() {
         if (this.context) { this.context.resume().catch(() => {}); return }
         try {
@@ -34151,8 +34166,21 @@ class QN {
             noise.buffer = buffer; noise.loop = !0; tireFilter.type = "bandpass"; tireFilter.frequency.value = 950; tireFilter.Q.value = .7;
             tire.gain.value = 0; noise.connect(tireFilter); tireFilter.connect(tire); tire.connect(this.master); noise.start();
             tone.type = "triangle"; tone.frequency.value = 620; toneGain.gain.value = 0; tone.connect(toneGain); toneGain.connect(this.master); tone.start();
-            this.noise = noise; this.skidGain = tire; this.skidTone = tone; this.skidToneGain = toneGain; c.resume().catch(() => {})
+            this.noise = noise; this.skidGain = tire; this.skidTone = tone; this.skidToneGain = toneGain; c.resume().catch(() => {});
+            this.loadEngineWorklet(c)
         } catch {}
+    }
+    async loadEngineWorklet(c) {
+        if (!c.audioWorklet || typeof AudioWorkletNode === "undefined") return;
+        try {
+            await c.audioWorklet.addModule(new URL("./audio/engine-worklet.js", import.meta.url));
+            if (this.disposed || this.context !== c) return;
+            const node = new AudioWorkletNode(c, "engine-synth", {numberOfInputs:0, numberOfOutputs:8, outputChannelCount:Array(8).fill(2), processorOptions:{params:INLINE_SIX_SOUND, rpm:850}});
+            const mix = c.createGain(); mix.gain.value = .22; mix.connect(this.master);
+            [0.65, 1, .35, .25, 0, .04, .08, .08].forEach((level, i) => { const gain = c.createGain(); gain.gain.value = level; node.connect(gain, i); gain.connect(mix) });
+            node.onprocessorerror = () => { if (this.engineWorklet === node) this.engineWorklet = null; node.disconnect() };
+            this.engineWorklet = node;
+        } catch { /* Keep the lightweight oscillator fallback on unsupported browsers. */ }
     }
     update(speed, throttle, drifting, settings, paused, rpm, exhaust = 0, angle = 0) {
         if (!this.context || !this.oscillator || !this.master) return;
@@ -34162,7 +34190,11 @@ class QN {
         this.master.gain.setTargetAtTime(volume, now, .06);
         this.oscillator.frequency.setTargetAtTime(24 + rev / 65, now, .1); this.harmonic.frequency.setTargetAtTime(48 + rev / 33, now, .1);
         this.engineFilter.frequency.setTargetAtTime(300 + rev * .09 + (throttle ? 180 : 0) + exhaust * 95, now, .12);
-        this.engineGain.gain.setTargetAtTime(throttle ? .08 : .037, now, .1);
+        this.engineGain.gain.setTargetAtTime(this.engineWorklet ? 0 : throttle ? .08 : .037, now, .1);
+        if (this.engineWorklet) {
+            this.engineWorklet.parameters.get("rpm").setTargetAtTime(Mi.clamp(rev, 750, 8500), now, .07);
+            this.engineWorklet.parameters.get("throttle").setTargetAtTime(throttle ? 1 : .12, now, .08)
+        }
         this.skidGain.gain.setTargetAtTime(drifting ? .055 + slip * .055 : 0, now, .06);
         this.skidTone.frequency.setTargetAtTime(500 + Math.min(speed * 8, 400) + slip * 140, now, .1);
         this.skidToneGain.gain.setTargetAtTime(drifting ? .014 + slip * .013 : 0, now, .07)
@@ -34191,6 +34223,8 @@ class QN {
         })
     }
     dispose() {
+        this.disposed = !0;
+        if (this.engineWorklet) { this.engineWorklet.port.postMessage({type:"kill"}); this.engineWorklet.disconnect(); this.engineWorklet = null }
         for (const node of [this.oscillator, this.harmonic, this.noise, this.skidTone]) if (node) try { node.stop() } catch {}
         this.context?.close().catch(() => {}); this.context = null; this.active = !1
     }
@@ -36736,6 +36770,8 @@ function yD({
         [P, E] = Ht.useState(!1),
         [U, H] = Ht.useState(!1),
         [N, Y] = Ht.useState(new Set),
+        [mobileTools, setMobileTools] = Ht.useState(!1),
+        [mobileMap, setMobileMap] = Ht.useState(!1),
         [J, rt] = Ht.useState({
             hazards: !1,
             conjugated: !1,
@@ -36809,7 +36845,7 @@ function yD({
         F = a.speed < 2 ? "N" : a.gear < 0 ? "R" : a.gear,
         G = t === "campaign";
     return g.jsxs("div", {
-        className: `game-view ${s.mobile?"mobile-mode":""}`,
+        className: `game-view ${s.mobile?"mobile-mode":""} ${mobileMap?"mobile-map-open":""}`,
         "data-mode": t,
         children: [g.jsx("div", {
             className: "game-canvas",
@@ -37059,9 +37095,10 @@ function yD({
                         size: 27
                     })
                 }), g.jsxs("div", {
-                    className: "touch-aux custom-aux",
+                    className: `touch-aux custom-aux ${mobileTools?"is-open":""}`,
                     style: Ta(x.items.aux),
-                    children: [g.jsxs("div", {
+                    children: [g.jsx("button", {className: "mobile-tools-toggle", "aria-label": "Mais controles", "aria-expanded": mobileTools, onClick: () => setMobileTools(!mobileTools), children: mobileTools ? "FECHAR" : "MAIS"}), g.jsxs("div", {
+                        className: "touch-aux-panel", children: [g.jsxs("div", {
                         className: "touch-aux-row",
                         children: [g.jsx("button", {
                             className: `touch-aux-button ${J.hazards?"on hazard":""}`,
@@ -37097,14 +37134,11 @@ function yD({
                                 size: 16
                             })
                         })]
-                    }), g.jsx("button", {
-                        className: "touch-reset",
-                        "aria-label": "Reposicionar carro",
-                        onClick: () => v.current?.resetVehicle(),
-                        children: g.jsx(Nl, {
-                            size: 18
-                        })
-                    })]
+                    }), g.jsxs("div", {className: "touch-extra-row", children: [
+                        g.jsx("button", {className: "mobile-extra-button", "aria-label": "Alternar mapa", "aria-pressed": mobileMap, onClick: () => setMobileMap(!mobileMap), children: "MAPA"}),
+                        g.jsx("button", {className: "mobile-extra-button", "aria-label": "Trocar câmera", onClick: b, children: "CÂMERA"}),
+                        g.jsx("button", {className: "mobile-extra-button", "aria-label": "Reposicionar carro", onClick: () => v.current?.resetVehicle(), children: "RESET"})
+                    ]})]})]
                 }), g.jsx("button", {
                     ...nt("drift"),
                     style: Ta(x.items.drift),
@@ -37147,8 +37181,9 @@ function yD({
                         })
                     })]
                 }), g.jsxs("div", {
-                    className: "touch-aux",
-                    children: [g.jsxs("div", {
+                    className: `touch-aux ${mobileTools?"is-open":""}`,
+                    children: [g.jsx("button", {className: "mobile-tools-toggle", "aria-label": "Mais controles", "aria-expanded": mobileTools, onClick: () => setMobileTools(!mobileTools), children: mobileTools ? "FECHAR" : "MAIS"}), g.jsxs("div", {
+                        className: "touch-aux-panel", children: [g.jsxs("div", {
                         className: "touch-aux-row",
                         children: [g.jsx("button", {
                             className: `touch-aux-button ${J.hazards?"on hazard":""}`,
@@ -37184,14 +37219,11 @@ function yD({
                                 size: 16
                             })
                         })]
-                    }), g.jsx("button", {
-                        className: "touch-reset",
-                        "aria-label": "Reposicionar carro",
-                        onClick: () => v.current?.resetVehicle(),
-                        children: g.jsx(Nl, {
-                            size: 18
-                        })
-                    })]
+                    }), g.jsxs("div", {className: "touch-extra-row", children: [
+                        g.jsx("button", {className: "mobile-extra-button", "aria-label": "Alternar mapa", "aria-pressed": mobileMap, onClick: () => setMobileMap(!mobileMap), children: "MAPA"}),
+                        g.jsx("button", {className: "mobile-extra-button", "aria-label": "Trocar câmera", onClick: b, children: "CÂMERA"}),
+                        g.jsx("button", {className: "mobile-extra-button", "aria-label": "Reposicionar carro", onClick: () => v.current?.resetVehicle(), children: "RESET"})
+                    ]})]})]
                 }), g.jsxs("div", {
                     className: "touch-pedals",
                     children: [g.jsx("button", {
