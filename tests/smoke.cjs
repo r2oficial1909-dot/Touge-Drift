@@ -260,11 +260,15 @@ const fs = require('node:fs');
   const engineAudio = await page.evaluate(async () => {
     const audio = window.__engine.audio, analyser = audio.context.createAnalyser();
     audio.engineWorklet.connect(analyser, 0);
-    audio.update(20,true,false,{sound:true,volume:50},false,4000);
+    const originalUpdate = audio.update;
+    audio.update = () => {}; // Keep the animation loop from replacing the test RPM.
+    originalUpdate.call(audio,20,true,false,{sound:true,volume:50},false,4000);
     await new Promise(resolve => setTimeout(resolve, 500));
     const data = new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(data);
     analyser.disconnect();
-    return {peak:Math.max(...data.map(Math.abs)), rpm:audio.engineWorklet.parameters.get('rpm').value};
+    const rpm = audio.engineWorklet.parameters.get('rpm').value;
+    audio.update = originalUpdate;
+    return {peak:Math.max(...data.map(Math.abs)), rpm};
   });
   assert.ok(engineAudio.peak > .0001 && engineAudio.rpm > 1000, JSON.stringify(engineAudio));
   const airborneTest = await page.evaluate(() => {
