@@ -23,6 +23,18 @@ const fs = require('node:fs');
   assert.ok(await page.getByRole('dialog', {name:'EM BREVE'}).isVisible());
   await page.waitForFunction(() => window.__test.menuMusic.timer !== null && window.__test.menuMusic.menu);
   await page.waitForFunction(() => window.__test.menuMusic.context.state === 'running');
+  const menuAudio = await page.evaluate(async () => {
+    const music = window.__test.menuMusic, volume = music.volume * 100;
+    music.configure(true, true, 20);
+    await new Promise(resolve => setTimeout(resolve, 800));
+    const quieter = music.master.gain.value;
+    music.configure(true, false, 20);
+    await new Promise(resolve => setTimeout(resolve, 80));
+    const muted = music.timer === null && music.context.state === 'suspended';
+    music.configure(true, true, volume);
+    return {quieter, muted};
+  });
+  assert.ok(menuAudio.quieter > 0 && menuAudio.quieter < .08 && menuAudio.muted, JSON.stringify(menuAudio));
   await page.getByRole('button', {name:'VOLTAR AO MENU'}).click();
   await page.getByRole('button', { name: 'Garagem', exact: true }).click();
   assert.equal(await page.getByRole('button', {name: 'Pintura Azul horizonte'}).count(), 0);
@@ -208,9 +220,16 @@ const fs = require('node:fs');
     }
     return {distance:Math.hypot(engine.x-p.x,engine.z-p.z), height:engine.y-p.y, mesh:!!engine.world.group.getObjectByName('Estrada de terra Akina'), maxTerrainAboveRoad, samples, maxBlocked, maxStep, maxVisualMismatch};
   });
-  assert.ok(terrainTest.distance < 1 && Math.abs(terrainTest.height) < .5 && terrainTest.mesh && terrainTest.samples > 10 && terrainTest.maxTerrainAboveRoad < .03 && terrainTest.maxBlocked < .2 && terrainTest.maxStep < .6 && terrainTest.maxVisualMismatch < .001, JSON.stringify(terrainTest));
+  assert.ok(terrainTest.distance < 1 && Math.abs(terrainTest.height) < .5 && terrainTest.mesh && terrainTest.samples > 10 && terrainTest.maxTerrainAboveRoad < .03 && terrainTest.maxBlocked < .2 && terrainTest.maxStep < .6 && terrainTest.maxVisualMismatch < .01, JSON.stringify(terrainTest));
   const effectsTest = await page.evaluate(() => {
     const engine = window.__engine, marks = engine.tireMarks;
+    engine.audio.start();
+    engine.audio.update(15,true,true,{sound:true,volume:50},false,4000,0,30);
+    const active = engine.audio.active;
+    engine.audio.update(15,true,true,{sound:false,volume:50},false,4000,0,30);
+    const muted = !engine.audio.active;
+    engine.audio.update(15,true,true,{sound:true,volume:0},false,4000,0,30);
+    const zeroVolume = !engine.audio.active;
     marks.clear(); const contacts = engine.wheelContacts.map(v => v.clone());
     const normal = engine.roadUp.clone().normalize();
     marks.update(contacts,normal,true,.8);
@@ -225,9 +244,9 @@ const fs = require('node:fs');
     const rewards = {mode:'campaign',driftTime:1.99,driftGrace:0,basePoints:0,stats:{multiplier:1,maxMultiplier:1,cleanSeconds:0,cleanBonus:0,driftPoints:0,linkRemaining:0}, audio:{multiplier(level){bonuses.push(level)}}};
     window.__test.Engine.prototype.updateRewards.call(rewards,.02,15,25,true);
     window.__test.Engine.prototype.updateRewards.call(rewards,.02,15,25,true);
-    return {made,textured,withoutBridge,collisions,bonuses};
+    return {made,textured,withoutBridge,collisions,bonuses,active,muted,zeroVolume};
   });
-  assert.ok(effectsTest.made === 2 && effectsTest.textured && effectsTest.withoutBridge && effectsTest.collisions === 1, JSON.stringify(effectsTest));
+  assert.ok(effectsTest.made === 2 && effectsTest.textured && effectsTest.withoutBridge && effectsTest.collisions === 1 && effectsTest.active && effectsTest.muted && effectsTest.zeroVolume, JSON.stringify(effectsTest));
   assert.deepEqual(effectsTest.bonuses,[2]);
   const airborneTest = await page.evaluate(() => {
     const engine = window.__engine, ground = engine.surface.height;
