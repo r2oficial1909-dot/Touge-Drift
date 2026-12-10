@@ -8,7 +8,7 @@ Sirva a pasta por HTTP, por exemplo com `python3 -m http.server 8000`, e acesse 
 
 ## Controles
 
-W/S aceleram e freiam, A/D dirigem, espaço aciona o freio de mão, R reposiciona o veículo, C alterna entre as câmeras panorâmica, próxima e interna (a visão interna permanece alinhada à carroceria, sem seguir as rodas), L liga/desliga os faróis e X aciona o pisca-alerta. Segure Z e pressione X para ligar ou desligar a seta conjugada. No celular, ative os controles mobile nas configurações.
+W/S aceleram e freiam, A/D dirigem, espaço aciona o freio de mão, R reposiciona o veículo, C alterna entre as câmeras panorâmica, próxima e interna (a visão interna acompanha suavemente a direção do deslizamento, sem seguir as rodas), L liga/desliga os faróis e X aciona o pisca-alerta. Segure Z e pressione X para ligar ou desligar a seta conjugada. Arraste o mouse sobre a pista para girar qualquer câmera e pressione V para centralizá-la. No celular, arraste uma área livre da pista para olhar e use **Mais → Centrar** para voltar; os controles de direção continuam funcionando ao mesmo tempo.
 
 Na garagem é possível mudar as cores da carroceria, dos faróis e das chamas, além de regular a intensidade do fogo de 0% a 200%. As chamas aparecem em situações como trocas de marcha e desaceleração; 0% as desliga. Em **Estética**, ajuste o offset (de -150 a +150 mm) e a cambagem (de -30° a +30°) das rodas e equipe os aerofólios Ducktail ou Rocket Bunny. Colisões com o tráfego e com as barreiras reduzem o ganho do combo atual em 50%.
 

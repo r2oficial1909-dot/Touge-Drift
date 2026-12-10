@@ -36558,7 +36558,9 @@ class _D {
     fpsFrames = 0;
     qualityElapsed = 0;
     shadowElapsed = 0;
-    cockpitSteer = 0;
+    cockpitDriftLook = 0;
+    cameraOrbitYaw = 0;
+    cameraOrbitPitch = 0;
     gaugeElapsed = 0;
     worldQuality = "high";
     constructor(t, e, a, o, l = () => {}, u = hu, h = kl, d = "akina", f = "day", x = zr, _ = "stock") {
@@ -36724,6 +36726,7 @@ class _D {
     }
     setSettings(t) {
         const oldWeather = this.settings.weather;
+        if (this.settings.camera !== t.camera) this.resetCameraOrbit();
         this.settings = t, applyLivery(this.car, t), this.stance = {
             offset: t.wheelOffset || 0,
             camber: t.camber || 0
@@ -36738,6 +36741,13 @@ class _D {
                 for (const u of l) u.needsUpdate = !0
             }
         })), this.car.shadows.update(this.car.group.quaternion, this.car.chassis, wm, this.renderer.shadowMap.enabled, this.localGroundHeight), this.resize()
+    }
+    resetCameraOrbit() {
+        this.cameraOrbitYaw = 0; this.cameraOrbitPitch = 0
+    }
+    rotateCamera(dx, dy) {
+        this.cameraOrbitYaw = (this.cameraOrbitYaw + dx * .006) % (Math.PI * 2);
+        this.cameraOrbitPitch = Mi.clamp(this.cameraOrbitPitch - dy * .004, -.5, .85)
     }
     setPaused(t) {
         this.paused = t, this.accumulator = 0, this.lastTime = 0, t && (this.controls = Nf()), this.audio.update(0, !1, !1, this.settings, !0)
@@ -36932,7 +36942,16 @@ class _D {
             this.car.cabin.driverHead.visible = !1;
             this.car.model.updateWorldMatrix(!0, !1);
             this.desiredCamera.set(.43, 1.25, .45).applyMatrix4(this.car.model.matrixWorld);
-            this.lookTarget.set(.43, 1.12, -9.55).applyMatrix4(this.car.model.matrixWorld);
+            // Look into actual forward travel, not steering input. Fade at low speed
+            // and while reversing; clamp and damp the correction to avoid snapping.
+            const forward = -this.vx * Math.sin(this.yaw) - this.vz * Math.cos(this.yaw),
+                lateral = this.vx * Math.cos(this.yaw) - this.vz * Math.sin(this.yaw),
+                blend = Mi.smoothstep(forward, 2, 6),
+                slip = forward > 0 ? Mi.clamp(Math.atan2(lateral, forward) * .7, -.65, .65) * blend : 0;
+            this.cockpitDriftLook = e ? slip : Mi.damp(this.cockpitDriftLook, slip, 4.5, t);
+            const lookYaw = this.cockpitDriftLook + this.cameraOrbitYaw, lookPitch = this.cameraOrbitPitch;
+            this.lookTarget.set(.43 + Math.sin(lookYaw) * Math.cos(lookPitch) * 10,
+                1.12 + Math.sin(lookPitch) * 10, .45 - Math.cos(lookYaw) * Math.cos(lookPitch) * 10).applyMatrix4(this.car.model.matrixWorld);
             this.camera.position.copy(this.desiredCamera), this.camera.up.set(0, 1, 0).transformDirection(this.car.model.matrixWorld), this.camera.lookAt(this.lookTarget);
             this.camera.near = .05;
             const fov = Mi.damp(this.camera.fov, 76, 6, t);
@@ -36946,7 +36965,16 @@ class _D {
         const a = Math.hypot(this.vx, this.vz),
             o = ei[this.nearestIndex],
             l = this.settings.camera === "close" ? 7 : 10.5;
-        this.camDir.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)), a > 2 && (this.camVel.set(this.vx / a, 0, this.vz / a), this.camDir.lerp(this.camVel, .58).normalize()), this.desiredCamera.set(this.x - this.camDir.x * l, this.y + (this.settings.camera === "close" ? 3.1 : 4.5), this.z - this.camDir.z * l), this.lookTarget.set(this.x + this.camDir.x * 8, this.y + 1.35 + o.y * 5, this.z + this.camDir.z * 8), e ? (this.camera.position.copy(this.desiredCamera), this.smoothLook.copy(this.lookTarget)) : (this.camera.position.lerp(this.desiredCamera, 1 - Math.exp(-5.5 * t)), this.smoothLook.lerp(this.lookTarget, 1 - Math.exp(-7 * t))), this.camera.lookAt(this.smoothLook), this.envLighting.follow(this.camera.position), this.world.updateFocus?.(this.x, this.z);
+        this.camDir.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+        if (a > 2) this.camVel.set(this.vx / a, 0, this.vz / a), this.camDir.lerp(this.camVel, .58).normalize();
+        const orbit = this.cameraOrbitYaw, pitch = this.cameraOrbitPitch, cs = Math.cos(orbit), sn = Math.sin(orbit),
+            orbitX = this.camDir.x * cs - this.camDir.z * sn, orbitZ = this.camDir.x * sn + this.camDir.z * cs,
+            distance = l * Math.cos(pitch), height = Math.max(.8, (this.settings.camera === "close" ? 3.1 : 4.5) + l * Math.sin(pitch)),
+            ahead = 8 * Math.max(0, cs);
+        this.desiredCamera.set(this.x - orbitX * distance, this.y + height, this.z - orbitZ * distance);
+        this.lookTarget.set(this.x + this.camDir.x * ahead, this.y + 1.35 + o.y * 5, this.z + this.camDir.z * ahead);
+        e ? (this.camera.position.copy(this.desiredCamera), this.smoothLook.copy(this.lookTarget)) : (this.camera.position.lerp(this.desiredCamera, 1 - Math.exp(-5.5 * t)), this.smoothLook.lerp(this.lookTarget, 1 - Math.exp(-7 * t)));
+        this.camera.lookAt(this.smoothLook), this.envLighting.follow(this.camera.position), this.world.updateFocus?.(this.x, this.z);
         const u = 58 + Math.min(a / 5, 7),
             h = Mi.damp(this.camera.fov, u, 3, t);
         Math.abs(h - this.camera.fov) > .01 && (this.camera.fov = h, this.camera.updateProjectionMatrix())
@@ -37057,7 +37085,7 @@ function yD({
                 j.controls = W
             },
             I = W => {
-                R.current || W.target instanceof HTMLInputElement || W.target instanceof HTMLSelectElement || (W.code === "KeyZ" && q.add("KeyZ"), ef[W.code] && (W.preventDefault(), q.add(W.code), st(), j.activateAudio()), W.code === "KeyR" && !W.repeat && j.resetVehicle(), W.code === "KeyC" && !W.repeat && C.current.onCameraToggle(), W.code === "KeyX" && !W.repeat && (q.has("KeyZ") ? j.toggleConjugated() : j.toggleHazards(), rt(dt => ({
+                R.current || W.target instanceof HTMLInputElement || W.target instanceof HTMLSelectElement || (W.code === "KeyZ" && q.add("KeyZ"), ef[W.code] && (W.preventDefault(), q.add(W.code), st(), j.activateAudio()), W.code === "KeyR" && !W.repeat && j.resetVehicle(), W.code === "KeyC" && !W.repeat && C.current.onCameraToggle(), W.code === "KeyV" && !W.repeat && j.resetCameraOrbit(), W.code === "KeyX" && !W.repeat && (q.has("KeyZ") ? j.toggleConjugated() : j.toggleHazards(), rt(dt => ({
                     ...dt,
                     hazards: j.hazardsOn, conjugated: j.conjugatedOn
                 }))), W.code === "KeyL" && !W.repeat && (j.toggleLamps(), rt(dt => ({
@@ -37069,10 +37097,25 @@ function yD({
                 W.code === "KeyZ" && q.delete("KeyZ"), ef[W.code] && (q.delete(W.code), R.current || (W.preventDefault(), st()))
             },
             pt = () => {
-                q.clear(), j.controls = Nf(), Y(new Set)
+                q.clear(), j.controls = Nf(), Y(new Set); drag = null
             };
+        let drag = null;
+        const canvas = j.renderer.domElement,
+            down = ev => {
+                if (R.current || drag || (ev.pointerType === "mouse" && ev.button !== 0)) return;
+                drag = {id:ev.pointerId, x:ev.clientX, y:ev.clientY};
+                canvas.setPointerCapture(ev.pointerId); ev.preventDefault()
+            },
+            move = ev => {
+                if (!drag || drag.id !== ev.pointerId || R.current) return;
+                j.rotateCamera(ev.clientX - drag.x, ev.clientY - drag.y);
+                drag.x = ev.clientX; drag.y = ev.clientY; ev.preventDefault()
+            },
+            end = ev => { if (drag?.id === ev.pointerId) drag = null };
+        canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointermove", move);
+        canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end); canvas.addEventListener("lostpointercapture", end);
         return window.addEventListener("keydown", I), window.addEventListener("keyup", $), window.addEventListener("blur", pt), () => {
-            window.removeEventListener("keydown", I), window.removeEventListener("keyup", $), window.removeEventListener("blur", pt), j.dispose(), v.current = null
+            window.removeEventListener("keydown", I), window.removeEventListener("keyup", $), window.removeEventListener("blur", pt), canvas.removeEventListener("pointerdown", down), canvas.removeEventListener("pointermove", move), canvas.removeEventListener("pointerup", end), canvas.removeEventListener("pointercancel", end), canvas.removeEventListener("lostpointercapture", end), j.dispose(), v.current = null
         }
     }, [t, v]), Ht.useEffect(() => {
         v.current?.setSettings(s)
@@ -37339,7 +37382,7 @@ function yD({
                     children: [g.jsx(li, {
                         children: "C"
                     }), " CÂMERA"]
-                })]
+                }), g.jsxs("span", {children:[g.jsx(li, {children:"MOUSE"}), " GIRAR · V CENTRALIZAR"]})]
             }), s.mobile && !e && (x.customized ? g.jsxs("div", {
                 className: "touch-controls custom-touch-layout",
                 children: [g.jsx("button", {
@@ -37401,6 +37444,7 @@ function yD({
                     }), g.jsxs("div", {className: "touch-extra-row", children: [
                         g.jsx("button", {className: "mobile-extra-button", "aria-label": "Alternar mapa", "aria-pressed": mobileMap, onClick: () => setMobileMap(!mobileMap), children: "MAPA"}),
                         g.jsx("button", {className: "mobile-extra-button", "aria-label": "Trocar câmera", onClick: b, children: "CÂMERA"}),
+                        g.jsx("button", {className: "mobile-extra-button", "aria-label": "Centralizar câmera", onClick: () => v.current?.resetCameraOrbit(), children: "CENTRAR"}),
                         g.jsx("button", {className: "mobile-extra-button", "aria-label": "Reposicionar carro", onClick: () => v.current?.resetVehicle(), children: "RESET"})
                     ]})]})]
                 }), g.jsx("button", {
@@ -37486,6 +37530,7 @@ function yD({
                     }), g.jsxs("div", {className: "touch-extra-row", children: [
                         g.jsx("button", {className: "mobile-extra-button", "aria-label": "Alternar mapa", "aria-pressed": mobileMap, onClick: () => setMobileMap(!mobileMap), children: "MAPA"}),
                         g.jsx("button", {className: "mobile-extra-button", "aria-label": "Trocar câmera", onClick: b, children: "CÂMERA"}),
+                        g.jsx("button", {className: "mobile-extra-button", "aria-label": "Centralizar câmera", onClick: () => v.current?.resetCameraOrbit(), children: "CENTRAR"}),
                         g.jsx("button", {className: "mobile-extra-button", "aria-label": "Reposicionar carro", onClick: () => v.current?.resetVehicle(), children: "RESET"})
                     ]})]})]
                 }), g.jsxs("div", {
