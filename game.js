@@ -29554,7 +29554,7 @@ const Cr = s => Math.floor(s).toLocaleString("pt-BR"),
     po = {
         engine: {
             label: "Motor",
-            system: "4A-GE / BLOCO",
+            system: "2JZ / SEIS CILINDROS EM LINHA",
             description: "A preparação do bloco aumenta a potência em toda a faixa de giro.",
             prices: [300, 850, 1800]
         },
@@ -30196,7 +30196,8 @@ function SN({
 
 function MN({
     career: s,
-    onBuy: t
+    onBuy: t,
+    settings
 }) {
     const [e, a] = Ht.useState("engine"), [o, l] = Ht.useState(null), [u, h] = Ht.useState(""), d = Object.values(s.upgrades).reduce((T, C) => T + C, 0), f = po[e], x = s.upgrades[e], _ = f.prices[x], v = _ === void 0, y = !v && s.balance >= _, S = uy(e, s.upgrades), A = uy(e, {
         ...s.upgrades,
@@ -30271,14 +30272,14 @@ function MN({
             }), g.jsxs("div", {
                 className: "part-sheet",
                 "data-part": e,
-                children: [g.jsxs("div", {
-                    className: "technical-figure",
-                    children: [g.jsx(SN, {
-                        kind: e
-                    }), g.jsxs("span", {
-                        children: ["TD / ", String(Lf.indexOf(e) + 1).padStart(3, "0")]
-                    })]
-                }), g.jsxs("div", {
+                children: [g.jsxs("div", {className:"workshop-visual", "data-focus":e, children:[
+                    g.jsx(Ht.Suspense, {fallback:g.jsx("div", {className:"garage-preview preview-loading", children:"PREPARANDO PRÉVIA..."}), children:g.jsx(KN, {
+                        paint:settings.paint, appearance:s.appearance, wheelStyle:s.wheelStyle,
+                        stance:{offset:settings.wheelOffset,camber:settings.camber}, headlight:settings.headlight,
+                        liverySettings:settings, upgrades:s.upgrades, focus:e
+                    })}),
+                    g.jsx("p", {className:"workshop-preview-caption", children:e === "turbo" && x === 0 ? "TURBO AINDA NÃO INSTALADO · COMPRE PARA ADICIONAR" : e === "pistons" || e === "camshaft" ? "VISTA TÉCNICA DOS COMPONENTES INTERNOS" : e === "exhaust" ? "VISÃO TRASEIRA / ESCAPAMENTO" : e === "transmission" ? "VISÃO LATERAL / TRANSMISSÃO EM CORTE" : e === "tires" ? "VISÃO LATERAL / PNEUS" : "COFRE DO MOTOR / PEÇA SELECIONADA"})
+                ]}), g.jsxs("div", {
                     className: "part-heading",
                     children: [g.jsxs("div", {
                         children: [g.jsx("span", {
@@ -30346,7 +30347,7 @@ function MN({
                     className: "purchase-note",
                     children: v ? "Todos os estágios desta peça estão instalados." : y ? `Saldo após a compra: ${zn(s.balance-_)}.` : `Faltam ${zn(_-s.balance)} para instalar este estágio.`
                 })]
-            }, e)]
+            })]
         }), g.jsxs("p", {
             className: "workshop-notice",
             role: "status",
@@ -31187,10 +31188,13 @@ function DN(s, t) {
         edgeY: 1.056,
         middleY: 1.076
     }];
+    // Pivot the actual hood surface at the rear edge, retaining the original fit when closed.
+    const hood = new ni; hood.name = "Capô articulado"; hood.position.set(0, 1.065, -.73); s.add(hood);
+    const addHoodPanel = points => { const panel = Aa(points, t.paint); panel.position.set(0,-1.065,.73); hood.add(panel) };
     for (let f = 0; f < l.length - 1; f++) {
-        const x = l[f],
-            _ = l[f + 1];
-        s.add(Aa([-x.width, x.edgeY, x.z, 0, x.middleY, x.z, 0, _.middleY, _.z, -_.width, _.edgeY, _.z], t.paint)), s.add(Aa([0, x.middleY, x.z, x.width, x.edgeY, x.z, _.width, _.edgeY, _.z, 0, _.middleY, _.z], t.paint))
+        const x = l[f], _ = l[f + 1];
+        addHoodPanel([-x.width, x.edgeY, x.z, 0, x.middleY, x.z, 0, _.middleY, _.z, -_.width, _.edgeY, _.z]);
+        addHoodPanel([0, x.middleY, x.z, x.width, x.edgeY, x.z, _.width, _.edgeY, _.z, 0, _.middleY, _.z])
     }
     s.add(Aa([-.846, 1.03, 1.6, .846, 1.03, 1.6, .8, .992, 2.07, -.8, .992, 2.07], t.paint)), a([-.832, 1.048, -.775], [.832, 1.048, -.775], .025, t.trim), a([-.698, 1.465, -.245], [.698, 1.465, -.245], .025, t.trim), s.add(Aa([-.777, 1.085, -.788, .777, 1.085, -.788, .65, 1.44, -.261, -.65, 1.44, -.261], t.glass)), s.add(Aa([-.698, 1.467, -.258, .698, 1.467, -.258, .696, 1.462, .738, -.696, 1.462, .738], t.paint));
     for (const f of [-1, 1]) a([f * .699, 1.468, -.258], [f * .696, 1.465, .74], .042, t.paint);
@@ -31223,7 +31227,7 @@ function DN(s, t) {
     const d = Mm("TOYOTA   TRUENO", .82, .115);
     d.position.set(.025, 1.016, 2.132), s.add(d), e(1.82, .13, .17, 0, .473, 2.087, t.twoTone ? t.black : t.paint, "AE86 rear bumper"), e(1.73, .026, .16, 0, .385, 2.093, t.trim);
     return {
-        popupPods: u
+        popupPods: u, hood
     }
 }
 
@@ -31507,6 +31511,67 @@ function applyLivery(car, settings) {
     }
 }
 
+// A compact, stylised 2JZ inline-six, built inside the original engine bay.
+// All upgrade variants are prebuilt so changes are immediate and safely disposable with the car.
+function create2JZ() {
+    const group = new ni; group.name = "Motor 2JZ seis cilindros";
+    const parts = {}, variants = {intake:[], turbo:[]};
+    const material = (color, metalness=.5) => new oe({color, metalness, roughness:.38, emissive:"#000000"});
+    const steel=material("#a8b1b1",.78), dark=material("#283537"), red=material("#a52f2e"), black=material("#171e20"), silver=material("#d0d8d5",.82);
+    const matFor = {}; for (const key of ["engine","pistons","camshaft","intake","turbo","transmission","exhaust"]) matFor[key] = material(key === "engine" ? "#8d9997" : key === "camshaft" ? "#bd413d" : key === "intake" ? "#9ea9aa" : key === "turbo" ? "#aab4b3" : "#9ca8a3");
+    const box = (parent, size, pos, mat, name) => {const m=new ce(new Xe(...size),mat);m.position.set(...pos); if(name)m.name=name;parent.add(m);return m};
+    const cylinder = (parent, radius, length, pos, mat, name) => {const m=new ce(new Tn(radius,radius,length,16),mat);m.position.set(...pos);if(name)m.name=name;parent.add(m);return m};
+    const pipe = (parent, from, to, radius, mat) => {const a=new k(...from),b=new k(...to),m=cylinder(parent,radius,a.distanceTo(b),a.clone().add(b).multiplyScalar(.5).toArray(),mat);m.quaternion.setFromUnitVectors(new k(0,1,0),b.sub(a).normalize());return m};
+    box(group,[1.42,.10,1.3],[0,.795,-1.39],dark,"Cofre do motor");
+    box(group,[.52,.23,1.03],[0,.855,-1.37],matFor.engine,"Bloco 2JZ");
+    box(group,[.55,.085,.94],[0,.969,-1.38],matFor.camshaft,"Tampa do cabeçote 2JZ");
+    box(group,[.065,.018,.87],[0,1.019,-1.38],black,"Canal central das bobinas");
+    for(let i=0;i<6;i++) {
+        const z=-1.74+i*.145;
+        box(group,[.08,.02,.05],[0,1.03,z],dark,`Bobina ${i+1}`);
+        for(const side of [-1,1]) { const bolt=cylinder(group,.012,.012,[side*.20,1.018,z],silver); bolt.name="Parafuso do cabeçote" }
+    }
+    const badge=Mm("2JZ  •  TWIN CAM",.38,.075,"#e9eeee"); badge.rotation.x=-Math.PI/2; badge.position.set(0,1.032,-1.31);group.add(badge);
+    box(group,[.50,.22,.09],[0,.89,-1.91],dark,"Capa de distribuição");
+    const pulley=cylinder(group,.105,.06,[0,.87,-1.98],black,"Polia dianteira");pulley.rotation.x=Math.PI/2;
+    box(group,[.23,.15,.18],[.56,.9,-1.78],black,"Bateria"),box(group,[.23,.15,.12],[-.56,.9,-1.83],silver,"Reservatório");
+    // Four visibly different induction setups: stock airbox, cone, larger pipe and plenum.
+    for(let level=0;level<4;level++) {
+        const g=new ni;g.name=`Admissão nível ${level}`;variants.intake.push(g);group.add(g);
+        if(level===0){box(g,[.22,.13,.29],[-.46,.92,-1.55],black,"Caixa de ar original");pipe(g,[-.38,.96,-1.43],[-.23,.98,-1.30],.052,matFor.intake)}
+        else {pipe(g,[-.25,.98,-1.22],[-.43,.98,-1.38],.042+level*.008,matFor.intake); const filter=cylinder(g,.065+level*.012,.15,[-.48,.97,-1.47],level===1?red:level===2?silver:red,"Filtro de ar esportivo");filter.rotation.z=Math.PI/2; if(level>=2)box(g,[.18,.075,.45],[-.32,.985,-1.27],matFor.intake,"Plenum esportivo"); if(level===3)for(let i=0;i<3;i++)pipe(g,[-.40,.98,-1.40+i*.12],[-.22,.98,-1.40+i*.12],.022,silver)}
+    }
+    for(let level=0;level<4;level++) {
+        const g=new ni;g.name=`Turbo nível ${level}`;variants.turbo.push(g);group.add(g);
+        if(level>0){const r=.095+level*.012, body=cylinder(g,r,.10,[.45,.94,-1.50],matFor.turbo,"Carcaça do turbo"); body.rotation.z=Math.PI/2;
+            const rim=new ce(new Tf(r*.68,.012,8,20),silver);rim.position.set(.51,.94,-1.50);rim.rotation.y=Math.PI/2;g.add(rim);
+            pipe(g,[.28,.92,-1.38],[.42,.93,-1.48],.035,steel);pipe(g,[.47,.94,-1.58],[.48,.91,-1.76],.032+level*.004,silver)}
+    }
+    // Internal parts are a clearly marked workshop cutaway, never fitted above the closed hood.
+    const internals=new ni;internals.name="Vista técnica dos componentes internos";internals.visible=!1;group.add(internals);
+    const pistons=new ni; pistons.name="Pistões em corte";internals.add(pistons);
+    for(let i=0;i<6;i++){const z=-1.75+i*.145; cylinder(pistons,.043,.06,[0,1.18,z],matFor.pistons,`Pistão ${i+1}`);pipe(pistons,[0,1.15,z],[0,1.08,z],.012,steel)}
+    const cams=new ni; cams.name="Comando de válvulas em corte";internals.add(cams);
+    for(const side of [-1,1]) {pipe(cams,[side*.12,1.18,-1.82],[side*.12,1.18,-.95],.018,matFor.camshaft);for(let i=0;i<6;i++){const c=cylinder(cams,.035,.035,[side*.12,1.18,-1.72+i*.14],silver);c.rotation.x=Math.PI/2}}
+    parts.internals=internals;parts.pistons=pistons;parts.camshaft=cams;parts.materials=matFor;
+    return {group,parts,variants}
+}
+function applyMechanicalUpgrades(car, upgrades = hu, focus = null) {
+    const u=SM(upgrades), engine=car.engine2jz;
+    engine.variants.intake.forEach((g,i)=>g.visible=i===u.intake);
+    engine.variants.turbo.forEach((g,i)=>g.visible=i===u.turbo);
+    engine.parts.internals.visible=focus === "pistons" || focus === "camshaft";
+    engine.parts.pistons.visible=focus === "pistons";engine.parts.camshaft.visible=focus === "camshaft";
+    for(const [key,mat] of Object.entries(engine.parts.materials)) { mat.emissive.set(key === focus ? "#719b35" : "#000000"); mat.emissiveIntensity=key === focus ? .45 : 0 }
+    engine.parts.materials.engine.color.set(["#8d9997","#a8b1aa","#b6bdba","#d3d8d3"][u.engine]);
+    car.upgradeExhaust.visible=u.exhaust>0;car.upgradeExhaust.scale.setScalar(1+u.exhaust*.12);
+    car.upgradeGearbox.position.x=focus === "transmission" ? .84 : .33;
+    car.upgradeGearbox.material.emissive.set(focus==="transmission" ? "#719b35" : "#000000");
+    car.exhaustHighlight.visible=focus === "exhaust";
+    for(const ring of car.tireHighlights) ring.visible=focus==="tires";
+    car.mechanicalLevels=u
+}
+
 function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     offset: 0,
     camber: 0
@@ -31597,7 +31662,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
             roughness: .15
         }),
         {
-            popupPods: M
+            popupPods: M, hood: hood
         } = DN(o, {
             paint: l,
             sidePaint: u,
@@ -31629,7 +31694,11 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
         }),
         D = ON(l, h, x, R);
     for (const G of Ca)
-        for (const j of cu) D[G][j].visible = t[G] === j, o.add(D[G][j]);
+        for (const j of cu) {
+            D[G][j].visible = t[G] === j;
+            if (G === "hood") D[G][j].position.set(0,-1.065,.73), hood.add(D[G][j]);
+            else o.add(D[G][j])
+        }
     const P = new ni,
         E = new ni;
     P.name = "AE86 road frame", E.name = "Sprung body", o.position.y = -.48, E.position.y = Se.cgHeight, E.add(o), P.add(E), o.traverse(G => {
@@ -31685,9 +31754,18 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
         decal.position.set(side*.895,.86,.04); decal.rotation.y=side*Math.PI/2; decal.renderOrder=3; decalGroup.add(decal)
     }
     o.add(decalGroup);
+    const engine2jz=create2JZ(); o.add(engine2jz.group);
+    const upgradeExhaust=new ce(new Tn(.078,.078,.24,16,1,!0),engine2jz.parts.materials.exhaust);
+    upgradeExhaust.rotation.x=Math.PI/2;upgradeExhaust.position.set(.58,.34,2.20);o.add(upgradeExhaust);
+    const exhaustHighlight=new ce(new Tf(.095,.012,8,24),new oe({color:"#bce875",emissive:"#739c35",emissiveIntensity:.65}));
+    exhaustHighlight.position.set(.58,.34,2.33);exhaustHighlight.visible=!1;o.add(exhaustHighlight);
+    const upgradeGearbox=new ce(new Xe(.28,.21,.48),engine2jz.parts.materials.transmission);
+    upgradeGearbox.name="Transmissão";upgradeGearbox.position.set(.33,.31,.20);o.add(upgradeGearbox);
+    const tireHighlights=[];
+    for(const [wheelIndex,wheel] of U.entries()) {const ring=new ce(new Tf(.368,.014,8,32),new oe({color:"#bce875",emissive:"#739c35",emissiveIntensity:.65}));ring.rotation.y=Math.PI/2;ring.position.x=wheelIndex % 2 === 0 ? -.16 : .16;ring.visible=!1;wheel.add(ring);tireHighlights.push(ring)}
     const V = {
         model: o,
-        cabin,
+        cabin, hood, engine2jz, upgradeExhaust, upgradeGearbox, exhaustHighlight, tireHighlights,
         decalGroup, decalCanvas, decalTexture, decalName: null,
         group: P,
         chassis: E,
@@ -31709,7 +31787,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
         setHazards: (G, j) => {},
         exhaustTip: C
     };
-    P.add(V.shadows.group), ag(V, t, p), applyLivery(V, {paint:s,secondPaint:"black",livery:"empty",pilotName:""});
+    P.add(V.shadows.group), ag(V, t, p), applyLivery(V, {paint:s,secondPaint:"black",livery:"empty",pilotName:""}), applyMechanicalUpgrades(V, hu);
     let nt = !0,
         F = !1;
     return V.setNight = G => {
@@ -31828,15 +31906,16 @@ function DM({
     wheelStyle: e = "stock",
     stance: stance = {offset: 0, camber: 0},
     headlight: headlight = "warm",
-    liverySettings = {}
+    liverySettings = {},
+    upgrades = hu,
+    focus = null
 }) {
+    const focusRef = Ht.useRef(focus); focusRef.current = focus;
     const a = Ht.useRef(null),
         o = Ht.useRef(null),
         l = Ht.useRef(null),
         u = Ht.useRef(null),
-        [h, d] = Ht.useState(!1),
-        [f, x] = Ht.useState(!1),
-        _ = Ht.useRef(null);
+        [h, d] = Ht.useState(!1);
     return Ht.useEffect(() => {
         if (!a.current) return;
         let v;
@@ -31867,7 +31946,6 @@ function DM({
         b.position.set(-4, 2, -3), y.add(b);
         const T = RM(s, t, e, "high", stance, headlight);
         T.setLamps(!0, !1), y.add(T.group), o.current = T.body, l.current = T;
-        const C = new TM;
         T.shadows.update(T.group.quaternion, T.chassis, M.position, !0);
         const R = new ce(new Y0(5.5, 80), new oe({
             color: "#354139",
@@ -31892,6 +31970,7 @@ function DM({
             J = 0,
             rt = 0;
         const V = j => {
+                if (focusRef.current) return;
                 Y = !0, J = j.clientX, v.domElement.setPointerCapture(j.pointerId)
             },
             nt = j => {
@@ -31901,15 +31980,23 @@ function DM({
                 Y = !1
             };
         v.domElement.addEventListener("pointerdown", V), v.domElement.addEventListener("pointermove", nt), v.domElement.addEventListener("pointerup", F), v.domElement.addEventListener("pointercancel", F);
+        const cameraTarget = new k, cameraAim = new k, smoothAim = new k(0,.68,0);
         const G = j => {
-            const q = Math.min((j - rt) / 1e3, .05);
-            if (!Y && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && (N += q * .09), _.current !== null) {
-                const st = (j - _.current) / 1e3,
-                    I = Math.max(1, Math.ceil(q * 120));
-                for (let $ = 0; $ < I; $++) C.stepSuspension(q / I, st < .45 ? 4800 : 0);
-                T.chassis.position.y = Se.cgHeight + C.heave, T.chassis.rotation.x = C.pitch, v.shadowMap.needsUpdate = !0, st > 1 && Math.abs(C.pitch) < 1e-4 && Math.abs(C.springVelocity[0]) < .002 && (C.reset(), T.chassis.position.y = Se.cgHeight, T.chassis.rotation.x = 0, _.current = null, x(!1))
-            }
-            rt = j, S.position.set(Math.sin(N) * 5.5, 2.35, Math.cos(N) * 5.5), S.lookAt(0, .68, 0), v.render(y, S), H = requestAnimationFrame(G)
+            const q = rt ? Math.min((j - rt) / 1e3, .05) : .016, part=focusRef.current,
+                engineView = part && !["exhaust","tires","transmission"].includes(part),
+                reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            if (!part && !Y && !reduced) N += q * .09;
+            const hoodTarget=engineView ? 1.12 : 0;
+            T.hood.rotation.x = reduced ? hoodTarget : Mi.damp(T.hood.rotation.x,hoodTarget,3.4,q);
+            if(part === "exhaust") {cameraTarget.set(2.5,1.65,4.5);cameraAim.set(.48,.45,2.0)}
+            else if(part === "tires") {cameraTarget.set(3.8,1.6,-1.6);cameraAim.set(.65,.4,-1.3)}
+            else if(part === "transmission") {cameraTarget.set(4.2,1.35,.65);cameraAim.set(.2,.43,.12)}
+            else if(engineView) {cameraTarget.set(2.65,2.7,-3.5);cameraAim.set(0,.87,-1.35)}
+            else {cameraTarget.set(Math.sin(N)*5.5,2.35,Math.cos(N)*5.5);cameraAim.set(0,.68,0)}
+            if(reduced || !rt) S.position.copy(cameraTarget),smoothAim.copy(cameraAim);
+            else S.position.lerp(cameraTarget,1-Math.exp(-4*q)),smoothAim.lerp(cameraAim,1-Math.exp(-4*q));
+            if(part) v.shadowMap.needsUpdate=!0;
+            rt = j, S.lookAt(smoothAim), v.render(y, S), H = requestAnimationFrame(G)
         };
         return H = requestAnimationFrame(G), () => {
             cancelAnimationFrame(H), U.disconnect(), A.dispose(y), M.shadow.dispose(), CM(y), D.geometry.dispose(), D.material.dispose(), v.dispose(), v.forceContextLoss(), v.domElement.remove(), o.current = null, l.current = null, u.current = null
@@ -31918,27 +32005,15 @@ function DM({
         l.current && applyLivery(l.current, {...liverySettings, paint:s})
     }, [s, liverySettings.livery, liverySettings.secondPaint, liverySettings.pilotName]), Ht.useEffect(() => {
         l.current && (ag(l.current, t, stance), wM(l.current, e), l.current.headlight.color.set(headlightColor(headlight).lens), l.current.headlight.emissive.set(headlightColor(headlight).emissive), u.current && (u.current.shadowMap.needsUpdate = !0))
-    }, [t, e, stance.offset, stance.camber, headlight]), g.jsx("div", {
+    }, [t, e, stance.offset, stance.camber, headlight]), Ht.useEffect(() => {
+        l.current && applyMechanicalUpgrades(l.current, upgrades, focus)
+    }, [upgrades, focus]), g.jsx("div", {
         className: "garage-preview",
         ref: a,
         children: h ? g.jsx("img", {
             src: "./images/akina-ae86.jpg",
             alt: "Toyota Sprinter Trueno AE86"
-        }) : g.jsxs("div", {
-            className: "garage-preview-tools",
-            children: [g.jsx("span", {
-                children: "ARRASTE PARA EXPLORAR"
-            }), g.jsxs("button", {
-                disabled: f,
-                "aria-label": "Testar suspensão",
-                onClick: () => {
-                    _.current = performance.now(), x(!0)
-                },
-                children: [g.jsx(P2, {
-                    size: 13
-                }), f ? "SUSPENSÃO EM TESTE" : "TESTAR SUSPENSÃO"]
-            })]
-        })
+        }) : !focus && g.jsx("div", {className:"garage-preview-tools", children:g.jsx("span", {children:"ARRASTE PARA EXPLORAR"})})
     })
 }
 const IN = Object.freeze(Object.defineProperty({
@@ -32081,7 +32156,7 @@ function HN({
                 children: [g.jsx(DM, {
                     paint: t,
                     appearance: s.appearance, wheelStyle: s.wheelStyle,
-                    stance: {offset: settings.wheelOffset, camber: settings.camber}, headlight: settings.headlight, liverySettings: settings
+                    stance: {offset: settings.wheelOffset, camber: settings.camber}, headlight: settings.headlight, liverySettings: settings, upgrades: s.upgrades
                 }), g.jsxs("p", {
                     children: ["PRÉVIA AO VIVO ", g.jsx("i", {}), " ARRASTE PARA GIRAR"]
                 })]
@@ -32926,7 +33001,7 @@ function PaintPanel({settings: s, onSetting: st, career: x}) {
     const paint = (title, key) => g.jsx(ColorCustomizer, {title, value:s[key], color:paintColor(s[key]), label:colorLabel(s[key],PAINT_LABELS), onChange:value=>st(key,value)});
     return g.jsxs("div", {className:"paint-panel", children:[
         g.jsx(Ht.Suspense, {fallback:g.jsx("div", {className:"garage-preview preview-loading", children:"PREPARANDO PRÉVIA..."}),
-            children:g.jsx(KN, {paint:s.paint, appearance:x.appearance, wheelStyle:x.wheelStyle, stance:{offset:s.wheelOffset, camber:s.camber}, headlight:s.headlight, liverySettings:s})}),
+            children:g.jsx(KN, {paint:s.paint, appearance:x.appearance, wheelStyle:x.wheelStyle, stance:{offset:s.wheelOffset, camber:s.camber}, headlight:s.headlight, liverySettings:s, upgrades:x.upgrades})}),
         paint("COR DA PINTURA", "paint"),
         g.jsxs("section", {className:"livery-section", "aria-label":"Adesivos", children:[
             g.jsx("span", {className:"eyebrow", children:"ADESIVOS"}),
@@ -33710,7 +33785,8 @@ function JN() {
                 })]
             }), T === "workshop" ? g.jsx(MN, {
                 career: x,
-                onBuy: W
+                onBuy: W,
+                settings: s
             }) : T === "custom" ? g.jsx(HN, {
                 career: x,
                 paint: s.paint, settings: s, onSetting: st,
@@ -33744,7 +33820,7 @@ function JN() {
                         paint: s.paint,
                         appearance: x.appearance,
                         wheelStyle: x.wheelStyle,
-                        stance: {offset: s.wheelOffset, camber: s.camber}, headlight: s.headlight, liverySettings: s
+                        stance: {offset: s.wheelOffset, camber: s.camber}, headlight: s.headlight, liverySettings: s, upgrades: x.upgrades
                     })
                 }), g.jsxs("div", {
                     className: "car-specs",
@@ -33752,8 +33828,8 @@ function JN() {
                         children: [g.jsx("span", {
                             children: "MOTOR"
                         }), g.jsxs("strong", {
-                            children: ["4A-GE ", g.jsx("small", {
-                                children: "1.6 L"
+                            children: ["2JZ ", g.jsx("small", {
+                                children: "3.0 L"
                             })]
                         })]
                     }), g.jsxs("div", {
@@ -36571,7 +36647,7 @@ class _D {
             antialias: e.quality === "high",
             powerPreference: "high-performance",
             stencil: !1
-        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.05, this.renderer.shadowMap.enabled = e.quality === "high", this.renderer.shadowMap.type = El, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 3), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 1.4, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = RM(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
+        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.05, this.renderer.shadowMap.enabled = e.quality === "high", this.renderer.shadowMap.type = El, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 3), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 1.4, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = RM(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), applyMechanicalUpgrades(this.car, this.mode === "campaign" ? u : hu), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
         for (const T of [-1, 1]) {
             const C = new tT("#ffeccb", 0, 70, .52, .45, 1);
             C.position.set(T * .52, .7, -2.05);
@@ -36619,7 +36695,7 @@ class _D {
     }
     setUpgrades(t) {
         const e = this.mode === "campaign" ? t : hu;
-        this.dynamics.setUpgrades(e), this.exhaustStage = e.exhaust ?? 0
+        this.dynamics.setUpgrades(e), this.exhaustStage = e.exhaust ?? 0, this.car && applyMechanicalUpgrades(this.car, e)
     }
     setSetup(t) {
         this.dynamics.setSetup(t)
