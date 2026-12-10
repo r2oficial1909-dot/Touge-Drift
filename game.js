@@ -31100,7 +31100,11 @@ function DN(s, t) {
                 A = new ce(new Xe(_, y.distanceTo(S), _), v);
             return A.position.copy(y).add(S).multiplyScalar(.5), A.quaternion.setFromUnitVectors(new k(0, 1, 0), S.sub(y).normalize()), A.castShadow = !0, s.add(A), A
         };
-    e(1.62, .23, 4.06, 0, .415, 0, t.black, "Undercarriage"), e(1.64, .12, 4.05, 0, .78, 0, t.paint, "Interior lower chassis");
+    e(1.62, .23, 4.06, 0, .415, 0, t.black, "Undercarriage");
+    // Leave the passenger compartment hollow instead of filling it with a solid block.
+    e(1.64,.12,1.25,0,.78,-1.36,t.paint,"Front lower chassis");
+    e(1.64,.12,.72,0,.78,1.70,t.paint,"Rear lower chassis");
+    e(1.58,.045,2.15,0,.545,.32,t.black,"Piso da cabine");
     const o = [
         [-2.08, .36],
         [-2.08, .89],
@@ -31314,8 +31318,8 @@ function ON(s, t, e, a) {
     l("frontBumper", "race", 1.86, .1, .2, 0, .42, -2.11), l("frontBumper", "race", 1.76, .024, .22, 0, .35, -2.17, a);
     for (const h of [-1, 1]) l("frontBumper", "race", .13, .02, .13, h * .87, .38, -2.17, a, 0, h * .05);
     l("rearBumper", "street", 1.8, .1, .17, 0, .44, 2.11), l("rearBumper", "street", 1.62, .016, .04, 0, .5, 2.19, e);
-    for (const h of [-1, 1]) u("rearBumper", "street", .06, .18, h * .5, .34, 2.2), l("rearBumper", "street", .024, .07, .16, h * .21, .35, 2.16, a);
-    l("rearBumper", "race", 1.84, .11, .21, 0, .42, 2.1), l("rearBumper", "race", 1.6, .022, .2, 0, .35, 2.15, a), u("rearBumper", "race", .068, .18, -.54, .34, 2.19);
+    for (const h of [-1, 1]) l("rearBumper", "street", .024, .07, .16, h * .21, .35, 2.16, a);
+    l("rearBumper", "race", 1.84, .11, .21, 0, .42, 2.1), l("rearBumper", "race", 1.6, .022, .2, 0, .35, 2.15, a);
     for (const h of [-.42, -.14, .14, .42]) l("rearBumper", "race", .02, .07, .2, h, .33, 2.14, a);
     for (const h of [-1, 1]) l("sideSkirts", "street", .06, .08, 2.1, h * .9, .37, .09), l("sideSkirts", "street", .1, .02, 1.9, h * .92, .33, .09, a), l("sideSkirts", "race", .09, .05, 2.24, h * .92, .34, .09, a), l("sideSkirts", "race", .07, .07, 2, h * .92, .39, .09, s);
     l("spoiler", "street", 1.54, .05, .3, 0, 1.035, 2, s, -.3);
@@ -31405,12 +31409,48 @@ function createDriverInterior() {
         const mesh = new ce(new Xe(w, h, d), material);
         mesh.name = name; mesh.position.set(x, y, z); group.add(mesh); return mesh
     }
-    box("Painel", 1.48, .22, .3, 0, .91, -.42, dark);
-    box("Console central", .24, .22, .65, 0, .65, .04, trim);
+    const accent = new oe({color:"#b22e32",roughness:.72}),
+        fabric = new oe({color:"#252e30",roughness:1}),
+        rubber = new oe({color:"#101615",roughness:.95}),
+        display = new oe({color:"#233630",emissive:"#304f3d",emissiveIntensity:.3,roughness:.4});
+    // Dashboard, upper pad, instrument hood and passenger-side details.
+    box("Painel completo",1.55,.24,.34,0,.91,-.43,dark);
+    box("Parte superior do painel",1.57,.055,.36,0,1.055,-.43,trim);
+    box("Cobertura do painel de instrumentos",.56,.055,.20,.43,1.13,-.29,dark);
+    for (const side of [-1,1]) {
+        box("Saída lateral de ar",.18,.065,.018,side*.68,.98,-.247,rubber);
+        for(let i=0;i<4;i++) box("Aleta de ventilação",.14,.004,.008,side*.68,.958+i*.014,-.234,metal);
+        box("Forro interno da porta",.035,.34,1.25,side*.81,.80,.06,trim);
+        box("Descanso de braço da porta",.07,.055,.51,side*.78,.79,.08,dark);
+        box("Puxador interno da porta",.015,.025,.16,side*.755,.94,.30,metal)
+    }
+    box("Porta-luvas",.49,.13,.02,-.42,.85,-.248,trim);
+    box("Fecho do porta-luvas",.08,.012,.02,-.42,.87,-.234,metal);
+    box("Console central",.27,.24,.70,0,.67,.03,trim);
+    box("Painel central de controles",.30,.20,.025,0,.92,-.235,dark);
+    box("Tela central",.19,.065,.012,0,.98,-.214,display);
+    for(let i=0;i<4;i++) {const button=box("Botão do painel",.025,.022,.01,-.09+i*.06,.90,-.214,i===0?accent:metal);button.name=`Botão do painel ${i+1}`}
     for (const x of [-.43, .43]) {
-        box("Assento", .48, .13, .55, x, .57, .42, seat);
-        box("Encosto", .46, .48, .12, x, .83, .68, seat);
-        box("Encosto de cabeça", .29, .16, .12, x, 1.13, .68, seat)
+        const side=x<0?"passageiro":"piloto";
+        box(`Banco de corrida ${side} - base`,.48,.11,.57,x,.61,.42,fabric);
+        box(`Banco de corrida ${side} - costas`,.43,.56,.12,x,.91,.70,seat);
+        box(`Banco de corrida ${side} - cabeça`,.32,.19,.12,x,1.26,.70,seat);
+        for(const sign of [-1,1]) {
+            box(`Apoio lateral ${side}`, .075,.45,.16,x+sign*.20,.92,.64,seat);
+            box(`Apoio da coxa ${side}`, .075,.12,.48,x+sign*.20,.67,.42,seat);
+            box(`Abertura do cinto ${side}`, .09,.045,.015,x+sign*.095,1.13,.629,rubber);
+            const belt=box(`Cinto de corrida ${side}`, .035,.36,.014,x+sign*.11,.87,.62,accent);belt.rotation.z=sign*.14
+        }
+        box(`Fecho do cinto ${side}`,.08,.065,.018,x,.74,.60,metal)
+    }
+    // Pedals are separate hinged objects; their motion follows the actual controls.
+    const pedals=[];
+    for(const [name,x,width] of [["Embreagem",.25,.075],["Freio",.41,.09],["Acelerador",.56,.06]]) {
+        const pedal=new ni;pedal.name=`Pedal ${name}`;pedal.position.set(x,.54,-.48);
+        const stem=new ce(new Xe(.018,.11,.02),metal);stem.position.y=.045;pedal.add(stem);
+        const pad=new ce(new Xe(width,.12,.025),metal);pad.position.set(0,.11,.015);pad.rotation.x=-.15;pedal.add(pad);
+        for(let row=0;row<3;row++) {const grip=new ce(new Xe(width*.8,.007,.006),rubber);grip.position.set(0,.075+row*.032,.03);pedal.add(grip)}
+        group.add(pedal);pedals.push(pedal)
     }
     const wheel = new ni;
     wheel.name = "Volante funcional"; wheel.position.set(.43, 1.01, -.04);
@@ -31433,11 +31473,14 @@ function createDriverInterior() {
     const driverHead = new ni; driverHead.name="Capacete do piloto"; driverHead.position.set(.43,1.23,.48); driver.add(driverHead);
     const shell=new ce(new lu(.165,16,12),helmet); shell.scale.set(1,1.1,.95); driverHead.add(shell);
     const visorMesh=new ce(new Xe(.24,.085,.025),visor); visorMesh.position.set(0,.025,-.147); driverHead.add(visorMesh);
-    const shiftLever = new ni; shiftLever.name = "Alavanca de câmbio"; shiftLever.position.set(.02,.75,.12); group.add(shiftLever);
-    const stick = new ce(new Tn(.014,.018,.18,8), metal); stick.position.y=.09; shiftLever.add(stick);
-    const knob = new ce(new lu(.035,10,8), dark); knob.position.y=.19; shiftLever.add(knob);
-    const brakeLever = new ni; brakeLever.name = "Freio de mão"; brakeLever.position.set(.13,.74,.34); group.add(brakeLever);
-    const brakeStick = new ce(new Xe(.035,.035,.24),dark); brakeStick.position.z=.12; brakeLever.add(brakeStick);
+    const shiftLever = new ni; shiftLever.name = "Câmbio sequencial"; shiftLever.position.set(.00,.71,.10); group.add(shiftLever);
+    const shiftBase=new ce(new Xe(.13,.065,.19),rubber);shiftBase.position.y=.015;shiftLever.add(shiftBase);
+    const stick = new ce(new Tn(.014,.020,.25,10), metal); stick.position.y=.16; shiftLever.add(stick);
+    const knob = new ce(new Tn(.027,.032,.075,12), dark); knob.position.y=.30; shiftLever.add(knob);
+    const brakeLever = new ni; brakeLever.name = "Freio de mão hidráulico de drift"; brakeLever.position.set(.16,.69,.32); group.add(brakeLever);
+    const brakeBase=new ce(new Xe(.10,.065,.20),metal);brakeBase.position.y=.025;brakeLever.add(brakeBase);
+    const brakeStick = new ce(new Tn(.014,.019,.29,10),metal);brakeStick.position.y=.18;brakeLever.add(brakeStick);
+    const brakeGrip = new ce(new Tn(.025,.025,.12,10),rubber);brakeGrip.position.y=.37;brakeLever.add(brakeGrip);
     const armGeometry = new Tn(.055,.07,1,8), handGeometry = new lu(.065,12,8), axis = new k(0,1,0);
     const hands = [-1,1].map(side => {
         const hand = new ce(handGeometry,skin), arm = new ce(armGeometry,sleeve);
@@ -31447,18 +31490,19 @@ function createDriverInterior() {
         return {side,hand,arm,shoulder:new k(.43+side*.24,.77,.48), target:new k, direction:new k}
     });
     let previousGear = 1, shiftTime = 0;
-    const animateDriver = (dt, steering, gear, handbrake) => {
+    const animateDriver = (dt, steering, gear, handbrake, throttle = 0, braking = 0) => {
         if (gear !== previousGear) shiftTime = .65, previousGear = gear;
         shiftTime = Math.max(0, shiftTime - dt);
         const shift = shiftTime > 0 ? Math.sin(Math.PI * (1-shiftTime/.65)) : 0,
             brake = Mi.clamp(handbrake,0,1);
-        brakeLever.rotation.x = -brake*.55; shiftLever.rotation.z = shift*.18;
+        brakeLever.rotation.x = -brake*.55; shiftLever.rotation.x = shift*.22;
+        pedals[0].rotation.x=-shift*.22; pedals[1].rotation.x=-Mi.clamp(Number(braking),0,1)*.24; pedals[2].rotation.x=-Mi.clamp(Number(throttle),0,1)*.24;
         for (const part of hands) {
             const x = part.side*.17, y = .005, angle = steering*3;
             part.target.set(.43+x*Math.cos(angle)-y*Math.sin(angle),1.01+x*Math.sin(angle)+y*Math.cos(angle),-.018);
             if (part.side < 0) {
-                if (brake > .01) part.target.lerp(new k(.13,.82,.43), brake);
-                else if (shift > 0) part.target.lerp(new k(.02,.94,.12), shift)
+                if (brake > .01) part.target.lerp(new k(.16,1.06,.32), brake);
+                else if (shift > 0) part.target.lerp(new k(.00,1.01,.10), shift)
             }
             part.hand.position.copy(part.target);
             part.direction.copy(part.target).sub(part.shoulder);
@@ -31488,7 +31532,7 @@ function createDriverInterior() {
         texture.needsUpdate = !0
     };
     update(0, 950, 1, !0);
-    return {group, wheel, panel, update, hands, shiftLever, brakeLever, animateDriver, driver, driverHead}
+    return {group, wheel, panel, update, hands, pedals, shiftLever, brakeLever, animateDriver, driver, driverHead}
 }
 
 // Side cladding is a separate paintable surface; black trim stays untouched.
@@ -31568,7 +31612,8 @@ function applyMechanicalUpgrades(car, upgrades = hu, focus = null) {
     engine.parts.materials.pistons.color.set(["#9ca8a3","#b5bdbc","#9daebb","#cbb888"][u.pistons]);
     engine.parts.materials.transmission.color.set(["#9ca8a3","#b5bfbc","#8da7b6","#cbb886"][u.transmission]);
     for(const stripe of car.tireUpgradeStripes) {stripe.visible=u.tires>0; stripe.material.color.set(["#404744","#949d99","#b8c1b8","#dfd4a0"][u.tires])}
-    car.upgradeExhaust.visible=u.exhaust>0;car.upgradeExhaust.scale.setScalar(1+u.exhaust*.12);
+    const exhaustSize=1+u.exhaust*.09;
+    car.upgradeExhaust.scale.set(exhaustSize,1,exhaustSize);car.exhaustMouth.scale.setScalar(exhaustSize);car.exhaustHighlight.scale.setScalar(exhaustSize);
     car.upgradeGearbox.position.x=focus === "transmission" ? .84 : .33;
     car.upgradeGearbox.material.emissive.set(focus==="transmission" ? "#719b35" : "#000000");
     car.exhaustHighlight.visible=focus === "exhaust";
@@ -31687,10 +31732,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
         const j = new ce(new ci(.4, .18), b);
         j.position.set(0, .47, G * 2.159), G < 0 && (j.rotation.y = Math.PI), o.add(j)
     }
-    const T = new ce(new Tn(.075, .075, .3, 10), x);
-    T.rotation.x = Math.PI / 2, T.position.set(.58, .34, 2.14), o.add(T);
-    const C = new wn;
-    C.name = "exhaust tip", C.position.set(.58, .34, 2.3), o.add(C), w0(o);
+    w0(o);
     const R = new oe({
             color: "#1a201f",
             roughness: .42,
@@ -31759,10 +31801,16 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     }
     o.add(decalGroup);
     const engine2jz=create2JZ(); o.add(engine2jz.group);
-    const upgradeExhaust=new ce(new Tn(.078,.078,.24,16,1,!0),engine2jz.parts.materials.exhaust);
-    upgradeExhaust.rotation.x=Math.PI/2;upgradeExhaust.position.set(.58,.34,2.20);o.add(upgradeExhaust);
-    const exhaustHighlight=new ce(new Tf(.095,.012,8,24),new oe({color:"#bce875",emissive:"#739c35",emissiveIntensity:.65}));
-    exhaustHighlight.position.set(.58,.34,2.33);exhaustHighlight.visible=!1;o.add(exhaustHighlight);
+    // One continuous outlet sits below every rear bumper/diffuser, never inside it.
+    const exhaustAssembly=new ni; exhaustAssembly.name="Conjunto único do escapamento";
+    exhaustAssembly.position.set(.58,.235,2.14);o.add(exhaustAssembly);
+    const upgradeExhaust=new ce(new Tn(.075,.075,.34,20,1,!0),engine2jz.parts.materials.exhaust);
+    upgradeExhaust.name="Tubo de escape";upgradeExhaust.rotation.x=Math.PI/2;exhaustAssembly.add(upgradeExhaust);
+    const exhaustMouth=new ce(new Y0(.067,20),new oe({color:"#101415",roughness:1,side:Dn}));
+    exhaustMouth.name="Interior da ponteira";exhaustMouth.position.z=.165;exhaustAssembly.add(exhaustMouth);
+    const exhaustHighlight=new ce(new Tf(.095,.009,8,24),new oe({color:"#bce875",emissive:"#739c35",emissiveIntensity:.65}));
+    exhaustHighlight.position.z=.175;exhaustHighlight.visible=!1;exhaustAssembly.add(exhaustHighlight);
+    const C = new wn; C.name="exhaust tip"; C.position.z=.18; exhaustAssembly.add(C);
     const upgradeGearbox=new ce(new Xe(.28,.21,.48),engine2jz.parts.materials.transmission);
     upgradeGearbox.name="Transmissão";upgradeGearbox.position.set(.33,.31,.20);o.add(upgradeGearbox);
     const tireHighlights=[], tireUpgradeStripes=[];
@@ -31773,7 +31821,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     }
     const V = {
         model: o,
-        cabin, hood, engine2jz, upgradeExhaust, upgradeGearbox, exhaustHighlight, tireHighlights, tireUpgradeStripes,
+        cabin, hood, engine2jz, exhaustAssembly, upgradeExhaust, exhaustMouth, upgradeGearbox, exhaustHighlight, tireHighlights, tireUpgradeStripes,
         decalGroup, decalCanvas, decalTexture, decalName: null,
         group: P,
         chassis: E,
@@ -36493,6 +36541,15 @@ function stepVehicleGravity(vehicle, ground, groundVelocity, dt) {
 }
 // Weather is deliberately bounded around the car to work on phones as well as desktops.
 const weatherGrip = weather => weather === "snow" ? .48 : weather === "rain" ? .78 : 1;
+// Small energy loss from displacing standing surface water. This does not
+// change the existing tire grip model and cannot reverse velocity at low speed.
+function applyWaterResistance(vehicle, dt, weather) {
+    if (weather !== "rain" || vehicle.airborne || dt <= 0) return;
+    const speed=Math.hypot(vehicle.vx,vehicle.vz);
+    if (speed < 1e-6) return;
+    const deceleration=Math.min(.4,.002*speed+.00025*speed*speed), scale=Math.max(0,1-deceleration*dt/speed);
+    vehicle.vx*=scale; vehicle.vz*=scale
+}
 class WeatherSystem {
     constructor(scene, car) {
         this.scene=scene; this.car=car; this.weather="clear"; this.time=0; this.textureTime=0;
@@ -36774,12 +36831,12 @@ class _D {
         h && (o.shiftPulse = 0);
         const d = Mi.clamp((o.rpm - 3200) / 4600, 0, 1);
         if ((h || u && d > .45) && this.flameCooldown <= 0 && this.stats.speed > 4) {
-            const x = this.contactPoint.copy(this.car.exhaustTip.position).applyMatrix4(this.car.group.matrixWorld),
+            const x = this.car.exhaustTip.getWorldPosition(this.contactPoint),
                 _ = Mi.clamp(h ? a : a * (.5 + d * .55) * .7, .18, 1);
             this.flames.burst(x, this.roadBack, this.roadUp, _), this.flameCooldown = e >= 3 ? .1 : .2, this.stats.message = this.stats.message || ""
         }
         if (e >= 3 && l && d > .93 && this.flameCooldown <= 0 && this.stats.speed > 10) {
-            const x = this.contactPoint.copy(this.car.exhaustTip.position).applyMatrix4(this.car.group.matrixWorld);
+            const x = this.car.exhaustTip.getWorldPosition(this.contactPoint);
             this.flames.burst(x, this.roadBack, this.roadUp, .55), this.flameCooldown = .16
         }
         this.flames.update(t)
@@ -36887,7 +36944,12 @@ class _D {
             u = Math.cos(this.yaw),
             h = -Math.sin(this.yaw),
             d = this.dynamics, traction = this.airborne ? .04 : 1;
-        if (d.step(t, this.controls, this.vx * o + this.vz * l, this.vx * u + this.vz * h, this.surface.slopeX * o + this.surface.slopeZ * l, this.surface.slopeX * u + this.surface.slopeZ * h, this.settings.sensitivity, weatherGrip(this.settings.weather)), this.vx += (o * d.forwardAcceleration + u * d.rightAcceleration) * t * traction, this.vz += (l * d.forwardAcceleration + h * d.rightAcceleration) * t * traction, this.yaw += d.yawRate * t * (this.airborne ? .15 : 1), this.x += this.vx * t, this.z += this.vz * t, this.distanceTravelled += a * t, this.traffic) {
+        d.step(t, this.controls, this.vx * o + this.vz * l, this.vx * u + this.vz * h, this.surface.slopeX * o + this.surface.slopeZ * l, this.surface.slopeX * u + this.surface.slopeZ * h, this.settings.sensitivity, weatherGrip(this.settings.weather));
+        this.vx += (o * d.forwardAcceleration + u * d.rightAcceleration) * t * traction;
+        this.vz += (l * d.forwardAcceleration + h * d.rightAcceleration) * t * traction;
+        applyWaterResistance(this,t,this.settings.weather);
+        this.yaw += d.yawRate * t * (this.airborne ? .15 : 1); this.x += this.vx * t; this.z += this.vz * t; this.distanceTravelled += a * t;
+        if (this.traffic) {
             this.traffic.step(t, this.x, this.z);
             const C = this.traffic.overlap(this.x, this.y, this.z, this.yaw);
             if (C) {
@@ -37022,7 +37084,7 @@ class _D {
         }
         this.car.brakeLight.emissiveIntensity = this.controls.brake || this.controls.drift ? 2.7 : .45;
         o.cabin.wheel.rotation.z = this.dynamics.steerAngle * 3;
-        o.cabin.animateDriver(t, this.dynamics.steerAngle, this.dynamics.gear, this.dynamics.handbrake);
+        o.cabin.animateDriver(t, this.dynamics.steerAngle, this.dynamics.gear, this.dynamics.handbrake, this.controls.throttle, this.controls.brake);
         this.gaugeElapsed += t;
         if (this.gaugeElapsed >= .1 || t === 0) {
             o.cabin.update(this.stats.speed, this.dynamics.rpm, this.stats.gear, this.lampsOn);

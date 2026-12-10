@@ -16,7 +16,7 @@ const fs = require('node:fs');
   // Expose internals to the test only, without shipping a debug global.
   await page.route('**/game.js', route => route.fulfill({
     contentType: 'text/javascript',
-    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D, Dynamics: TM, weatherGrip, dirtContact, Xi, co, S0, stepVehicleGravity, menuMusic, applyMechanicalUpgrades, getNormals: () => Zn, getDirt: () => dirtRoad}; const testOriginalRM = RM; RM = (...args) => {const car = testOriginalRM(...args); window.__lastCar = car; return car}; const testLookAt = Wi.prototype.lookAt; Wi.prototype.lookAt = function(...args) {if (document.querySelector(".workshop-visual canvas")) window.__workshopCamera = this; return testLookAt.apply(this,args)};'
+    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D, Dynamics: TM, weatherGrip, applyWaterResistance, dirtContact, Xi, co, S0, stepVehicleGravity, menuMusic, applyMechanicalUpgrades, getNormals: () => Zn, getDirt: () => dirtRoad}; const testOriginalRM = RM; RM = (...args) => {const car = testOriginalRM(...args); window.__lastCar = car; return car}; const testLookAt = Wi.prototype.lookAt; Wi.prototype.lookAt = function(...args) {if (document.querySelector(".workshop-visual canvas")) window.__workshopCamera = this; return testLookAt.apply(this,args)};'
   }));
   // Avoid an OS-native picker blocking automation while still verifying the user gesture opens it.
   await page.addInitScript(() => { window.__pickerOpens=0; HTMLInputElement.prototype.showPicker=function(){ if(this.type==='color') window.__pickerOpens++; }; });
@@ -164,6 +164,34 @@ const fs = require('node:fs');
   assert.equal(savedEffects.secondPaint, '#128a9b');
   assert.equal(savedEffects.headlight, '#3456e1');
   assert.equal(savedEffects.flameIntensity, 175);
+  const newFeatures = await page.evaluate(() => {
+    const {RM, ag, kl, applyMechanicalUpgrades, applyWaterResistance, weatherGrip} = window.__test;
+    const car=RM('blue',kl,'stock','low');
+    const cabin=car.cabin;
+    const names=['Painel completo','Console central','Pedal Embreagem','Pedal Freio','Pedal Acelerador',
+      'Banco de corrida piloto - costas','Banco de corrida passageiro - costas','Câmbio sequencial','Freio de mão hidráulico de drift'];
+    const present=names.map(name=>!!cabin.group.getObjectByName(name));
+    cabin.animateDriver(.1,0,2,1,1,1);
+    const pedals=cabin.pedals.map(p=>p.rotation.x), levers={shift:cabin.shiftLever.rotation.x,brake:cabin.brakeLever.rotation.x};
+    const styles=[];
+    for (const style of ['stock','street','race']) for (const level of [0,1,2,3]) {
+      ag(car,{...kl,rearBumper:style});applyMechanicalUpgrades(car,{exhaust:level},'exhaust');
+      car.group.position.set(2,3,4);car.chassis.rotation.x=.12;car.chassis.position.y=.55;
+      const world=car.exhaustTip.getWorldPosition(car.exhaustTip.position.clone());
+      const expected=car.exhaustAssembly.localToWorld(car.exhaustTip.position.clone());
+      let outlets=0;car.model.traverse(o=>{if(o.name==='Conjunto único do escapamento') outlets++});
+      styles.push({style,level,outlets,visible:car.upgradeExhaust.visible,top:car.exhaustAssembly.position.y+.075*car.upgradeExhaust.scale.x,worldError:world.distanceTo(expected), parent:car.exhaustTip.parent===car.exhaustAssembly, highlighted:car.exhaustHighlight.visible});
+    }
+    const sim=(weather,airborne,vx,vz,dt=1)=>{const v={vx,vz,airborne};applyWaterResistance(v,dt,weather);return v};
+    return {present,pedals,levers,styles,grip:['clear','rain','snow'].map(weatherGrip), wet:sim('rain',false,18,-24), dry:sim('clear',false,18,-24),snow:sim('snow',false,18,-24),air:sim('rain',true,18,-24), slow:sim('rain',false,.00001,0,10000)};
+  });
+  assert.ok(newFeatures.present.every(Boolean), JSON.stringify(newFeatures.present));
+  assert.ok(newFeatures.pedals.every(v=>v<-.1) && newFeatures.levers.shift>.1 && newFeatures.levers.brake<-.4, JSON.stringify(newFeatures));
+  assert.ok(newFeatures.styles.every(x=>x.outlets===1 && x.visible && x.top<.339 && x.worldError<1e-8 && x.parent && x.highlighted),JSON.stringify(newFeatures.styles));
+  assert.deepEqual(newFeatures.grip,[1,.78,.48]);
+  assert.ok(Math.hypot(newFeatures.wet.vx,newFeatures.wet.vz)<30 && newFeatures.wet.vx>0 && newFeatures.wet.vz<0);
+  assert.equal(newFeatures.dry.vx,18);assert.equal(newFeatures.snow.vz,-24);assert.equal(newFeatures.air.vx,18);
+  assert.ok(newFeatures.slow.vx>=0);
   const result = await page.evaluate(() => {
     const { RM, ag, dy, kl, FlameSystem, SparkSystem, Engine, getDirt, Xi, co, S0, stepVehicleGravity } = window.__test;
     const car = RM('blue', kl, 'stock', 'low', {offset:25, camber:-6}, 'blue');
