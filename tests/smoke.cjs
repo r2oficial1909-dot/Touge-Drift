@@ -16,11 +16,13 @@ const fs = require('node:fs');
   // Expose internals to the test only, without shipping a debug global.
   await page.route('**/game.js', route => route.fulfill({
     contentType: 'text/javascript',
-    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D, dirtContact, Xi, co, S0, stepVehicleGravity, getDirt: () => dirtRoad};'
+    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D, dirtContact, Xi, co, S0, stepVehicleGravity, menuMusic, getNormals: () => Zn, getDirt: () => dirtRoad};'
   }));
   await page.goto(process.env.BASE_URL || 'http://127.0.0.1:8000/', { waitUntil: 'networkidle' });
   await page.getByRole('button', {name: 'Concessionária'}).click();
   assert.ok(await page.getByRole('dialog', {name:'EM BREVE'}).isVisible());
+  await page.waitForFunction(() => window.__test.menuMusic.timer !== null && window.__test.menuMusic.menu);
+  await page.waitForFunction(() => window.__test.menuMusic.context.state === 'running');
   await page.getByRole('button', {name:'VOLTAR AO MENU'}).click();
   await page.getByRole('button', { name: 'Garagem', exact: true }).click();
   assert.equal(await page.getByRole('button', {name: 'Pintura Azul horizonte'}).count(), 0);
@@ -153,6 +155,8 @@ const fs = require('node:fs');
   await page.getByRole('button', { name: /INICIAR MODO LIVRE/ }).click();
   const conj = page.locator('.vehicle-lights').getByRole('button', {name:'Seta conjugada'});
   await conj.waitFor({ state:'visible', timeout: 90000 });
+  await page.waitForFunction(() => window.__test.menuMusic.menu === false && window.__test.menuMusic.timer === null);
+  assert.equal(await page.evaluate(() => window.__test.menuMusic.master.gain.value), 0);
   await page.keyboard.press('Tab');
   await page.getByRole('dialog', {name: 'MISSÕES'}).waitFor({state:'visible'});
   assert.match(await page.getByRole('dialog', {name: 'MISSÕES'}).innerText(), /EM BREVE/);
@@ -162,10 +166,29 @@ const fs = require('node:fs');
   await page.getByRole('dialog', {name: 'MISSÕES'}).waitFor({state:'hidden'});
   await page.waitForFunction(() => window.__engine && !window.__engine.paused);
   const terrainTest = await page.evaluate(() => {
-    const {getDirt, Xi} = window.__test, engine = window.__engine;
+    const {getDirt, Xi, co, S0, Engine, getNormals} = window.__test, engine = window.__engine;
     const road = getDirt(), p = road.reduce((best, pt) => Xi(pt.x,pt.z).distance > Xi(best.x,best.z).distance ? pt : best, road[0]);
     engine.x = p.x; engine.z = p.z; engine.y = p.y; engine.nearestIndex = Xi(p.x,p.z).index;
     engine.vx = engine.vz = 0; engine.updatePhysics(1/120, false); engine.updateCar(0);
+    const normals = getNormals();
+    let maxBlocked = 0, maxStep = 0, prior = null;
+    const crossHeight = [];
+    for (let i=0; i<road.length; i++) {
+      const point = road[i], near = Xi(point.x,point.z), norm = normals[near.index], lateral = (point.x-near.point.x)*norm.x + (point.z-near.point.z)*norm.z;
+      const next = road[Math.min(i+1,road.length-1)], prev = road[Math.max(i-1,0)], yaw = Math.atan2(-(next.x-prev.x),-(next.z-prev.z));
+      const mock = {kind:'mountain',x:point.x,z:point.z,y:point.y,surface:{height:point.y}, vx:0,vz:0,yaw,dynamics:{yawRate:0,impact(){}},sparks:{spawn(){}},audio:{impact(){}},guardrailSparkCooldown:0,collisionCooldown:0,penalizeGuardrail(){}};
+      Engine.prototype.resolveGuardrail.call(mock,norm.x,norm.z,lateral);
+      maxBlocked = Math.max(maxBlocked,Math.hypot(mock.x-point.x,mock.z-point.z));
+      const height = co(point.x,point.z,near.index,S0()).height;
+      if (prior !== null) maxStep = Math.max(maxStep,Math.abs(height-prior)); prior = height;
+      if (i%20 === 0) crossHeight.push(height);
+    }
+    const dirtMesh = engine.world.group.getObjectByName('Estrada de terra Akina'), dirtPos = dirtMesh.geometry.attributes.position;
+    let maxVisualMismatch = 0;
+    for (let i=0; i<dirtPos.count; i++) {
+      const x=dirtPos.getX(i),z=dirtPos.getZ(i),near=Xi(x,z),ground=co(x,z,near.index,S0()).height;
+      maxVisualMismatch=Math.max(maxVisualMismatch,Math.abs(dirtPos.getY(i)-ground-.016));
+    }
     const geometry = engine.world.group.getObjectByName('Terreno Akina').geometry;
     const positions = geometry.attributes.position, indices = geometry.index;
     let maxTerrainAboveRoad = -Infinity, samples = 0;
@@ -183,9 +206,29 @@ const fs = require('node:fs');
         }
       }
     }
-    return {distance:Math.hypot(engine.x-p.x,engine.z-p.z), height:engine.y-p.y, mesh:!!engine.world.group.getObjectByName('Estrada de terra Akina'), maxTerrainAboveRoad, samples};
+    return {distance:Math.hypot(engine.x-p.x,engine.z-p.z), height:engine.y-p.y, mesh:!!engine.world.group.getObjectByName('Estrada de terra Akina'), maxTerrainAboveRoad, samples, maxBlocked, maxStep, maxVisualMismatch};
   });
-  assert.ok(terrainTest.distance < 1 && Math.abs(terrainTest.height) < .5 && terrainTest.mesh && terrainTest.samples > 10 && terrainTest.maxTerrainAboveRoad < .03, JSON.stringify(terrainTest));
+  assert.ok(terrainTest.distance < 1 && Math.abs(terrainTest.height) < .5 && terrainTest.mesh && terrainTest.samples > 10 && terrainTest.maxTerrainAboveRoad < .03 && terrainTest.maxBlocked < .2 && terrainTest.maxStep < .6 && terrainTest.maxVisualMismatch < .001, JSON.stringify(terrainTest));
+  const effectsTest = await page.evaluate(() => {
+    const engine = window.__engine, marks = engine.tireMarks;
+    marks.clear(); const contacts = engine.wheelContacts.map(v => v.clone());
+    const normal = engine.roadUp.clone().normalize();
+    marks.update(contacts,normal,true,.8);
+    contacts[2].x += .5; contacts[3].x += .5; marks.update(contacts,normal,true,.8);
+    const made = marks.cursor, textured = !!marks.mesh.material.map;
+    marks.update(contacts,normal,false,0);
+    contacts[2].x += 30; contacts[3].x += 30; marks.update(contacts,normal,true,.8);
+    const withoutBridge = marks.cursor === made;
+    let collisions = 0, bonuses = [];
+    const hit = {kind:'city', x:0,z:0,y:0, surface:{height:0},vx:5,vz:0,yaw:0,dynamics:{yawRate:0,impact(){}},sparks:{spawn(){}},audio:{impact(){collisions++}},guardrailSparkCooldown:0,collisionCooldown:0,penalizeGuardrail(){}};
+    window.__test.Engine.prototype.resolveGuardrail.call(hit,1,0,7.1);
+    const rewards = {mode:'campaign',driftTime:1.99,driftGrace:0,basePoints:0,stats:{multiplier:1,maxMultiplier:1,cleanSeconds:0,cleanBonus:0,driftPoints:0,linkRemaining:0}, audio:{multiplier(level){bonuses.push(level)}}};
+    window.__test.Engine.prototype.updateRewards.call(rewards,.02,15,25,true);
+    window.__test.Engine.prototype.updateRewards.call(rewards,.02,15,25,true);
+    return {made,textured,withoutBridge,collisions,bonuses};
+  });
+  assert.ok(effectsTest.made === 2 && effectsTest.textured && effectsTest.withoutBridge && effectsTest.collisions === 1, JSON.stringify(effectsTest));
+  assert.deepEqual(effectsTest.bonuses,[2]);
   const airborneTest = await page.evaluate(() => {
     const engine = window.__engine, ground = engine.surface.height;
     engine.y = ground + 1; engine.verticalSpeed = 0; engine.airborne = true;

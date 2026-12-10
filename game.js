@@ -28982,25 +28982,36 @@ function dirtContact(x, z) {
     }
     best.distance = Math.sqrt(bestSq); return best
 }
-function co(s, t, e, a) {
-    if (Rl.scene === "mountain") {
-        const dirt = dirtContact(s, t);
-        if (dirt && dirt.distance < 6 && Xi(s, t).distance > Bl + .3) {
-            a.height = dirt.height + .04; a.slopeX = dirt.slopeX; a.slopeZ = dirt.slopeZ; return a
+function pavedSurface(s, t, e, a) {
+    let best = -Infinity;
+    for (let l = 0; l < 6; l++) {
+        const u = l % 2 === 0 ? l / 2 : -(l + 1) / 2, triangles = uM[(e + u + nn) % nn];
+        for (const d of triangles) {
+            const x = s - d.p.x, z = t - d.p.z, b = (x * d.cz - z * d.cx) * d.inv,
+                c = (d.bx * z - d.bz * x) * d.inv, inside = Math.min(b, c, 1-b-c);
+            if (inside > best) best = inside, a.slopeX = d.slopeX, a.slopeZ = d.slopeZ, a.height = d.p.y + .02 + x * d.slopeX + z * d.slopeZ;
+            if (inside >= -1e-7) return a
         }
     }
-    let o = -1 / 0;
-    for (let l = 0; l < 6; l++) {
-        const u = l % 2 === 0 ? l / 2 : -(l + 1) / 2,
-            h = uM[(e + u + nn) % nn];
-        for (const d of h) {
-            const f = s - d.p.x,
-                x = t - d.p.z,
-                _ = (f * d.cz - x * d.cx) * d.inv,
-                v = (d.bx * x - d.bz * f) * d.inv,
-                y = Math.min(_, v, 1 - _ - v);
-            if (y > o && (o = y, a.slopeX = d.slopeX, a.slopeZ = d.slopeZ, a.height = d.p.y + .02 + f * d.slopeX + x * d.slopeZ), y >= -1e-7) return a
-        }
+    return a
+}
+function co(s, t, e, a) {
+    const dirt = Rl.scene === "mountain" ? dirtContact(s, t) : null;
+    if (!dirt || dirt.distance >= 8) return pavedSurface(s, t, e, a);
+    const paved = Xi(s, t);
+    pavedSurface(s, t, paved.index, a);
+    const along = Mi.smoothstep(paved.distance, 5.5, 11.5), across = 1 - Mi.smoothstep(dirt.distance, 6, 8),
+        weight = along * across, heightDifference = dirt.height + .04 - a.height;
+    if (weight > 0) {
+        const u = Mi.clamp((paved.distance - 5.5) / 6, 0, 1), v = Mi.clamp((dirt.distance - 6) / 2, 0, 1),
+            alongDerivative = u * (1-u) * across, acrossDerivative = -3 * v * (1-v) * along,
+            nx = paved.distance > .001 ? (s-paved.point.x) / paved.distance : 0,
+            nz = paved.distance > .001 ? (t-paved.point.z) / paved.distance : 0,
+            dx = dirt.distance > .001 ? (s-dirt.x) / dirt.distance : 0,
+            dz = dirt.distance > .001 ? (t-dirt.z) / dirt.distance : 0;
+        a.height += heightDifference * weight;
+        a.slopeX = Mi.lerp(a.slopeX, dirt.slopeX, weight) + heightDifference * (alongDerivative * nx + acrossDerivative * dx);
+        a.slopeZ = Mi.lerp(a.slopeZ, dirt.slopeZ, weight) + heightDifference * (alongDerivative * nz + acrossDerivative * dz)
     }
     return a
 }
@@ -32831,11 +32842,58 @@ function PaintPanel({settings: s, onSetting: st, career: x}) {
     ]})
 }
 
+// Procedural menu-only music. Audio starts after a user gesture, as required by browsers.
+class MenuMusic {
+    context = null; master = null; timer = null; unlocked = !1; enabled = !1; menu = !1; volume = 0; step = 0; next = 0;
+    unlock() {
+        this.unlocked = !0;
+        if (!this.menu || !this.enabled || !this.volume) return;
+        try {
+            if (!this.context) { this.context = new AudioContext; this.master = this.context.createGain(); this.master.gain.value = 0; this.master.connect(this.context.destination) }
+            this.context.resume().catch(() => {}); this.start()
+        } catch {}
+    }
+    configure(menu, enabled, volume) {
+        this.menu = menu; this.enabled = enabled; this.volume = Mi.clamp(volume / 100, 0, 1);
+        if (!menu || !enabled || !this.volume) { this.stop(); return }
+        if (this.timer && this.context && this.master) this.master.gain.setTargetAtTime(this.volume * .35, this.context.currentTime, .2);
+        if (this.unlocked) this.unlock()
+    }
+    start() {
+        if (!this.context || !this.master || this.timer) return;
+        this.master.gain.setTargetAtTime(this.volume * .35, this.context.currentTime, .2);
+        this.next = this.context.currentTime + .04; this.tick(); this.timer = setInterval(() => this.tick(), 150)
+    }
+    tick() {
+        if (!this.context || !this.menu || !this.enabled) return;
+        const notes = [261.63, 329.63, 392, 493.88, 293.66, 349.23, 440, 523.25, 220, 329.63, 392, 493.88, 174.61, 261.63, 349.23, 440];
+        while (this.next < this.context.currentTime + .22) {
+            const osc = this.context.createOscillator(), gain = this.context.createGain(), when = this.next;
+            osc.type = "sine"; osc.frequency.value = notes[this.step % notes.length];
+            gain.gain.setValueAtTime(.0001, when); gain.gain.exponentialRampToValueAtTime(.075, when+.045); gain.gain.exponentialRampToValueAtTime(.0001, when+.86);
+            osc.connect(gain); gain.connect(this.master); osc.start(when); osc.stop(when+.9);
+            this.step++; this.next += .42
+        }
+    }
+    stop() {
+        if (this.timer) clearInterval(this.timer), this.timer = null;
+        if (this.context && this.master) { this.master.gain.cancelScheduledValues(this.context.currentTime); this.master.gain.setValueAtTime(0, this.context.currentTime); this.context.suspend().catch(() => {}) }
+    }
+    dispose() { this.stop(); if (this.context) this.context.close().catch(() => {}); this.context = this.master = null; this.unlocked = !1 }
+}
+const menuMusic = new MenuMusic;
+
 function JN() {
     const [s, t] = Ht.useState(rN), [e, a] = Ht.useState(oN), [o, l] = Ht.useState(null), [u, h] = Ht.useState("menu"), [d, f] = Ht.useState(mN), [x, _] = Ht.useState(pN), [v, y] = Ht.useState(EN), [S, A] = Ht.useState(XN), [M, b] = Ht.useState(!1), [T, C] = Ht.useState("vehicle"), [R, D] = Ht.useState("general"), P = Ht.useRef(x), [E, U] = Ht.useState(0), [H, N] = Ht.useState({
         ...b0
     }), [Y, J] = Ht.useState(null), [rt, V] = Ht.useState(!1), [nt, F] = Ht.useState(""), G = Ht.useRef(null), j = Ht.useRef(!1), q = e.reduce((St, ne) => Math.max(St, ne.score), 0);
     Ht.useEffect(() => {
+        const unlock = () => menuMusic.unlock();
+        window.addEventListener("pointerdown", unlock, !0); window.addEventListener("keydown", unlock, !0);
+        return () => { window.removeEventListener("pointerdown", unlock, !0); window.removeEventListener("keydown", unlock, !0); menuMusic.dispose() }
+    }, []), Ht.useEffect(() => {
+        menuMusic.configure(u === "menu", s.sound, s.volume)
+    }, [u, s.sound, s.volume]), Ht.useEffect(() => {
         yl("touge-settings", s)
     }, [s]), Ht.useEffect(() => {
         yl("touge-records", e)
@@ -34074,46 +34132,67 @@ M2.createRoot(document.getElementById("root")).render(g.jsx(Ht.StrictMode, {
     children: g.jsx(JN, {})
 }));
 class QN {
-    context = null;
-    oscillator = null;
-    engineGain = null;
-    engineFilter = null;
-    skidGain = null;
-    noise = null;
+    context = null; master = null; oscillator = null; harmonic = null; engineGain = null;
+    engineFilter = null; skidGain = null; skidTone = null; skidToneGain = null; noise = null; noiseBuffer = null;
+    active = !1; lastImpact = -10;
     start() {
-        if (this.context) {
-            this.context.resume().catch(() => {});
-            return
-        }
+        if (this.context) { this.context.resume().catch(() => {}); return }
         try {
-            const t = new AudioContext;
-            this.context = t;
-            const e = t.createOscillator();
-            e.type = "sawtooth";
-            const a = t.createBiquadFilter();
-            a.type = "lowpass", a.frequency.value = 340;
-            const o = t.createGain();
-            o.gain.value = 0, e.connect(a), a.connect(o), o.connect(t.destination), e.start(), this.oscillator = e, this.engineGain = o, this.engineFilter = a;
-            const l = t.createBuffer(1, t.sampleRate * 2, t.sampleRate),
-                u = l.getChannelData(0);
-            for (let x = 0; x < u.length; x++) u[x] = Math.random() * 2 - 1;
-            const h = t.createBufferSource();
-            h.buffer = l, h.loop = !0;
-            const d = t.createBiquadFilter();
-            d.type = "bandpass", d.frequency.value = 1400, d.Q.value = 1.8;
-            const f = t.createGain();
-            f.gain.value = 0, h.connect(d), d.connect(f), f.connect(t.destination), h.start(), this.noise = h, this.skidGain = f, t.resume().catch(() => {})
+            const c = new AudioContext; this.context = c;
+            this.master = c.createGain(); this.master.gain.value = 0; this.master.connect(c.destination);
+            const osc = c.createOscillator(), harmonic = c.createOscillator(), filter = c.createBiquadFilter(), engine = c.createGain(), upper = c.createGain();
+            osc.type = "triangle"; harmonic.type = "sawtooth"; filter.type = "lowpass"; filter.frequency.value = 480;
+            engine.gain.value = 0; upper.gain.value = .22; osc.connect(filter); harmonic.connect(upper); upper.connect(filter); filter.connect(engine); engine.connect(this.master); osc.start(); harmonic.start();
+            this.oscillator = osc; this.harmonic = harmonic; this.engineFilter = filter; this.engineGain = engine;
+            const buffer = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), data = buffer.getChannelData(0);
+            for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+            this.noiseBuffer = buffer;
+            const noise = c.createBufferSource(), tireFilter = c.createBiquadFilter(), tire = c.createGain(), tone = c.createOscillator(), toneGain = c.createGain();
+            noise.buffer = buffer; noise.loop = !0; tireFilter.type = "bandpass"; tireFilter.frequency.value = 950; tireFilter.Q.value = .7;
+            tire.gain.value = 0; noise.connect(tireFilter); tireFilter.connect(tire); tire.connect(this.master); noise.start();
+            tone.type = "triangle"; tone.frequency.value = 620; toneGain.gain.value = 0; tone.connect(toneGain); toneGain.connect(this.master); tone.start();
+            this.noise = noise; this.skidGain = tire; this.skidTone = tone; this.skidToneGain = toneGain; c.resume().catch(() => {})
         } catch {}
     }
-    update(t, e, a, o, l, u, h = 0) {
-        if (!this.context || !this.oscillator || !this.engineGain || !this.skidGain) return;
-        const d = this.context.currentTime,
-            f = o.sound && !l ? o.volume / 100 : 0,
-            x = Math.max(1, Math.min(5, Math.floor(t / 11) + 1));
-        this.oscillator.frequency.setTargetAtTime(u === void 0 ? 39 + t / x * 8 : 27 + u / 62, d, .12), this.engineFilter?.frequency.setTargetAtTime(310 + (e ? 110 : 0) + h * 95, d, .14), this.engineGain.gain.setTargetAtTime(f * (e ? .065 : .025), d, .1), this.skidGain.gain.setTargetAtTime(a ? f * .14 : 0, d, .1)
+    update(speed, throttle, drifting, settings, paused, rpm, exhaust = 0, angle = 0) {
+        if (!this.context || !this.oscillator || !this.master) return;
+        const now = this.context.currentTime, volume = settings.sound && !paused ? settings.volume / 100 : 0,
+            rev = rpm === void 0 ? 950 + speed * 80 : rpm, slip = Mi.clamp(angle / 40, 0, 1);
+        this.active = volume > 0 && !paused;
+        this.master.gain.setTargetAtTime(volume, now, .06);
+        this.oscillator.frequency.setTargetAtTime(24 + rev / 65, now, .1); this.harmonic.frequency.setTargetAtTime(48 + rev / 33, now, .1);
+        this.engineFilter.frequency.setTargetAtTime(300 + rev * .09 + (throttle ? 180 : 0) + exhaust * 95, now, .12);
+        this.engineGain.gain.setTargetAtTime(throttle ? .08 : .037, now, .1);
+        this.skidGain.gain.setTargetAtTime(drifting ? .055 + slip * .055 : 0, now, .06);
+        this.skidTone.frequency.setTargetAtTime(500 + Math.min(speed * 8, 400) + slip * 140, now, .1);
+        this.skidToneGain.gain.setTargetAtTime(drifting ? .014 + slip * .013 : 0, now, .07)
+    }
+    impact(strength) {
+        if (!this.active || !this.context || !this.noiseBuffer) return;
+        const c = this.context, now = c.currentTime;
+        if (now - this.lastImpact < .18) return;
+        this.lastImpact = now;
+        const force = Mi.clamp(strength, .12, 1), noise = c.createBufferSource(), filter = c.createBiquadFilter(), gain = c.createGain(), thump = c.createOscillator(), low = c.createGain();
+        noise.buffer = this.noiseBuffer; filter.type = "lowpass"; filter.frequency.value = 650 + force*1600;
+        gain.gain.setValueAtTime(.0001,now); gain.gain.exponentialRampToValueAtTime(.12*force,now+.008); gain.gain.exponentialRampToValueAtTime(.0001,now+.22);
+        noise.connect(filter); filter.connect(gain); gain.connect(this.master); noise.start(now); noise.stop(now+.24);
+        thump.type = "sine"; thump.frequency.setValueAtTime(130+force*45,now); thump.frequency.exponentialRampToValueAtTime(48,now+.16);
+        low.gain.setValueAtTime(.0001,now); low.gain.exponentialRampToValueAtTime(.17*force,now+.008); low.gain.exponentialRampToValueAtTime(.0001,now+.18);
+        thump.connect(low); low.connect(this.master); thump.start(now); thump.stop(now+.2)
+    }
+    multiplier(level) {
+        if (!this.active || !this.context || level < 2) return;
+        const c = this.context, now = c.currentTime, base = 392 * Math.pow(2, (Math.min(level,5)-2)/12);
+        [1, 1.5, 2].forEach((ratio, index) => {
+            const osc = c.createOscillator(), gain = c.createGain(), when = now + index*.065;
+            osc.type = "sine"; osc.frequency.value = base * ratio;
+            gain.gain.setValueAtTime(.0001,when); gain.gain.exponentialRampToValueAtTime(.055,when+.018); gain.gain.exponentialRampToValueAtTime(.0001,when+.28);
+            osc.connect(gain); gain.connect(this.master); osc.start(when); osc.stop(when+.3)
+        })
     }
     dispose() {
-        this.oscillator?.stop(), this.noise?.stop(), this.context?.close().catch(() => {}), this.context = null
+        for (const node of [this.oscillator, this.harmonic, this.noise, this.skidTone]) if (node) try { node.stop() } catch {}
+        this.context?.close().catch(() => {}); this.context = null; this.active = !1
     }
 }
 
@@ -35365,7 +35444,10 @@ function cD(s, t, e) {
     for (let i = 0; i < dirtRoad.length; i++) {
         const p = dirtRoad[i], prev = dirtRoad[Math.max(0, i-1)], next = dirtRoad[Math.min(dirtRoad.length-1, i+1)],
             dx = next.x-prev.x, dz = next.z-prev.z, len = Math.hypot(dx,dz), nx = -dz/len, nz = dx/len;
-        for (const side of [-1, 1]) dirtPositions.push(p.x + nx*5.8*side, p.y + .055, p.z + nz*5.8*side), dirtUV.push((side+1)/2, i*.32);
+        for (const side of [-1, 1]) {
+            const x = p.x + nx*5.8*side, z = p.z + nz*5.8*side, nearest = Xi(x,z), height = co(x,z,nearest.index,S0()).height;
+            dirtPositions.push(x, height + .016, z); dirtUV.push((side+1)/2, i*.32)
+        }
         if (i < dirtRoad.length-1) { const j=i*2; dirtIndices.push(j,j+1,j+2,j+1,j+3,j+2) }
     }
     const shoulderPositions = [], shoulderIndices = [];
@@ -35374,7 +35456,7 @@ function cD(s, t, e) {
             dx = next.x-prev.x, dz = next.z-prev.z, length = Math.hypot(dx,dz), nx = -dz/length, nz = dx/length;
         for (const offset of [-28,-5.8,5.8,28]) shoulderPositions.push(p.x+nx*offset, p.y+(Math.abs(offset)>6 ? -2.75 : .04), p.z+nz*offset);
         if (i < dirtRoad.length-1) for (let side = 0; side < 3; side++) {
-            if (side === 1) continue;
+            if (side === 1 || Xi(p.x, p.z).distance < Bl + 16 || Xi(next.x, next.z).distance < Bl + 16) continue;
             const j = i*4+side; shoulderIndices.push(j,j+1,j+4,j+1,j+5,j+4)
         }
     }
@@ -35708,6 +35790,48 @@ function pD() {
     const a = new Hn(s);
     return a.colorSpace = un, a
 }
+function makeTireMarkTexture() {
+    const canvas = document.createElement("canvas"); canvas.width = 64; canvas.height = 128;
+    const ctx = canvas.getContext("2d"), image = ctx.createImageData(64,128);
+    let seed = 1781;
+    for (let y=0; y<128; y++) for (let x=0; x<64; x++) {
+        seed = (seed*1664525+1013904223) >>> 0;
+        const edge = Math.max(0, 1 - Math.pow(Math.abs(x-31.5)/31.5, 3)), grain = .45 + (seed/4294967296)*.55,
+            groove = (x >= 18 && x <= 20 || x >= 42 && x <= 44) ? .55 : 1, index = (y*64+x)*4;
+        image.data[index] = image.data[index+1] = image.data[index+2] = 255; image.data[index+3] = Math.round(210*edge*grain*groove)
+    }
+    ctx.putImageData(image,0,0); const texture = new Hn(canvas); texture.colorSpace = un; return texture
+}
+class TireMarkSystem {
+    constructor(scene, capacity = 1200) {
+        this.capacity = capacity; this.cursor = 0; this.last = [null,null]; this.dummy = new wn; this.direction = new k; this.right = new k; this.normal = new k; this.basis = new an;
+        this.texture = makeTireMarkTexture();
+        this.mesh = new fn(new ci(.25,1), new Na({map:this.texture, color:"#101411", transparent:!0, opacity:.64, depthWrite:!1, polygonOffset:!0, polygonOffsetFactor:-1, side:Dn}), capacity);
+        this.mesh.name = "Marcas contínuas dos pneus"; this.mesh.frustumCulled = !1; this.mesh.renderOrder = 2; scene.add(this.mesh); this.clear()
+    }
+    clear() {
+        const zero = new an().makeScale(0,0,0);
+        for (let i=0; i<this.capacity; i++) this.mesh.setMatrixAt(i,zero);
+        this.mesh.instanceMatrix.needsUpdate = !0; this.last = [null,null]; this.cursor = 0
+    }
+    update(contacts, normal, drifting, intensity) {
+        if (!drifting) { this.last = [null,null]; return }
+        for (let i=0; i<2; i++) {
+            const current = contacts[i+2], previous = this.last[i];
+            if (!previous) { this.last[i] = current.clone(); continue }
+            this.direction.copy(current).sub(previous);
+            const distance = this.direction.length();
+            if (distance < .16) continue;
+            if (distance > 4) { previous.copy(current); continue }
+            this.direction.normalize(); this.normal.copy(normal).normalize(); this.right.crossVectors(this.direction,this.normal).normalize();
+            this.normal.crossVectors(this.right,this.direction).normalize(); this.basis.makeBasis(this.right,this.direction,this.normal);
+            this.dummy.position.copy(previous).add(current).multiplyScalar(.5).addScaledVector(this.normal,.035);
+            this.dummy.quaternion.setFromRotationMatrix(this.basis); this.dummy.scale.set(.8 + intensity*.3, distance+.025, 1); this.dummy.updateMatrix();
+            this.mesh.setMatrixAt(this.cursor++ % this.capacity,this.dummy.matrix); previous.copy(current); this.mesh.instanceMatrix.needsUpdate = !0
+        }
+    }
+}
+
 class SparkSystem {
     sparks = [];
     cursor = 0;
@@ -36135,8 +36259,7 @@ class _D {
     collisionCooldown = 0;
     distanceTravelled = 0;
     smokeTime = 0;
-    skidMarks;
-    skidIndex = 0;
+    tireMarks;
     dummy = new wn;
     desiredCamera = new k;
     lookTarget = new k;
@@ -36190,15 +36313,9 @@ class _D {
                 const R = M("#ffac32", 1.85);
                 R.name = `Pisca-alerta: reflexo ${T} ${C}`, R.visible = !1, this.hazardGlows.push(R)
             }
-        this.setHeadlightColor(e.headlight || "warm"), this.flames.setAppearance(e.flameColor || "orange", e.flameIntensity ?? 100), this.applyTimeOfDay(), this.skidMarks = new fn(new ci(.19, .95), new Na({
-            color: "#16211d",
-            transparent: !0,
-            opacity: .43,
-            depthWrite: !1
-        }), 400), this.skidMarks.frustumCulled = !1;
-        const b = new an().makeScale(0, 0, 0);
-        for (let T = 0; T < 400; T++) this.skidMarks.setMatrixAt(T, b);
-        this.scene.add(this.skidMarks), this.resetVehicle(!0), this.resizeObserver = new ResizeObserver(() => this.resize()), this.resizeObserver.observe(t), this.resize(), this.frame = requestAnimationFrame(this.animate)
+        this.setHeadlightColor(e.headlight || "warm"), this.flames.setAppearance(e.flameColor || "orange", e.flameIntensity ?? 100), this.applyTimeOfDay();
+        this.tireMarks = new TireMarkSystem(this.scene);
+        this.resetVehicle(!0), this.resizeObserver = new ResizeObserver(() => this.resize()), this.resizeObserver.observe(t), this.resize(), this.frame = requestAnimationFrame(this.animate)
     }
     resize() {
         const t = this.host.clientWidth,
@@ -36286,7 +36403,7 @@ class _D {
         wM(this.car, t)
     }
     setTrack(t) {
-        t !== this.activeTrackId && (this.activeTrackId = t, M0(t), this.kind = Sy[t], this.teardownWorld(), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.applyTimeOfDay(), this.resetVehicle(!0))
+        t !== this.activeTrackId && (this.tireMarks.clear(), this.activeTrackId = t, M0(t), this.kind = Sy[t], this.teardownWorld(), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.applyTimeOfDay(), this.resetVehicle(!0))
     }
     teardownWorld() {
         if (this.world.dispose(), this.traffic) {
@@ -36329,7 +36446,7 @@ class _D {
         this.paused = t, this.accumulator = 0, this.lastTime = 0, t && (this.controls = Nf()), this.audio.update(0, !1, !1, this.settings, !0)
     }
     resetVehicle(t = !1) {
-        t || this.bankDrift(!1), this.smoke.clear();
+        t || this.bankDrift(!1), this.smoke.clear(), this.tireMarks.last = [null, null];
         let e = t ? 3 : this.nearestIndex;
         if (this.traffic)
             for (let u = 0; u < 32; u++) {
@@ -36373,7 +36490,7 @@ class _D {
                     const D = C.nx * u + C.nz * h;
                     this.dynamics.impact(-R * D * 72, D, -R)
                 }
-                this.collisionCooldown <= 0 && (this.penalizeImpact("CONTATO NO TRÁFEGO! -50% NOS GANHOS", "CONTATO NO TRÁFEGO"), this.sparks.spawn(this.x - C.nx * 1.4, this.y + .5, this.z - C.nz * 1.4, C.nx, .35, C.nz, Mi.clamp(Math.abs(R) / 9, .1, 1))), this.traffic.cars[C.car].speed *= .85, this.collisionCooldown = 1.1
+                this.collisionCooldown <= 0 && (this.audio.impact(Mi.clamp(Math.abs(R) / 12, .12, 1)), this.penalizeImpact("CONTATO NO TRÁFEGO! -50% NOS GANHOS", "CONTATO NO TRÁFEGO"), this.sparks.spawn(this.x - C.nx * 1.4, this.y + .5, this.z - C.nz * 1.4, C.nx, .35, C.nz, Mi.clamp(Math.abs(R) / 9, .1, 1))), this.traffic.cars[C.car].speed *= .85, this.collisionCooldown = 1.1
             }
         }
         const dirt = this.kind === "mountain" ? dirtContact(this.x, this.z) : null,
@@ -36394,12 +36511,17 @@ class _D {
         this.updateCar(t), this.updateParticles(t, this.stats.drifting), this.updateHazards(t), this.updateFlames(t), this.sparks.update(t, this.camera)
     }
     updateRewards(t, e, a, o) {
-        this.mode === "campaign" && (o ? (this.driftTime += t, this.driftGrace = C0, this.stats.multiplier = hD(this.driftTime), this.stats.maxMultiplier = Math.max(this.stats.maxMultiplier, this.stats.multiplier), this.basePoints += fD(e, a, this.dynamics.yawRate, this.stats.multiplier) * t, a >= mo[0] && a <= mo[1] && (this.stats.cleanSeconds += t), this.stats.cleanBonus = _y(this.basePoints, this.stats.cleanSeconds), this.stats.driftPoints = this.basePoints + this.stats.cleanBonus) : this.driftGrace > 0 && (this.driftGrace -= t, this.driftGrace <= 0 && this.bankDrift(!0)), this.stats.linkRemaining = Math.max(0, this.driftGrace))
+        const previousMultiplier = this.stats.multiplier;
+        this.mode === "campaign" && (o ? (this.driftTime += t, this.driftGrace = C0, this.stats.multiplier = hD(this.driftTime), this.stats.maxMultiplier = Math.max(this.stats.maxMultiplier, this.stats.multiplier), this.basePoints += fD(e, a, this.dynamics.yawRate, this.stats.multiplier) * t, a >= mo[0] && a <= mo[1] && (this.stats.cleanSeconds += t), this.stats.cleanBonus = _y(this.basePoints, this.stats.cleanSeconds), this.stats.driftPoints = this.basePoints + this.stats.cleanBonus) : this.driftGrace > 0 && (this.driftGrace -= t, this.driftGrace <= 0 && this.bankDrift(!0)), this.stats.linkRemaining = Math.max(0, this.driftGrace));
+        if (this.stats.multiplier > previousMultiplier) this.audio.multiplier(this.stats.multiplier)
     }
     resolveGuardrail(t, e, a) {
         if (this.kind === "mountain") {
-            const dirt = dirtContact(this.x, this.z), paved = Xi(this.x, this.z);
-            if (dirt && dirt.distance < 8 && paved.distance > Bl - 1) {
+            const dirt = dirtContact(this.x, this.z), paved = Xi(this.x, this.z), normal = Zn[paved.index],
+                lateral = (this.x-paved.point.x)*normal.x + (this.z-paved.point.z)*normal.z, side = Math.sign(lateral) || 1,
+                edge = dirtContact(paved.point.x + normal.x*7.65*side, paved.point.z + normal.z*7.65*side),
+                inOpening = dirt && dirt.distance < 10 && edge && edge.distance <= 7.5;
+            if (inOpening || dirt && dirt.distance < 8 && paved.distance > Bl - 1) {
                 if (dirt.distance > 5.5 && paved.distance > Bl + 2) {
                     const nx = (this.x-dirt.x)/dirt.distance, nz = (this.z-dirt.z)/dirt.distance, over = dirt.distance-5.5;
                     this.x -= nx*over; this.z -= nz*over;
@@ -36440,7 +36562,7 @@ class _D {
             P = -b * e + T * t,
             E = -M * e - A * t,
             U = Mi.clamp(-P / (1 / Se.mass + E ** 2 / Se.yawInertia), -D * .27, D * .27);
-        this.vx += (-D * t - U * e) / Se.mass, this.vz += (-D * e + U * t) / Se.mass, this.dynamics.impact(-D * R + U * E, f, C), C > .9 && this.collisionCooldown === 0 && (this.penalizeGuardrail(), this.collisionCooldown = 1)
+        this.vx += (-D * t - U * e) / Se.mass, this.vz += (-D * e + U * t) / Se.mass, this.dynamics.impact(-D * R + U * E, f, C), C > .9 && this.collisionCooldown === 0 && (this.audio.impact(Mi.clamp(C / 12, .12, 1)), this.penalizeGuardrail(), this.collisionCooldown = 1)
     }
     penalizeGuardrail() {
         this.penalizeImpact(this.kind === "city" ? "CONTATO NA GUIA! -50% NOS GANHOS" : "CONTATO NO GUARD-RAIL! -50% NOS GANHOS", this.kind === "city" ? "CONTATO NA GUIA" : "CONTATO NO GUARD-RAIL")
@@ -36539,10 +36661,10 @@ class _D {
             const o = Math.min(1, this.stats.driftAngle / 35) * Math.min(1, Math.hypot(this.vx, this.vz) / 12);
             for (const l of [2, 3]) {
                 const u = this.wheelContacts[l];
-                this.smoke.emit(u, this.vx, this.vz, o), this.stats.driftAngle >= 18 && this.smoke.emit(u, this.vx, this.vz, o * .8), this.dummy.position.copy(u).addScaledVector(this.roadUp, .031), this.dummy.quaternion.copy(this.car.group.quaternion), this.dummy.rotateX(-Math.PI / 2), this.dummy.scale.setScalar(1), this.dummy.updateMatrix(), this.skidMarks.setMatrixAt(this.skidIndex++ % 400, this.dummy.matrix)
+                this.smoke.emit(u, this.vx, this.vz, o), this.stats.driftAngle >= 18 && this.smoke.emit(u, this.vx, this.vz, o * .8)
             }
-            this.skidMarks.instanceMatrix.needsUpdate = !0
         }
+        this.tireMarks.update(this.wheelContacts, this.roadUp, e && !this.airborne, Math.min(1, this.stats.driftAngle / 35));
         e || (this.smokeTime = 0), this.smoke.update(t)
     }
     animate = t => {
@@ -36559,7 +36681,7 @@ class _D {
                 ...this.stats
             }), this.uiTime = 0)
         }
-        this.audio.update(Math.hypot(this.vx, this.vz), this.controls.throttle, this.stats.drifting, this.settings, this.paused, this.dynamics.rpm, this.exhaustStage), this.camera.updateMatrixWorld(), this.smoke.sync(this.camera), this.renderer.render(this.scene, this.camera), this.frame = requestAnimationFrame(this.animate)
+        this.audio.update(Math.hypot(this.vx, this.vz), this.controls.throttle, this.stats.drifting, this.settings, this.paused, this.dynamics.rpm, this.exhaustStage, this.stats.driftAngle), this.camera.updateMatrixWorld(), this.smoke.sync(this.camera), this.renderer.render(this.scene, this.camera), this.frame = requestAnimationFrame(this.animate)
     };
     dispose() {
         this.disposed = !0, cancelAnimationFrame(this.frame), this.resizeObserver.disconnect(), this.envLighting.dispose(this.scene), this.smoke.dispose(), this.flames.dispose(), this.sparks.dispose(), this.audio.dispose(), this.sun.shadow.dispose(), CM(this.scene), this.renderer.dispose(), this.renderer.forceContextLoss(), this.renderer.domElement.remove()
