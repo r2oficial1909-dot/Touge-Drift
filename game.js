@@ -31359,6 +31359,12 @@ function ag(s, t, r = {}) {
     if (s.bodyFrontNose) s.bodyFrontNose.visible = stockBumper;
     if (s.bodyFrontGrille) s.bodyFrontGrille.visible = stockBumper;
     if (s.bodyFrontBumper) s.bodyFrontBumper.visible = stockBumper;
+    const isRace = t.rearBumper === "race";
+    if (s.exhaustTips) {
+        s.exhaustTips[0].visible = !isRace;
+        s.exhaustTips[1].visible = isRace;
+        s.exhaustTips[2].visible = isRace;
+        s.exhaustTip = isRace ? s.exhaustTips[1] : s.exhaustTips[0];}
     const e = t.fenders === "race" ? .105 : t.fenders === "street" ? .075 : 0,
         n = (r.offset || 0) / 1e3,
         i = (r.camber || 0) * Math.PI / 180;
@@ -31823,10 +31829,10 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     exhaustMouth.name="Interior da ponteira";exhaustMouth.position.z=.165;exhaustAssembly.add(exhaustMouth);
     const exhaustHighlight=new ce(new Tf(.095,.009,8,24),new oe({color:"#bce875",emissive:"#739c35",emissiveIntensity:.65}));
     exhaustHighlight.position.z=.175;exhaustHighlight.visible=!1;exhaustAssembly.add(exhaustHighlight);
-    const isRaceRear = t.rearBumper === "race";
     const exhaustTips = [];
     const addTip = (x,z) => { const tip = new wn; tip.name="exhaust tip"; tip.position.set(x,0,z); exhaustAssembly.add(tip); exhaustTips.push(tip); return tip; };
-    if (isRaceRear) { addTip(-.24,.16); addTip(.24,.16); } else { addTip(0,.18); }
+    // Ponteira central (stock/street) e duas ponteiras laterais (circuito/race); visibilidade ajustada em ag().
+    addTip(0,.18); addTip(-.24,.16); addTip(.24,.16);
     const C = exhaustTips[0];
     const upgradeGearbox=new ce(new Xe(.28,.21,.48),engine2jz.parts.materials.transmission);
     upgradeGearbox.name="Transmissão";upgradeGearbox.position.set(.33,.31,.20);o.add(upgradeGearbox);
