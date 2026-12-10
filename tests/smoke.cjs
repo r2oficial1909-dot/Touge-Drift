@@ -179,7 +179,7 @@ const fs = require('node:fs');
       car.group.position.set(2,3,4);car.chassis.rotation.x=.12;car.chassis.position.y=.55;
       const world=car.exhaustTip.getWorldPosition(car.exhaustTip.position.clone());
       const expected=car.exhaustAssembly.localToWorld(car.exhaustTip.position.clone());
-      let outlets=0;car.model.traverse(o=>{if(o.name==='Conjunto do escapamento') outlets++});
+      let outlets=0;car.exhaustTips.forEach(t=>{if(t.visible) outlets++});
       styles.push({style,level,outlets,visible:car.upgradeExhaust.visible,top:car.exhaustAssembly.position.y+.075*car.upgradeExhaust.scale.x,worldError:world.distanceTo(expected), parent:car.exhaustTip.parent===car.exhaustAssembly, highlighted:car.exhaustHighlight.visible});
     }
     const sim=(weather,airborne,vx,vz,dt=1)=>{const v={vx,vz,airborne};applyWaterResistance(v,dt,weather);return v};
