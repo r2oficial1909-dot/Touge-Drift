@@ -309,7 +309,7 @@ const fs = require('node:fs');
   assert.equal(await page.locator('.vehicle-lights').getByRole('button', {name:'Pisca-alerta'}).getAttribute('aria-pressed'), 'true');
   await page.keyboard.press('c');
   await page.keyboard.press('c');
-  await page.waitForFunction(() => window.__engine?.settings.camera === 'cockpit');
+  await page.waitForFunction(() => window.__engine?.settings.camera === 'cockpit' && window.__engine.camera.near === .05 && !window.__engine.car.cabin.driverHead.visible);
   const before = await page.evaluate(() => ({steer:window.__engine.cockpitSteer, target:window.__engine.car.model.worldToLocal(window.__engine.lookTarget.clone()).toArray()}));
   await page.keyboard.down('a');
   await page.waitForTimeout(1400);
