@@ -28884,6 +28884,7 @@ let Rl = oa.akina,
     is = 0,
     Bl = 7,
     uM = [],
+    dirtRoad = [],
     ig = "",
     Bs = {
         minX: -1,
@@ -28949,10 +28950,39 @@ function eN(s) {
 function M0(s) {
     Rl = oa[s];
     const t = Rl.curve;
-    cn = t.getSpacedPoints(nn), ei = cn.map((e, a) => t.getTangentAt(a / nn).normalize()), Zn = ei.map(e => new k(-e.z, 0, e.x).normalize()), is = Math.round(t.getLength()), Bl = Rl.halfWidth, uM = tN(cn, Zn, Bl), eN(cn)
+    cn = t.getSpacedPoints(nn), ei = cn.map((e, a) => t.getTangentAt(a / nn).normalize()), Zn = ei.map(e => new k(-e.z, 0, e.x).normalize()), is = Math.round(t.getLength()), Bl = Rl.halfWidth, uM = tN(cn, Zn, Bl), eN(cn), buildDirtRoad()
 }
 
+// Shared, sampled dirt shortcut: terrain, visual mesh and wheel contacts use
+// the same elevation, so the route can actually be driven rather than painted on.
+function buildDirtRoad() {
+    dirtRoad = [];
+    if (Rl.scene !== "mountain") return;
+    const start = cn[65], end = cn[435], count = 160;
+    const dx = end.x - start.x, dz = end.z - start.z, length = Math.hypot(dx, dz), nx = -dz / length, nz = dx / length;
+    for (let i = 0; i <= count; i++) {
+        const t = i / count, bend = Math.sin(t * Math.PI) * 20,
+            bump = Math.sin(t * Math.PI) * (2.4 * Math.sin(t * Math.PI * 6) + 1.2 * Math.sin(t * Math.PI * 12));
+        dirtRoad.push({x: start.x + dx * t + nx * bend, z: start.z + dz * t + nz * bend, y: start.y + (end.y - start.y) * t + bump})
+    }
+}
+function dirtContact(x, z) {
+    if (!dirtRoad.length) return null;
+    let best = null, bestSq = Infinity;
+    for (let i = 0; i < dirtRoad.length - 1; i++) {
+        const a = dirtRoad[i], b = dirtRoad[i + 1], dx = b.x - a.x, dz = b.z - a.z, len2 = dx * dx + dz * dz;
+        const u = Math.max(0, Math.min(1, ((x-a.x)*dx + (z-a.z)*dz) / len2)), px = a.x + dx*u, pz = a.z + dz*u, d2 = (x-px)**2 + (z-pz)**2;
+        if (d2 < bestSq) { bestSq = d2; best = {x:px, z:pz, height:a.y + (b.y-a.y)*u, slopeX:(b.y-a.y)*dx/len2, slopeZ:(b.y-a.y)*dz/len2} }
+    }
+    best.distance = Math.sqrt(bestSq); return best
+}
 function co(s, t, e, a) {
+    if (Rl.scene === "mountain") {
+        const dirt = dirtContact(s, t);
+        if (dirt && dirt.distance < 6 && Xi(s, t).distance > Bl + .3) {
+            a.height = dirt.height + .04; a.slopeX = dirt.slopeX; a.slopeZ = dirt.slopeZ; return a
+        }
+    }
     let o = -1 / 0;
     for (let l = 0; l < 6; l++) {
         const u = l % 2 === 0 ? l / 2 : -(l + 1) / 2,
@@ -29019,7 +29049,10 @@ function fo(s, t, e) {
     }
     const o = Mi.smoothstep(a.distance, 13, 150),
         l = 75 + 62 * Math.sin(s * .009 + t * .003) ** 2 + 85 * Math.cos(t * .008 - s * .002) ** 2 + 24 * Math.sin(s * .024) * Math.cos(t * .016);
-    return Mi.lerp(a.point.y - 1.65, l, o)
+    const original = Mi.lerp(a.point.y - 1.65, l, o), dirt = dirtContact(s, t);
+    if (!dirt || dirt.distance >= 55 || a.distance < Bl + 2) return original;
+    const blend = (1 - Mi.smoothstep(dirt.distance, 24, 55)) * Mi.smoothstep(a.distance, Bl + 2, Bl + 14);
+    return Mi.lerp(original, dirt.height - .65, blend)
 }
 
 function Rf(s, t) {
@@ -31093,7 +31126,7 @@ function DN(s, t) {
             const y = dy(f, v, .874, t.twoTone ? t.black : t.paint);
             y.name = "Panda two-tone lower cladding", s.add(y)
         }
-        e(.018, .018, 2.04, f * .882, .683, 0, t.trim, "Panda waistline trim"), e(.016, .022, 1.45, f * .879, .985, .05, t.trim, "Window sill"), a([f * .883, .65, -.74], [f * .883, 1.035, -.74], .015, t.trim), a([f * .883, .65, .63], [f * .883, 1.035, .63], .016, t.trim), e(.026, .035, .19, f * .893, .873, .43, t.black, "AE86 recessed door handle"), e(.026, .018, .11, f * .909, .874, .42, t.silver), e(.185, .128, .25, f * 1.005, 1.11, -.6, t.black, "Trueno side mirror"), e(.015, .07, .16, f * 1.105, 1.115, -.6, t.silver), s.add(Aa([f * .858, 1.046, -.72, f * .69, 1.455, -.22, f * .69, 1.455, .56, f * .858, 1.046, .58], t.trim)), s.add(Aa([f * .866, 1.073, -.61, f * .695, 1.431, -.195, f * .695, 1.431, .532, f * .866, 1.073, .543], t.glass)), s.add(Aa([f * .858, 1.046, .61, f * .69, 1.455, .6, f * .69, 1.455, .72, f * .852, 1.06, 1.47], t.trim)), s.add(Aa([f * .867, 1.075, .664, f * .696, 1.431, .649, f * .696, 1.431, .718, f * .859, 1.081, 1.385], t.glass)), a([f * .86, 1.038, -.74], [f * .69, 1.466, -.24], .072, t.paint), a([f * .864, 1.04, .597], [f * .692, 1.466, .565], .064, t.paint), a([f * .856, 1.052, 1.51], [f * .692, 1.465, .735], .075, t.paint), a([f * .694, 1.464, -.22], [f * .694, 1.464, .738], .042, t.trim)
+        e(.018, .018, 2.04, f * .882, .683, 0, t.trim, "Panda waistline trim"), e(.016, .022, 1.45, f * .879, .985, .05, t.trim, "Window sill"), a([f * .883, .65, -.74], [f * .883, 1.035, -.74], .015, t.trim), a([f * .883, .65, .63], [f * .883, 1.035, .63], .016, t.trim), e(.026, .035, .19, f * .893, .873, .43, t.black, "AE86 recessed door handle"), e(.026, .018, .11, f * .909, .874, .42, t.silver), e(.185, .128, .25, f * 1.005, 1.11, -.6, t.black, "Trueno side mirror"), e(.015, .07, .16, f * 1.105, 1.115, -.6, t.silver), a([f * .858, 1.046, -.72], [f * .69, 1.455, -.22], .025, t.trim), a([f * .69, 1.455, -.22], [f * .69, 1.455, .56], .025, t.trim), s.add(Aa([f * .866, 1.073, -.61, f * .695, 1.431, -.195, f * .695, 1.431, .532, f * .866, 1.073, .543], t.glass)), a([f * .69, 1.455, .6], [f * .69, 1.455, .72], .025, t.trim), a([f * .69, 1.455, .72], [f * .852, 1.06, 1.47], .025, t.trim), s.add(Aa([f * .867, 1.075, .664, f * .696, 1.431, .649, f * .696, 1.431, .718, f * .859, 1.081, 1.385], t.glass)), a([f * .86, 1.038, -.74], [f * .69, 1.466, -.24], .072, t.paint), a([f * .864, 1.04, .597], [f * .692, 1.466, .565], .064, t.paint), a([f * .856, 1.052, 1.51], [f * .692, 1.465, .735], .075, t.paint), a([f * .694, 1.464, -.22], [f * .694, 1.464, .738], .042, t.trim)
     }
     const l = [{
         z: -2.06,
@@ -31121,9 +31154,9 @@ function DN(s, t) {
             _ = l[f + 1];
         s.add(Aa([-x.width, x.edgeY, x.z, 0, x.middleY, x.z, 0, _.middleY, _.z, -_.width, _.edgeY, _.z], t.paint)), s.add(Aa([0, x.middleY, x.z, x.width, x.edgeY, x.z, _.width, _.edgeY, _.z, 0, _.middleY, _.z], t.paint))
     }
-    s.add(Aa([-.846, 1.03, 1.6, .846, 1.03, 1.6, .8, .992, 2.07, -.8, .992, 2.07], t.paint)), s.add(Aa([-.832, 1.048, -.775, .832, 1.048, -.775, .698, 1.465, -.245, -.698, 1.465, -.245], t.trim)), s.add(Aa([-.777, 1.085, -.788, .777, 1.085, -.788, .65, 1.44, -.261, -.65, 1.44, -.261], t.glass)), s.add(Aa([-.698, 1.467, -.258, .698, 1.467, -.258, .696, 1.462, .738, -.696, 1.462, .738], t.paint));
+    s.add(Aa([-.846, 1.03, 1.6, .846, 1.03, 1.6, .8, .992, 2.07, -.8, .992, 2.07], t.paint)), a([-.832, 1.048, -.775], [.832, 1.048, -.775], .025, t.trim), a([-.698, 1.465, -.245], [.698, 1.465, -.245], .025, t.trim), s.add(Aa([-.777, 1.085, -.788, .777, 1.085, -.788, .65, 1.44, -.261, -.65, 1.44, -.261], t.glass)), s.add(Aa([-.698, 1.467, -.258, .698, 1.467, -.258, .696, 1.462, .738, -.696, 1.462, .738], t.paint));
     for (const f of [-1, 1]) a([f * .699, 1.468, -.258], [f * .696, 1.465, .74], .042, t.paint);
-    s.add(Aa([-.707, 1.463, .739, .707, 1.463, .739, .857, 1.049, 1.653, -.857, 1.049, 1.653], t.trim)), s.add(Aa([-.648, 1.433, .79, .648, 1.433, .79, .795, 1.079, 1.59, -.795, 1.079, 1.59], t.glass)), a([-.43, 1.075, 1.648], [.43, 1.075, 1.648], .025, t.black), a([.02, 1.079, 1.648], [.48, 1.16, 1.536], .02, t.black), a([-.62, 1.094, -.796], [.24, 1.095, -.796], .019, t.trim);
+    a([-.707, 1.463, .739], [.707, 1.463, .739], .025, t.trim), a([-.857, 1.049, 1.653], [.857, 1.049, 1.653], .025, t.trim), s.add(Aa([-.648, 1.433, .79, .648, 1.433, .79, .795, 1.079, 1.59, -.795, 1.079, 1.59], t.glass)), a([-.43, 1.075, 1.648], [.43, 1.075, 1.648], .025, t.black), a([.02, 1.079, 1.648], [.48, 1.16, 1.536], .02, t.black), a([-.62, 1.094, -.796], [.24, 1.095, -.796], .019, t.trim);
     const u = [];
     for (const f of [-1, 1]) {
         const x = new ni;
@@ -31419,13 +31452,13 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
             clearcoat: 1,
             clearcoatRoughness: .06,
             envMapIntensity: 1.22,
-            transparent: !0, opacity: .28, depthWrite: !1,
+            transparent: !0, opacity: .13, depthWrite: !1,
             side: Dn
         }) : new oe({
             color: "#273f49",
             roughness: .16,
             metalness: .18,
-            transparent: !0, opacity: .28, depthWrite: !1,
+            transparent: !0, opacity: .13, depthWrite: !1,
             side: Dn
         }),
         x = new oe({
@@ -31554,6 +31587,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
         wheelFaces: J,
         body: l,
         sidePaint: u,
+        glass: f,
         brakeLight: v,
         headlight: A,
         shadows: new NN,
@@ -32737,10 +32771,64 @@ function YN({
 const ZN = Ht.lazy(() => My(() => Promise.resolve().then(() => SD), void 0, import.meta.url)),
     KN = Ht.lazy(() => My(() => Promise.resolve().then(() => IN), void 0, import.meta.url));
 
+function PaintPanel({settings: s, onSetting: st, career: x}) {
+    return g.jsxs("div", {className: "paint-panel", children: [
+        g.jsx(Ht.Suspense, {fallback: g.jsx("div", {className: "garage-preview preview-loading", children: "PREPARANDO PRÉVIA..."}),
+            children: g.jsx(KN, {paint: s.paint, appearance: x.appearance, wheelStyle: x.wheelStyle,
+                stance: {offset: s.wheelOffset, camber: s.camber}, headlight: s.headlight})}),
+        g.jsxs("div", {
+                    className: "paint-row",
+                    children: [g.jsxs("div", {
+                        children: [g.jsx("span", {
+                            className: "eyebrow",
+                            children: "SUA ASSINATURA"
+                        }), g.jsx("p", {
+                            children: PAINT_LABELS[s.paint]
+                        })]
+                    }), g.jsx("div", {
+                        className: "paint-options",
+                        children: Object.keys(Ra).map(St => g.jsx("button", {
+                            className: `paint-option ${s.paint===St?"selected":""}`,
+                            style: {
+                                "--paint": Ra[St]
+                            },
+                            onClick: () => st("paint", St),
+                            "aria-label": `Pintura ${PAINT_LABELS[St]}`,
+                            "aria-pressed": s.paint === St,
+                            children: s.paint === St && g.jsx(la, {
+                                size: 17
+                            })
+                        }, St))
+                    })]
+                }), g.jsxs("div", {
+                    className: "paint-row headlight-row",
+                    children: [g.jsxs("div", {children: [g.jsx("span", {className: "eyebrow", children: "COR DO FAROL"}), g.jsx("p", {children: HEADLIGHT_COLORS[s.headlight].label})]}),
+                        g.jsx("div", {className: "paint-options", children: Object.keys(HEADLIGHT_COLORS).map(St => g.jsx("button", {
+                            className: `paint-option ${s.headlight===St?"selected":""}`, style: {"--paint": HEADLIGHT_COLORS[St].glow},
+                            onClick: () => st("headlight", St), "aria-label": `Farol ${HEADLIGHT_COLORS[St].label}`, "aria-pressed": s.headlight === St,
+                            children: s.headlight === St && g.jsx(la, {size: 17})
+                        }, St))})]
+                }), g.jsxs("div", {
+                    className: "paint-row headlight-row",
+                    children: [g.jsxs("div", {children: [g.jsx("span", {className: "eyebrow", children: "COR DO FOGO"}), g.jsx("p", {children: FLAME_COLORS[s.flameColor].label})]}),
+                        g.jsx("div", {className: "paint-options", children: Object.keys(FLAME_COLORS).map(St => g.jsx("button", {
+                            className: `paint-option ${s.flameColor===St?"selected":""}`, style: {"--paint": FLAME_COLORS[St].color},
+                            onClick: () => st("flameColor", St), "aria-label": `Fogo ${FLAME_COLORS[St].label}`, "aria-pressed": s.flameColor === St,
+                            children: s.flameColor === St && g.jsx(la, {size: 17})
+                        }, St))})]
+                }), g.jsxs("div", {className: "stance-controls flame-controls", children: [
+                    g.jsxs("label", {children: ["INTENSIDADE DO FOGO: ", s.flameIntensity, "%", g.jsx("input", {
+                        type: "range", min: 0, max: 200, step: 5, value: s.flameIntensity,
+                        "aria-label": "Intensidade do fogo", onChange: ev => st("flameIntensity", Number(ev.target.value))
+                    })]}), g.jsx("small", {children: "0% desliga as chamas; elas aparecem nas trocas de marcha e desacelerações."})]
+                })
+    ]})
+}
+
 function JN() {
     const [s, t] = Ht.useState(rN), [e, a] = Ht.useState(oN), [o, l] = Ht.useState(null), [u, h] = Ht.useState("menu"), [d, f] = Ht.useState(mN), [x, _] = Ht.useState(pN), [v, y] = Ht.useState(EN), [S, A] = Ht.useState(XN), [M, b] = Ht.useState(!1), [T, C] = Ht.useState("vehicle"), [R, D] = Ht.useState("general"), P = Ht.useRef(x), [E, U] = Ht.useState(0), [H, N] = Ht.useState({
         ...b0
-    }), [Y, J] = Ht.useState(null), [rt, V] = Ht.useState(!1), [nt, F] = Ht.useState(""), G = Ht.useRef(null), j = Ht.useRef(!1), q = e.reduce((St, ne) => Math.max(St, ne.score), 0);
+    }), [Y, J] = Ht.useState(null), [rt, V] = Ht.useState(!1), [nt, F] = Ht.useState(""), [peakSpeed, setPeakSpeed] = Ht.useState(0), [peakPoints, setPeakPoints] = Ht.useState(0), G = Ht.useRef(null), j = Ht.useRef(!1), q = e.reduce((St, ne) => Math.max(St, ne.score), 0);
     Ht.useEffect(() => {
         yl("touge-settings", s)
     }, [s]), Ht.useEffect(() => {
@@ -32753,6 +32841,9 @@ function JN() {
         yl(LM, S)
     }, [S]), Ht.useEffect(() => {
         const St = Ae => {
+                if (Ae.code === "Tab" && !Ae.repeat && u === "playing" && !o && !M && !(Ae.target instanceof HTMLInputElement) && !(Ae.target instanceof HTMLSelectElement)) {
+                    Ae.preventDefault(); h("paused"); l("missions"); return
+                }
                 Ae.code !== "Escape" || o || M || (u === "playing" ? h("paused") : u === "paused" && h("playing"))
             },
             ne = () => {
@@ -32808,7 +32899,7 @@ function JN() {
         Ce = St => {
             f(St), l(null), N({
                 ...b0
-            }), U(ne => ne + 1), j.current = !1, h("playing")
+            }), setPeakSpeed(0), setPeakPoints(0), U(ne => ne + 1), j.current = !1, h("playing")
         },
         qt = () => Ce(d),
         me = Ht.useCallback(St => {
@@ -32827,7 +32918,7 @@ function JN() {
         jt = () => {
             l(null), h("menu")
         },
-        Kt = Ht.useCallback(St => N(St), []),
+        Kt = Ht.useCallback(St => { N(St); setPeakSpeed(previous => Math.max(previous, St.speed)); setPeakPoints(previous => Math.max(previous, St.score + St.driftPoints)); }, []),
         we = async () => {
             try {
                 document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(), F("")
@@ -32880,6 +32971,9 @@ function JN() {
                         }), g.jsx("span", {
                             children: "GARAGEM"
                         })]
+                    }), g.jsxs("button", {
+                        "aria-label": "Concessionária", className: `dealership-nav ${o === "dealership" ? "active" : ""}`,
+                        onClick: () => l("dealership"), children: [g.jsx(W1, {className: "mobile-nav-icon", size: 19}), g.jsx("span", {children: "CONCESSIONÁRIA"})]
                     }), g.jsxs("button", {
                         "aria-label": "Recordes",
                         className: o === "records" ? "active" : "",
@@ -33394,8 +33488,8 @@ function JN() {
                 })]
             })]
         }), o === "garage" && g.jsxs(lo, {
-            title: T === "vehicle" ? "UMA LENDA. SUA." : T === "workshop" ? "OFICINA DO AE86." : "A SUA ASSINATURA.",
-            eyebrow: T === "vehicle" ? "GARAGEM / 01" : T === "workshop" ? "CAMPANHA / PREPARAÇÃO" : "GARAGEM / ESTÉTICA",
+            title: T === "vehicle" ? "UMA LENDA. SUA." : T === "workshop" ? "OFICINA DO AE86." : T === "paint" ? "PINTURA E CORES." : "A SUA ASSINATURA.",
+            eyebrow: T === "vehicle" ? "GARAGEM / 01" : T === "workshop" ? "CAMPANHA / PREPARAÇÃO" : T === "paint" ? "GARAGEM / PINTURA" : "GARAGEM / ESTÉTICA",
             onClose: () => l(null),
             className: `garage-modal ${T!=="vehicle"?"workshop-modal":""} ${T==="custom"?"custom-modal":""}`,
             children: [g.jsxs("div", {
@@ -33419,6 +33513,9 @@ function JN() {
                     children: [g.jsx(q1, {
                         size: 14
                     }), " ESTÉTICA"]
+                }), g.jsxs("button", {
+                    "aria-pressed": T === "paint", onClick: () => C("paint"),
+                    children: [g.jsx(q1, {size: 14}), " PINTURA"]
                 })]
             }), T === "workshop" ? g.jsx(MN, {
                 career: x,
@@ -33430,7 +33527,7 @@ function JN() {
                 onEquip: bt,
                 onBuyWheel: Dt,
                 onEquipWheel: Rt
-            }) : g.jsxs(g.Fragment, {
+            }) : T === "paint" ? g.jsx(PaintPanel, {settings: s, onSetting: st, career: x}) : g.jsxs(g.Fragment, {
                 children: [g.jsxs("div", {
                     className: "garage-car-heading",
                     children: [g.jsxs("div", {
@@ -33493,51 +33590,6 @@ function JN() {
                             })]
                         })]
                     })]
-                }), g.jsxs("div", {
-                    className: "paint-row",
-                    children: [g.jsxs("div", {
-                        children: [g.jsx("span", {
-                            className: "eyebrow",
-                            children: "SUA ASSINATURA"
-                        }), g.jsx("p", {
-                            children: PAINT_LABELS[s.paint]
-                        })]
-                    }), g.jsx("div", {
-                        className: "paint-options",
-                        children: Object.keys(Ra).map(St => g.jsx("button", {
-                            className: `paint-option ${s.paint===St?"selected":""}`,
-                            style: {
-                                "--paint": Ra[St]
-                            },
-                            onClick: () => st("paint", St),
-                            "aria-label": `Pintura ${PAINT_LABELS[St]}`,
-                            "aria-pressed": s.paint === St,
-                            children: s.paint === St && g.jsx(la, {
-                                size: 17
-                            })
-                        }, St))
-                    })]
-                }), g.jsxs("div", {
-                    className: "paint-row headlight-row",
-                    children: [g.jsxs("div", {children: [g.jsx("span", {className: "eyebrow", children: "COR DO FAROL"}), g.jsx("p", {children: HEADLIGHT_COLORS[s.headlight].label})]}),
-                        g.jsx("div", {className: "paint-options", children: Object.keys(HEADLIGHT_COLORS).map(St => g.jsx("button", {
-                            className: `paint-option ${s.headlight===St?"selected":""}`, style: {"--paint": HEADLIGHT_COLORS[St].glow},
-                            onClick: () => st("headlight", St), "aria-label": `Farol ${HEADLIGHT_COLORS[St].label}`, "aria-pressed": s.headlight === St,
-                            children: s.headlight === St && g.jsx(la, {size: 17})
-                        }, St))})]
-                }), g.jsxs("div", {
-                    className: "paint-row headlight-row",
-                    children: [g.jsxs("div", {children: [g.jsx("span", {className: "eyebrow", children: "COR DO FOGO"}), g.jsx("p", {children: FLAME_COLORS[s.flameColor].label})]}),
-                        g.jsx("div", {className: "paint-options", children: Object.keys(FLAME_COLORS).map(St => g.jsx("button", {
-                            className: `paint-option ${s.flameColor===St?"selected":""}`, style: {"--paint": FLAME_COLORS[St].color},
-                            onClick: () => st("flameColor", St), "aria-label": `Fogo ${FLAME_COLORS[St].label}`, "aria-pressed": s.flameColor === St,
-                            children: s.flameColor === St && g.jsx(la, {size: 17})
-                        }, St))})]
-                }), g.jsxs("div", {className: "stance-controls flame-controls", children: [
-                    g.jsxs("label", {children: ["INTENSIDADE DO FOGO: ", s.flameIntensity, "%", g.jsx("input", {
-                        type: "range", min: 0, max: 200, step: 5, value: s.flameIntensity,
-                        "aria-label": "Intensidade do fogo", onChange: ev => st("flameIntensity", Number(ev.target.value))
-                    })]}), g.jsx("small", {children: "0% desliga as chamas; elas aparecem nas trocas de marcha e desacelerações."})]
                 }), g.jsxs("button", {
                     className: "vehicle-custom-shortcut",
                     onClick: () => C("custom"),
@@ -33562,6 +33614,19 @@ function JN() {
                     size: 20
                 })]
             })]
+        }), o === "dealership" && g.jsxs(lo, {
+            title: "EM BREVE", eyebrow: "CONCESSIONÁRIA", onClose: () => l(null),
+            children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
+                g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
+        }), o === "missions" && g.jsxs(lo, {
+            title: "MISSÕES", eyebrow: "OBJETIVOS DA SESSÃO", onClose: () => { l(null); h("playing") }, className: "missions-modal",
+            children: [g.jsx("p", {children: "Acompanhe seus desafios nesta sessão. Volte à pista para continuar."}),
+                g.jsx("div", {className: "mission-list", children: [
+                    {name: "Acelere até 100 km/h", detail: `${Math.min(peakSpeed,100)} / 100 km/h`, done: peakSpeed >= 100},
+                    {name: "Alcance um multiplicador de drift x2", detail: d === "campaign" ? `x${H.maxMultiplier} / x2` : "Disponível na campanha", done: d === "campaign" && H.maxMultiplier >= 2},
+                    {name: "Some 500 pontos na campanha", detail: d === "campaign" ? `${Math.min(Math.floor(peakPoints),500)} / 500` : "Disponível na campanha", done: d === "campaign" && peakPoints >= 500}
+                ].map(item => g.jsxs("div", {className: `mission-item ${item.done?"complete":""}`, children: [g.jsx("strong", {children:item.name}), g.jsx("span", {children:item.done ? "CONCLUÍDA" : item.detail})]}, item.name))}),
+                g.jsx("button", {className: "primary-button modal-primary", onClick: () => { l(null); h("playing") }, children: "VOLTAR À PISTA"})]
         }), o === "records" && g.jsxs(lo, {
             title: "CADA CURVA CONTA.",
             eyebrow: "SEUS RECORDES",
@@ -33724,7 +33789,7 @@ function JN() {
                     children: [g.jsx(li, {
                         children: "C"
                     }), " CÂMERA"]
-                }), g.jsxs("span", {
+                }), g.jsxs("span", {children: [g.jsx(li, {children: "TAB"}), " MISSÕES"]}), g.jsxs("span", {
                     children: [g.jsx(li, {
                         children: "ESC"
                     }), " PAUSAR"]
@@ -35294,6 +35359,17 @@ function cD(s, t, e) {
             side: Dn
         }));
     o.add(v, y), a.push(v.geometry, y.geometry, v.material, y.material);
+    const dirtPositions = [], dirtUV = [], dirtIndices = [];
+    for (let i = 0; i < dirtRoad.length; i++) {
+        const p = dirtRoad[i], prev = dirtRoad[Math.max(0, i-1)], next = dirtRoad[Math.min(dirtRoad.length-1, i+1)],
+            dx = next.x-prev.x, dz = next.z-prev.z, len = Math.hypot(dx,dz), nx = -dz/len, nz = dx/len;
+        for (const side of [-1, 1]) dirtPositions.push(p.x + nx*5.8*side, p.y + .055, p.z + nz*5.8*side), dirtUV.push((side+1)/2, i*.32);
+        if (i < dirtRoad.length-1) { const j=i*2; dirtIndices.push(j,j+1,j+2,j+1,j+3,j+2) }
+    }
+    const dirtGeometry = new Ln;
+    dirtGeometry.setAttribute("position", new Ue(dirtPositions,3)); dirtGeometry.setAttribute("uv", new Ue(dirtUV,2)); dirtGeometry.setIndex(dirtIndices); dirtGeometry.computeVertexNormals();
+    const dirtTexture = lD(t, 110, 45), dirtMaterial = new oe({map:dirtTexture, color:"#ac794d", roughness:1, side:Dn});
+    const dirtMesh = new ce(dirtGeometry,dirtMaterial); dirtMesh.name = "Estrada de terra Akina"; dirtMesh.receiveShadow = !0; o.add(dirtMesh); a.push(dirtGeometry,dirtMaterial,dirtTexture);
     const S = new oe({
             color: "#c8d1bd",
             roughness: .85,
@@ -35332,17 +35408,18 @@ function cD(s, t, e) {
             for (const Je of [.63, .98]) Kt.push(Ae.x + _e.x * 7.65 * jt, Ae.y + Je, Ae.z + _e.z * 7.65 * jt);
             if (kt < nn) {
                 const Je = kt * 2;
-                we.push(Je, Je + 2, Je + 1, Je + 1, Je + 2, Je + 3)
+                const edgeX = Ae.x + _e.x * 7.65 * jt, edgeZ = Ae.z + _e.z * 7.65 * jt;
+                if (dirtContact(edgeX, edgeZ).distance > 7.5) we.push(Je, Je + 2, Je + 1, Je + 1, Je + 2, Je + 3)
             }
-            kt < nn && kt % 6 === 0 && (E.position.set(Ae.x + _e.x * 7.65 * jt, Ae.y + .45, Ae.z + _e.z * 7.65 * jt), E.rotation.set(0, 0, 0), E.scale.setScalar(1), E.updateMatrix(), P.setMatrixAt(U++, E.matrix))
+            kt < nn && kt % 6 === 0 && dirtContact(Ae.x + _e.x * 7.65 * jt, Ae.z + _e.z * 7.65 * jt).distance > 7.5 && (E.position.set(Ae.x + _e.x * 7.65 * jt, Ae.y + .45, Ae.z + _e.z * 7.65 * jt), E.rotation.set(0, 0, 0), E.scale.setScalar(1), E.updateMatrix(), P.setMatrixAt(U++, E.matrix))
         }
         const St = new Ln;
         St.setAttribute("position", new Ue(Kt, 3)), St.setIndex(we), St.computeVertexNormals();
         const ne = new ce(St, R);
         ne.receiveShadow = !0, o.add(ne), a.push(St)
     }
-    P.instanceMatrix.needsUpdate = !0, o.add(P), a.push(P.geometry, D, R);
-    const H = e === "high" ? 1400 : 480,
+    P.count = U, P.instanceMatrix.needsUpdate = !0, o.add(P), a.push(P.geometry, D, R);
+    const H = e === "high" ? 2200 : 800,
         N = new Tn(.18, .33, 5, 5),
         Y = new oe({
             color: "#524e3d",
@@ -35371,7 +35448,7 @@ function cD(s, t, e) {
             Kt = Je.x + In.x * Bn, we = Je.z + In.z * Bn
         } else Kt = t() * 1150 - 650, we = t() * 1100 - 700;
         const St = Xi(Kt, we);
-        if (St.distance < 12 || St.distance > 420) continue;
+        if (St.distance < 12 || St.distance > 420 || dirtContact(Kt, we).distance < 11) continue;
         const ne = fo(Kt, we, St),
             kt = .75 + t() * 1.15;
         E.position.set(Kt, ne + 2 * kt, we), E.scale.setScalar(kt), E.rotation.set(0, t() * Math.PI * 2, 0), E.updateMatrix(), J.setMatrixAt(jt, E.matrix);
@@ -35397,6 +35474,7 @@ function cD(s, t, e) {
             kt = 11 + t() * 13,
             Ae = St.x + ne.x * we * kt,
             _e = St.z + ne.z * we * kt;
+        if (dirtContact(Ae, _e).distance < 9) { E.scale.setScalar(0); E.updateMatrix(); q.setMatrixAt(jt, E.matrix); continue }
         E.position.set(Ae, fo(Ae, _e) + .45, _e), E.scale.set(1 + t() * 2.6, .8 + t() * 2.5, 1 + t() * 2), E.rotation.set(t(), t() * 6, t()), E.updateMatrix(), q.setMatrixAt(jt, E.matrix)
     }
     q.instanceMatrix.needsUpdate = !0, o.add(q), a.push(F, G);
@@ -35620,13 +35698,21 @@ class SparkSystem {
     group = new ni;
     texture;
     geometry;
+    reflections = [];
+    reflectionCursor = 0;
     constructor(t = 220) {
         this.group.name = "Impact sparks";
         const e = document.createElement("canvas");
         e.width = e.height = 32;
         const a = e.getContext("2d"),
             o = a.createRadialGradient(16, 16, 0, 16, 16, 16);
-        o.addColorStop(0, "rgba(255,255,235,1)"), o.addColorStop(.4, "rgba(255,214,120,0.85)"), o.addColorStop(1, "rgba(255,150,40,0)"), a.fillStyle = o, a.fillRect(0, 0, 32, 32), this.texture = new Hn(e), this.texture.colorSpace = un, this.geometry = new ci(.06, .06);
+        o.addColorStop(0, "rgba(255,255,235,1)"), o.addColorStop(.4, "rgba(255,214,120,0.85)"), o.addColorStop(1, "rgba(255,150,40,0)"), a.fillStyle = o, a.fillRect(0, 0, 32, 32), this.texture = new Hn(e), this.texture.colorSpace = un, this.geometry = new ci(.15, .15);
+        this.reflectionGeometry = new ci(2.8, 2.8);
+        for (let i = 0; i < 8; i++) {
+            const material = new Na({map: this.texture, color: "#ff9d35", transparent: !0, opacity: 0, depthWrite: !1, blending: Dl, toneMapped: !1, side: Dn});
+            const mesh = new ce(this.reflectionGeometry, material); mesh.name = "Reflexo de faíscas no asfalto"; mesh.visible = !1; mesh.renderOrder = 5;
+            this.group.add(mesh); this.reflections.push({mesh, material, life: 0, strength: 0})
+        }
         for (let l = 0; l < t; l++) {
             const u = new Na({
                 map: this.texture,
@@ -35651,7 +35737,11 @@ class SparkSystem {
         }
     }
     spawn(t, e, a, o, l, u, h, d = 1) {
-        const f = Math.max(1, Math.round((3 + h * 14) * d));
+        const f = Math.max(1, Math.round((8 + h * 32) * d));
+        const reflection = this.reflections[this.reflectionCursor++ % this.reflections.length], near = Xi(t, a), surface = co(t, a, near.index, S0());
+        reflection.mesh.position.set(t, surface.height + .09, a);
+        reflection.mesh.quaternion.setFromUnitVectors(new k(0,0,1), new k(-surface.slopeX,1,-surface.slopeZ).normalize());
+        reflection.mesh.scale.setScalar(.65 + h * 1.25); reflection.mesh.visible = !0; reflection.life = 1; reflection.strength = .4 + h * .6; reflection.material.opacity = reflection.strength;
         for (let x = 0; x < f; x++) {
             const _ = this.sparks[this.cursor++ % this.sparks.length],
                 v = 1.6 + h * 7.5,
@@ -35662,6 +35752,11 @@ class SparkSystem {
     }
     update(t, e) {
         if (!e) return;
+        for (const reflection of this.reflections) {
+            if (reflection.life <= 0) continue;
+            reflection.life = Math.max(0, reflection.life - t * 2.5); reflection.material.opacity = reflection.life * reflection.strength;
+            if (reflection.life <= 0) reflection.mesh.visible = !1
+        }
         for (const a of this.sparks) {
             if (a.life <= 0) continue;
             a.life = Math.max(0, a.life - t / a.span), a.vy -= 15 * t;
@@ -35670,8 +35765,9 @@ class SparkSystem {
         }
     }
     dispose() {
-        this.geometry.dispose(), this.texture.dispose();
-        for (const t of this.sparks) t.material.dispose()
+        this.geometry.dispose(), this.reflectionGeometry.dispose(), this.texture.dispose();
+        for (const t of this.sparks) t.material.dispose();
+        for (const t of this.reflections) t.material.dispose()
     }
 }
 class mD {
@@ -36251,7 +36347,8 @@ class _D {
                 this.collisionCooldown <= 0 && (this.penalizeImpact("CONTATO NO TRÁFEGO! -50% NOS GANHOS", "CONTATO NO TRÁFEGO"), this.sparks.spawn(this.x - C.nx * 1.4, this.y + .5, this.z - C.nz * 1.4, C.nx, .35, C.nz, Mi.clamp(Math.abs(R) / 9, .1, 1))), this.traffic.cars[C.car].speed *= .85, this.collisionCooldown = 1.1
             }
         }
-        const f = Xi(this.x, this.z, this.nearestIndex),
+        const dirt = this.kind === "mountain" ? dirtContact(this.x, this.z) : null,
+            f = dirt && dirt.distance < 8 ? Xi(this.x, this.z) : Xi(this.x, this.z, this.nearestIndex),
             x = this.nearestIndex;
         this.nearestIndex = f.index, x > nn - 15 && f.index < 15 && this.distanceTravelled > 200 && this.stats.lap++;
         const _ = f.point,
@@ -36271,6 +36368,18 @@ class _D {
         this.mode === "campaign" && (o ? (this.driftTime += t, this.driftGrace = C0, this.stats.multiplier = hD(this.driftTime), this.stats.maxMultiplier = Math.max(this.stats.maxMultiplier, this.stats.multiplier), this.basePoints += fD(e, a, this.dynamics.yawRate, this.stats.multiplier) * t, a >= mo[0] && a <= mo[1] && (this.stats.cleanSeconds += t), this.stats.cleanBonus = _y(this.basePoints, this.stats.cleanSeconds), this.stats.driftPoints = this.basePoints + this.stats.cleanBonus) : this.driftGrace > 0 && (this.driftGrace -= t, this.driftGrace <= 0 && this.bankDrift(!0)), this.stats.linkRemaining = Math.max(0, this.driftGrace))
     }
     resolveGuardrail(t, e, a) {
+        if (this.kind === "mountain") {
+            const dirt = dirtContact(this.x, this.z), paved = Xi(this.x, this.z);
+            if (dirt && dirt.distance < 8 && paved.distance > Bl - 1) {
+                if (dirt.distance > 5.5 && paved.distance > Bl + 2) {
+                    const nx = (this.x-dirt.x)/dirt.distance, nz = (this.z-dirt.z)/dirt.distance, over = dirt.distance-5.5;
+                    this.x -= nx*over; this.z -= nz*over;
+                    const speed = this.vx*nx + this.vz*nz;
+                    if (speed > 0) this.vx -= nx*speed*.8, this.vz -= nz*speed*.8
+                }
+                return
+            }
+        }
         const o = Math.sign(a) || 1;
         t *= o, e *= o;
         const l = Math.cos(this.yaw),

@@ -17,3 +17,5 @@ Na garagem é possível mudar as cores da carroceria, dos faróis e das chamas, 
 A ação `.github/workflows/deploy-pages.yml` publica a pasta do jogo no GitHub Pages quando há push para `main`. Configure o Pages do repositório para usar **GitHub Actions** como fonte.
 
 As fontes Barlow são distribuídas sob a licença em `fonts/OFL.txt`.
+
+Na garagem, a aba **Pintura** reúne as cores do carro, dos faróis e do fogo. Durante a sessão, pressione **Tab** para abrir as missões; os desafios mostram o progresso da sessão atual. Em Akina Pass há uma estrada de terra com relevo que atravessa a montanha.
