@@ -340,6 +340,14 @@ const fs = require('node:fs');
   assert.ok(climate.rainResult.visible && climate.rainResult.water && climate.rainResult.puddles && climate.rainResult.count>20 && climate.rainResult.moving && climate.rainResult.textureVersion>0 && climate.rainResult.dark, JSON.stringify(climate));
   assert.ok(climate.snowResult.visible && !climate.snowResult.rain && !climate.snowResult.puddles && climate.fog>climate.clear.fog*3 && climate.clear.color===climate.dryColor && !climate.clear.water && climate.city.rain && climate.city.road && climate.city.puddles>20, JSON.stringify(climate));
   console.log('Weather, driver hands and forest details:', climate);
+  if (process.env.SCREENSHOT_DIR) {
+    fs.mkdirSync(process.env.SCREENSHOT_DIR, {recursive:true});
+    await page.evaluate(() => { const e=window.__engine; e.setPaused(true); e.setSettings({...e.settings, weather:'rain',camera:'cockpit'}); e.weatherSystem.update(.2,e.x,e.y,e.z); e.updateCar(0); e.updateCamera(1,true); e.renderer.render(e.scene,e.camera); });
+    await page.screenshot({path:process.env.SCREENSHOT_DIR+'/rain-cockpit.png'});
+    await page.evaluate(() => { const e=window.__engine; const road=window.__test.getDirt(), p=road[75], n=road[76]; e.setSettings({...e.settings, weather:'snow',camera:'chase'}); e.x=p.x;e.z=p.z;e.y=p.y;e.yaw=Math.atan2(-(n.x-p.x),-(n.z-p.z));e.nearestIndex=window.__test.Xi(p.x,p.z).index;e.updateCar(0);e.updateCamera(1,true);e.weatherSystem.update(.2,e.x,e.y,e.z);e.renderer.render(e.scene,e.camera); });
+    await page.screenshot({path:process.env.SCREENSHOT_DIR+'/snow-forest.png'});
+    await page.evaluate(() => { const e=window.__engine; e.setSettings({...e.settings,weather:'clear',camera:'chase'}); e.setPaused(false); });
+  }
   await page.waitForTimeout(1000);
   assert.deepEqual(errors, []);
   console.log('Garage, settings, driving and lights: OK');
