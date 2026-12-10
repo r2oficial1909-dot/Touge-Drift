@@ -18,4 +18,4 @@ A ação `.github/workflows/deploy-pages.yml` publica a pasta do jogo no GitHub 
 
 As fontes Barlow são distribuídas sob a licença em `fonts/OFL.txt`.
 
-Na garagem, a aba **Pintura** reúne as cores do carro, dos faróis e do fogo. Durante a sessão, pressione **Tab** para abrir as missões; os desafios mostram o progresso da sessão atual. Em Akina Pass há uma estrada de terra com relevo que atravessa a montanha.
+Na garagem, a aba **Pintura** reúne as cores do carro, dos faróis e do fogo. Durante a sessão, pressione **Tab** para abrir as missões; a tela de missões mostra “EM BREVE”. Em Akina Pass há uma estrada de terra com relevo que atravessa a montanha.

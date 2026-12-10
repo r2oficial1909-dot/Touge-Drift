@@ -28844,13 +28844,13 @@ const nn = 720,
             halfWidth: 7,
             curve: QC,
             headline: "A MONTANHA CHAMA.",
-            description: "Curvas fechadas, floresta densa e 64 metros de desnível. O habitat natural do AE86.",
+            description: "Curvas fechadas, floresta densa e uma estrada de terra pela montanha. O habitat natural do AE86.",
             facts: [{
                 label: "Extensão",
                 value: "3,4 km"
             }, {
                 label: "Desnível",
-                value: "64 m"
+                value: "32 m"
             }, {
                 label: "Cenário",
                 value: "Montanha"
@@ -28950,7 +28950,9 @@ function eN(s) {
 function M0(s) {
     Rl = oa[s];
     const t = Rl.curve;
-    cn = t.getSpacedPoints(nn), ei = cn.map((e, a) => t.getTangentAt(a / nn).normalize()), Zn = ei.map(e => new k(-e.z, 0, e.x).normalize()), is = Math.round(t.getLength()), Bl = Rl.halfWidth, uM = tN(cn, Zn, Bl), eN(cn), buildDirtRoad()
+    cn = t.getSpacedPoints(nn);
+    if (Rl.scene === "mountain") for (const point of cn) point.y = 36 + (point.y - 36) * .5;
+    ei = cn.map((point, index) => cn[(index % nn + 1) % nn].clone().sub(cn[(index % nn - 1 + nn) % nn]).normalize()), Zn = ei.map(e => new k(-e.z, 0, e.x).normalize()), is = Math.round(t.getLength()), Bl = Rl.halfWidth, uM = tN(cn, Zn, Bl), eN(cn), buildDirtRoad()
 }
 
 // Shared, sampled dirt shortcut: terrain, visual mesh and wheel contacts use
@@ -28962,8 +28964,11 @@ function buildDirtRoad() {
     const dx = end.x - start.x, dz = end.z - start.z, length = Math.hypot(dx, dz), nx = -dz / length, nz = dx / length;
     for (let i = 0; i <= count; i++) {
         const t = i / count, bend = Math.sin(t * Math.PI) * 20,
-            bump = Math.sin(t * Math.PI) * (2.4 * Math.sin(t * Math.PI * 6) + 1.2 * Math.sin(t * Math.PI * 12));
-        dirtRoad.push({x: start.x + dx * t + nx * bend, z: start.z + dz * t + nz * bend, y: start.y + (end.y - start.y) * t + bump})
+            bump = Math.sin(t * Math.PI) * (.8 * Math.sin(t * Math.PI * 6) + .3 * Math.sin(t * Math.PI * 12));
+        const x = start.x + dx * t + nx * bend, z = start.z + dz * t + nz * bend,
+            paved = Xi(x, z), baseHeight = start.y + (end.y - start.y) * t + bump,
+            y = Mi.lerp(paved.point.y, baseHeight, Mi.smoothstep(paved.distance, 7, 32));
+        dirtRoad.push({x, z, y})
     }
 }
 function dirtContact(x, z) {
@@ -29048,7 +29053,7 @@ function fo(s, t, e) {
         return Mi.lerp(-.02, h, u)
     }
     const o = Mi.smoothstep(a.distance, 13, 150),
-        l = 75 + 62 * Math.sin(s * .009 + t * .003) ** 2 + 85 * Math.cos(t * .008 - s * .002) ** 2 + 24 * Math.sin(s * .024) * Math.cos(t * .016);
+        l = 42 + 24 * Math.sin(s * .009 + t * .003) ** 2 + 30 * Math.cos(t * .008 - s * .002) ** 2 + 8 * Math.sin(s * .024) * Math.cos(t * .016);
     const original = Mi.lerp(a.point.y - 1.65, l, o), dirt = dirtContact(s, t);
     if (!dirt || dirt.distance >= 55 || a.distance < Bl + 2) return original;
     const blend = (1 - Mi.smoothstep(dirt.distance, 24, 55)) * Mi.smoothstep(a.distance, Bl + 2, Bl + 14);
@@ -32828,7 +32833,7 @@ function PaintPanel({settings: s, onSetting: st, career: x}) {
 function JN() {
     const [s, t] = Ht.useState(rN), [e, a] = Ht.useState(oN), [o, l] = Ht.useState(null), [u, h] = Ht.useState("menu"), [d, f] = Ht.useState(mN), [x, _] = Ht.useState(pN), [v, y] = Ht.useState(EN), [S, A] = Ht.useState(XN), [M, b] = Ht.useState(!1), [T, C] = Ht.useState("vehicle"), [R, D] = Ht.useState("general"), P = Ht.useRef(x), [E, U] = Ht.useState(0), [H, N] = Ht.useState({
         ...b0
-    }), [Y, J] = Ht.useState(null), [rt, V] = Ht.useState(!1), [nt, F] = Ht.useState(""), [peakSpeed, setPeakSpeed] = Ht.useState(0), [peakPoints, setPeakPoints] = Ht.useState(0), G = Ht.useRef(null), j = Ht.useRef(!1), q = e.reduce((St, ne) => Math.max(St, ne.score), 0);
+    }), [Y, J] = Ht.useState(null), [rt, V] = Ht.useState(!1), [nt, F] = Ht.useState(""), G = Ht.useRef(null), j = Ht.useRef(!1), q = e.reduce((St, ne) => Math.max(St, ne.score), 0);
     Ht.useEffect(() => {
         yl("touge-settings", s)
     }, [s]), Ht.useEffect(() => {
@@ -32899,7 +32904,7 @@ function JN() {
         Ce = St => {
             f(St), l(null), N({
                 ...b0
-            }), setPeakSpeed(0), setPeakPoints(0), U(ne => ne + 1), j.current = !1, h("playing")
+            }), U(ne => ne + 1), j.current = !1, h("playing")
         },
         qt = () => Ce(d),
         me = Ht.useCallback(St => {
@@ -32918,7 +32923,7 @@ function JN() {
         jt = () => {
             l(null), h("menu")
         },
-        Kt = Ht.useCallback(St => { N(St); setPeakSpeed(previous => Math.max(previous, St.speed)); setPeakPoints(previous => Math.max(previous, St.score + St.driftPoints)); }, []),
+        Kt = Ht.useCallback(St => N(St), []),
         we = async () => {
             try {
                 document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(), F("")
@@ -33619,13 +33624,8 @@ function JN() {
             children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
-            title: "MISSÕES", eyebrow: "OBJETIVOS DA SESSÃO", onClose: () => { l(null); h("playing") }, className: "missions-modal",
-            children: [g.jsx("p", {children: "Acompanhe seus desafios nesta sessão. Volte à pista para continuar."}),
-                g.jsx("div", {className: "mission-list", children: [
-                    {name: "Acelere até 100 km/h", detail: `${Math.min(peakSpeed,100)} / 100 km/h`, done: peakSpeed >= 100},
-                    {name: "Alcance um multiplicador de drift x2", detail: d === "campaign" ? `x${H.maxMultiplier} / x2` : "Disponível na campanha", done: d === "campaign" && H.maxMultiplier >= 2},
-                    {name: "Some 500 pontos na campanha", detail: d === "campaign" ? `${Math.min(Math.floor(peakPoints),500)} / 500` : "Disponível na campanha", done: d === "campaign" && peakPoints >= 500}
-                ].map(item => g.jsxs("div", {className: `mission-item ${item.done?"complete":""}`, children: [g.jsx("strong", {children:item.name}), g.jsx("span", {children:item.done ? "CONCLUÍDA" : item.detail})]}, item.name))}),
+            title: "MISSÕES", eyebrow: "EM BREVE", onClose: () => { l(null); h("playing") }, className: "missions-modal",
+            children: [g.jsx("p", {className: "coming-soon-copy", children: "EM BREVE"}),
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => { l(null); h("playing") }, children: "VOLTAR À PISTA"})]
         }), o === "records" && g.jsxs(lo, {
             title: "CADA CURVA CONTA.",
@@ -35332,7 +35332,8 @@ function cD(s, t, e) {
         const Kt = h.getX(jt),
             we = h.getZ(jt),
             St = Xi(Kt, we),
-            ne = fo(Kt, we, St);
+            rawHeight = fo(Kt, we, St), dirt = dirtContact(Kt, we),
+            ne = dirt && dirt.distance < 30 ? Math.min(rawHeight, dirt.height - 2.8, St.distance < 20 ? St.point.y - 1.65 : Infinity) : rawHeight;
         h.setY(jt, ne);
         const kt = .32 + t() * .025;
         f.setHSL(kt, .25 + t() * .13, .19 + t() * .055 + Math.max(0, ne - 150) * 6e-4).convertSRGBToLinear(), d.push(f.r, f.g, f.b)
@@ -35347,7 +35348,7 @@ function cD(s, t, e) {
             flatShading: !0
         }),
         _ = new ce(u, x);
-    _.receiveShadow = !0, o.add(_), a.push(u, _.material);
+    _.name = "Terreno Akina", _.receiveShadow = !0, o.add(_), a.push(u, _.material);
     const v = Sl(-9.1, 9.1, -.13, new oe({
             color: "#777d6c",
             roughness: 1,
@@ -35366,6 +35367,20 @@ function cD(s, t, e) {
         for (const side of [-1, 1]) dirtPositions.push(p.x + nx*5.8*side, p.y + .055, p.z + nz*5.8*side), dirtUV.push((side+1)/2, i*.32);
         if (i < dirtRoad.length-1) { const j=i*2; dirtIndices.push(j,j+1,j+2,j+1,j+3,j+2) }
     }
+    const shoulderPositions = [], shoulderIndices = [];
+    for (let i = 0; i < dirtRoad.length; i++) {
+        const p = dirtRoad[i], prev = dirtRoad[Math.max(0,i-1)], next = dirtRoad[Math.min(dirtRoad.length-1,i+1)],
+            dx = next.x-prev.x, dz = next.z-prev.z, length = Math.hypot(dx,dz), nx = -dz/length, nz = dx/length;
+        for (const offset of [-28,-5.8,5.8,28]) shoulderPositions.push(p.x+nx*offset, p.y+(Math.abs(offset)>6 ? -2.75 : .04), p.z+nz*offset);
+        if (i < dirtRoad.length-1) for (let side = 0; side < 3; side++) {
+            if (side === 1) continue;
+            const j = i*4+side; shoulderIndices.push(j,j+1,j+4,j+1,j+5,j+4)
+        }
+    }
+    const shoulderGeometry = new Ln;
+    shoulderGeometry.setAttribute("position", new Ue(shoulderPositions,3)); shoulderGeometry.setIndex(shoulderIndices); shoulderGeometry.computeVertexNormals();
+    const shoulderMaterial = new oe({color:"#6e7652", roughness:1, side:Dn});
+    const shoulders = new ce(shoulderGeometry, shoulderMaterial); shoulders.name = "Acostamentos da estrada de terra"; shoulders.receiveShadow = !0; o.add(shoulders); a.push(shoulderGeometry, shoulderMaterial);
     const dirtGeometry = new Ln;
     dirtGeometry.setAttribute("position", new Ue(dirtPositions,3)); dirtGeometry.setAttribute("uv", new Ue(dirtUV,2)); dirtGeometry.setIndex(dirtIndices); dirtGeometry.computeVertexNormals();
     const dirtTexture = lD(t, 110, 45), dirtMaterial = new oe({map:dirtTexture, color:"#ac794d", roughness:1, side:Dn});
@@ -36032,6 +36047,18 @@ const Tm = 1 / 120,
         akina: "mountain",
         city: "city"
     };
+function stepVehicleGravity(vehicle, ground, groundVelocity, dt) {
+    // The 1120 kg body carries its vertical momentum over a crest; the road
+    // can support it but cannot pull it down. Gravity acts while airborne.
+    const weight = Se.mass * Is;
+    vehicle.verticalSpeed -= weight / Se.mass * dt;
+    vehicle.y += vehicle.verticalSpeed * dt;
+    if (vehicle.y <= ground) {
+        vehicle.y = ground;
+        vehicle.verticalSpeed = groundVelocity;
+        vehicle.airborne = !1
+    } else vehicle.airborne = vehicle.y - ground > .025
+}
 class _D {
     renderer;
     scene = new RS;
@@ -36095,8 +36122,9 @@ class _D {
     wheelContacts = Array.from({
         length: 4
     }, () => new k);
-    sprungHeight = 36;
     verticalSpeed = 0;
+    airborne = !1;
+    guardrailSparkCooldown = 0;
     nearestIndex = 0;
     driftTime = 0;
     driftGrace = 0;
@@ -36312,7 +36340,7 @@ class _D {
         const a = cn[e],
             o = ei[e],
             l = Zn[e];
-        this.x = a.x + l.x * 2.6, this.z = a.z + l.z * 2.6, this.y = a.y, this.vx = this.vz = 0, this.dynamics.reset(), this.yaw = Math.atan2(-o.x, -o.z), this.nearestIndex = e, co(this.x, this.z, e, this.surface), this.y = this.surface.height, this.sprungHeight = this.y, this.verticalSpeed = this.collisionCooldown = 0, this.stats.speed = this.stats.driftAngle = 0, this.stats.x = this.x, this.stats.z = this.z, this.stats.heading = this.yaw, this.updateCar(0), this.updateCamera(1, !0), t || (this.stats.message = "DE VOLTA AO TRAÇADO", this.messageTime = 1.8)
+        this.x = a.x + l.x * 2.6, this.z = a.z + l.z * 2.6, this.y = a.y, this.vx = this.vz = 0, this.dynamics.reset(), this.yaw = Math.atan2(-o.x, -o.z), this.nearestIndex = e, co(this.x, this.z, e, this.surface), this.y = this.surface.height, this.verticalSpeed = this.collisionCooldown = this.guardrailSparkCooldown = 0, this.airborne = !1, this.stats.speed = this.stats.driftAngle = 0, this.stats.x = this.x, this.stats.z = this.z, this.stats.heading = this.yaw, this.updateCar(0), this.updateCamera(1, !0), t || (this.stats.message = "DE VOLTA AO TRAÇADO", this.messageTime = 1.8)
     }
     bankDrift(t) {
         const e = Math.floor(this.stats.driftPoints);
@@ -36332,8 +36360,8 @@ class _D {
             l = -Math.cos(this.yaw),
             u = Math.cos(this.yaw),
             h = -Math.sin(this.yaw),
-            d = this.dynamics;
-        if (d.step(t, this.controls, this.vx * o + this.vz * l, this.vx * u + this.vz * h, this.surface.slopeX * o + this.surface.slopeZ * l, this.surface.slopeX * u + this.surface.slopeZ * h, this.settings.sensitivity), this.vx += (o * d.forwardAcceleration + u * d.rightAcceleration) * t, this.vz += (l * d.forwardAcceleration + h * d.rightAcceleration) * t, this.yaw += d.yawRate * t, this.x += this.vx * t, this.z += this.vz * t, this.distanceTravelled += a * t, this.traffic) {
+            d = this.dynamics, traction = this.airborne ? .04 : 1;
+        if (d.step(t, this.controls, this.vx * o + this.vz * l, this.vx * u + this.vz * h, this.surface.slopeX * o + this.surface.slopeZ * l, this.surface.slopeX * u + this.surface.slopeZ * h, this.settings.sensitivity), this.vx += (o * d.forwardAcceleration + u * d.rightAcceleration) * t * traction, this.vz += (l * d.forwardAcceleration + h * d.rightAcceleration) * t * traction, this.yaw += d.yawRate * t * (this.airborne ? .15 : 1), this.x += this.vx * t, this.z += this.vz * t, this.distanceTravelled += a * t, this.traffic) {
             this.traffic.step(t, this.x, this.z);
             const C = this.traffic.overlap(this.x, this.y, this.z, this.yaw);
             if (C) {
@@ -36354,11 +36382,11 @@ class _D {
         const _ = f.point,
             v = Zn[f.index],
             y = (this.x - _.x) * v.x + (this.z - _.z) * v.z;
-        this.collisionCooldown = Math.max(0, this.collisionCooldown - t), this.resolveGuardrail(v.x, v.z, y), co(this.x, this.z, this.nearestIndex, this.surface), this.y = this.surface.height;
+        this.collisionCooldown = Math.max(0, this.collisionCooldown - t), this.guardrailSparkCooldown = Math.max(0, this.guardrailSparkCooldown - t), this.resolveGuardrail(v.x, v.z, y), co(this.x, this.z, this.nearestIndex, this.surface), stepVehicleGravity(this, this.surface.height, this.vx * this.surface.slopeX + this.vz * this.surface.slopeZ, t);
         const S = -this.vx * Math.sin(this.yaw) - this.vz * Math.cos(this.yaw),
             A = this.vx * Math.cos(this.yaw) - this.vz * Math.sin(this.yaw),
             b = Math.atan2(Math.abs(A), Math.max(1, Math.abs(S))) * 180 / Math.PI,
-            T = b >= 7 && b < 80 && a > 5 && S > 2 && this.collisionCooldown === 0;
+            T = b >= 7 && b < 80 && a > 5 && S > 2 && this.collisionCooldown === 0 && !this.airborne;
         this.stats.drifting = T, this.stats.driftAngle = Math.round(b), this.updateRewards(t, a, b, T), this.stats.speed = Math.round(Math.hypot(this.vx, this.vz) * 3.6), this.stats.gear = S < -.6 ? -1 : this.dynamics.gear, this.stats.boost = this.dynamics.boost, this.stats.elapsed += t, this.stats.x = this.x, this.stats.z = this.z, this.stats.heading = this.yaw, this.messageTime -= t, this.messageTime <= 0 && (this.stats.message = ""), e && this.updateVisuals(t)
     }
     updateVisuals(t) {
@@ -36390,6 +36418,12 @@ class _D {
             x = t * h + e * d,
             _ = Se.halfWidth * Math.abs(f) + Se.halfLength * Math.abs(x),
             v = Math.abs(a) + _ - (Bl + .51);
+        const motion = Math.hypot(this.vx, this.vz);
+        if (v >= -.09 && motion > .4 && this.guardrailSparkCooldown <= 0 && this.y - this.surface.height < 1.1) {
+            const impact = Math.max(0, this.vx * t + this.vz * e), strength = Mi.clamp((impact + motion * .22) / 12, .16, 1);
+            this.sparks.spawn(this.x + t * _, this.y + .45, this.z + e * _, -t, .35, -e, strength);
+            this.guardrailSparkCooldown = .055
+        }
         if (v <= 0) return;
         this.x -= t * v, this.z -= e * v;
         const y = Math.sign(f) * Se.halfWidth,
@@ -36405,7 +36439,7 @@ class _D {
             P = -b * e + T * t,
             E = -M * e - A * t,
             U = Mi.clamp(-P / (1 / Se.mass + E ** 2 / Se.yawInertia), -D * .27, D * .27);
-        this.vx += (-D * t - U * e) / Se.mass, this.vz += (-D * e + U * t) / Se.mass, this.dynamics.impact(-D * R + U * E, f, C), C > .35 && this.collisionCooldown === 0 && (this.sparks.spawn(this.x + t * 1.3, this.y + .45, this.z + e * 1.3, -t, .35, -e, Mi.clamp(C / 9, .1, 1)), C > .9 && this.penalizeGuardrail(), this.collisionCooldown = 1)
+        this.vx += (-D * t - U * e) / Se.mass, this.vz += (-D * e + U * t) / Se.mass, this.dynamics.impact(-D * R + U * E, f, C), C > .9 && this.collisionCooldown === 0 && (this.penalizeGuardrail(), this.collisionCooldown = 1)
     }
     penalizeGuardrail() {
         this.penalizeImpact(this.kind === "city" ? "CONTATO NA GUIA! -50% NOS GANHOS" : "CONTATO NO GUARD-RAIL! -50% NOS GANHOS", this.kind === "city" ? "CONTATO NA GUIA" : "CONTATO NO GUARD-RAIL")
@@ -36441,9 +36475,8 @@ class _D {
             T.set(this.x + a * M + e * b, 0, this.z - e * M + a * b), T.y = co(T.x, T.z, this.nearestIndex, this.tireSurface).height
         }
         const [l, u, h, d] = this.wheelContacts, f = (u.y + d.y - l.y - h.y) / (2 * Se.track), x = (h.y + d.y - l.y - u.y) / (2 * Se.wheelbase), _ = f * a + x * e, v = x * a - f * e;
-        this.y = (l.y + u.y + h.y + d.y) * .25, this.surface.height = this.y, this.surface.slopeX = _, this.surface.slopeZ = v, t === 0 && (this.sprungHeight = this.y, this.verticalSpeed = 0), this.roadUp.set(-_, 1, -v).normalize(), this.roadBack.set(e, _ * e + v * a, a).normalize(), this.roadRight.crossVectors(this.roadUp, this.roadBack).normalize(), this.roadBasis.makeBasis(this.roadRight, this.roadUp, this.roadBack), o.group.position.set(this.x, this.y, this.z), o.group.quaternion.setFromRotationMatrix(this.roadBasis);
-        const y = this.vx * _ + this.vz * v;
-        this.verticalSpeed += ((this.y - this.sprungHeight) * 118 + (y - this.verticalSpeed) * 14) * t, this.sprungHeight = Mi.clamp(this.sprungHeight + this.verticalSpeed * t, this.y - .12, this.y + .12), o.chassis.position.y = Se.cgHeight + this.dynamics.heave + this.sprungHeight - this.y, o.chassis.rotation.set(this.dynamics.pitch, 0, this.dynamics.roll, "ZXY");
+        this.roadUp.set(-_, 1, -v).normalize(), this.roadBack.set(e, _ * e + v * a, a).normalize(), this.roadRight.crossVectors(this.roadUp, this.roadBack).normalize(), this.roadBasis.makeBasis(this.roadRight, this.roadUp, this.roadBack), o.group.position.set(this.x, this.y, this.z), o.group.quaternion.setFromRotationMatrix(this.roadBasis);
+        o.chassis.position.y = Se.cgHeight + this.dynamics.heave, o.chassis.rotation.set(this.dynamics.pitch, 0, this.dynamics.roll, "ZXY");
         for (let A = 0; A < 4; A++) {
             const M = o.wheelMounts[A],
                 b = this.wheelContacts[A];
@@ -36454,7 +36487,7 @@ class _D {
                     D = (R.height - b.y) / Math.max(.2, this.roadUp.y - R.slopeX * this.roadUp.x - R.slopeZ * this.roadUp.z);
                 if (T += D, b.addScaledVector(this.roadUp, D), Math.abs(D) < 1e-4) break
             }
-            M.position.y = Se.wheelRadius + T, A < 2 && (M.rotation.y = this.dynamics.steerAngle), o.wheels[A].rotation.x -= this.dynamics.wheelSpeed[A] * t
+            M.position.y = Se.wheelRadius + Mi.clamp(T, -.16, .12), A < 2 && (M.rotation.y = this.dynamics.steerAngle), o.wheels[A].rotation.x -= this.dynamics.wheelSpeed[A] * t
         }
         this.car.brakeLight.emissiveIntensity = this.controls.brake || this.controls.drift ? 2.7 : .45;
         o.cabin.wheel.rotation.z = this.dynamics.steerAngle * 3;

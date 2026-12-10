@@ -16,7 +16,7 @@ const fs = require('node:fs');
   // Expose internals to the test only, without shipping a debug global.
   await page.route('**/game.js', route => route.fulfill({
     contentType: 'text/javascript',
-    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D, dirtContact, Xi, co, S0, getDirt: () => dirtRoad};'
+    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D, dirtContact, Xi, co, S0, stepVehicleGravity, getDirt: () => dirtRoad};'
   }));
   await page.goto(process.env.BASE_URL || 'http://127.0.0.1:8000/', { waitUntil: 'networkidle' });
   await page.getByRole('button', {name: 'Concessionária'}).click();
@@ -58,7 +58,7 @@ const fs = require('node:fs');
   assert.equal(savedEffects.flameColor, 'blue');
   assert.equal(savedEffects.flameIntensity, 175);
   const result = await page.evaluate(() => {
-    const { RM, ag, dy, kl, FlameSystem, SparkSystem, Engine, getDirt, Xi, co, S0 } = window.__test;
+    const { RM, ag, dy, kl, FlameSystem, SparkSystem, Engine, getDirt, Xi, co, S0, stepVehicleGravity } = window.__test;
     const car = RM('blue', kl, 'stock', 'low', {offset:25, camber:-6}, 'blue');
     const angle = car.wheels[0].rotation.z, offset = car.wheels[0].position.x;
     const names = []; car.chassis.traverse(o => { if (o.name && /cladding|bumper/i.test(o.name)) names.push(o.material === car.body); });
@@ -94,10 +94,30 @@ const fs = require('node:fs');
     const near = Xi(p.x,p.z), ground = co(p.x,p.z,near.index,S0());
     const roadCheck = {samples:road.length, distance:near.distance, model:p.y, ground:ground.height,
       relief: Math.max(...road.map(pt => pt.y)) - Math.min(...road.map(pt => pt.y))};
+    let maxJoinError = 0;
+    for (const point of road) {
+      const n = Xi(point.x,point.z);
+      if (n.distance < 12) maxJoinError = Math.max(maxJoinError, Math.abs(co(point.x,point.z,n.index,S0()).height - point.y));
+    }
+    roadCheck.maxJoinError = maxJoinError;
+    roadCheck.maxGrade = Math.max(...road.slice(1).map((pt,i) => Math.abs(pt.y-road[i].y)/Math.hypot(pt.x-road[i].x,pt.z-road[i].z)));
+    const stationary = {y:0, verticalSpeed:0, airborne:false};
+    for (let i = 0; i < 240; i++) stepVehicleGravity(stationary,0,0,1/120);
+    const jumper = {y:0, verticalSpeed:0, airborne:false};
+    for (let i = 1; i <= 120; i++) stepVehicleGravity(jumper, 2*i/120, 2, 1/120);
+    let maxAir = 0, airFrames = 0;
+    for (let i = 0; i < 180; i++) { stepVehicleGravity(jumper,2,0,1/120); maxAir = Math.max(maxAir,jumper.y-2); if (jumper.airborne) airFrames++; }
+    const gravity = {stationaryY:stationary.y, maxAir, airFrames, finalY:jumper.y, finalAir:jumper.airborne};
+    let calls = 0;
+    const scrape = {kind:'city', x:0,z:0,y:0, surface:{height:0},vx:0,vz:10,yaw:0, dynamics:{yawRate:0,impact(){}}, sparks:{spawn(){calls++}},guardrailSparkCooldown:0,collisionCooldown:100};
+    for (let i=0; i<120; i++) {scrape.guardrailSparkCooldown = Math.max(0,scrape.guardrailSparkCooldown-1/120); Engine.prototype.resolveGuardrail.call(scrape,1,0,6.485)}
+    const movingCalls = calls; scrape.vz = 0;
+    for (let i=0; i<30; i++) {scrape.guardrailSparkCooldown = Math.max(0,scrape.guardrailSparkCooldown-1/120); Engine.prototype.resolveGuardrail.call(scrape,1,0,6.485)}
+    const scraping = {movingCalls, stationaryCalls:calls-movingCalls};
     const sparks = new SparkSystem(100); sparks.spawn(0,0,0,1,1,0,.1); const small = sparks.cursor; sparks.spawn(0,0,0,1,1,0,1); const big = sparks.cursor-small; const reflection = {visible:sparks.reflections.some(r => r.mesh.visible), count:sparks.reflections.length}; sparks.dispose();
     const mock = {mode:'campaign', stats:{driftPoints:100, cleanBonus:0, cleanSeconds:0}, basePoints:100, driftGrace:0};
     Engine.prototype.penalizeImpact.call(mock, 'minus', 'plain');
-    return {angle,offset,light,small,big,sides,extremeWheels,hood,closed,blue,burst,disabled,cabin,glass,roadCheck,reflection,points:mock.stats.driftPoints, message:mock.stats.message};
+    return {angle,offset,light,small,big,sides,extremeWheels,hood,closed,blue,burst,disabled,cabin,glass,roadCheck,gravity,scraping,reflection,points:mock.stats.driftPoints, message:mock.stats.message};
   });
   assert.ok(result.offset < 0 && Math.abs(result.offset + .025) < 1e-6);
   assert.ok(result.angle < 0);
@@ -113,6 +133,10 @@ const fs = require('node:fs');
   assert.ok(result.reflection.visible && result.reflection.count > 0);
   assert.ok(result.roadCheck.samples > 100 && result.roadCheck.distance > 10 && result.roadCheck.relief > 2);
   assert.ok(Math.abs(result.roadCheck.ground - result.roadCheck.model) < .1, JSON.stringify(result.roadCheck));
+  assert.ok(result.roadCheck.maxJoinError < .7 && result.roadCheck.maxGrade < .3, JSON.stringify(result.roadCheck));
+  assert.equal(result.gravity.stationaryY, 0);
+  assert.ok(result.gravity.maxAir > .08 && result.gravity.airFrames > 5 && !result.gravity.finalAir && Math.abs(result.gravity.finalY - 2) < .001, JSON.stringify(result.gravity));
+  assert.ok(result.scraping.movingCalls > 10 && result.scraping.stationaryCalls === 0, JSON.stringify(result.scraping));
   assert.equal(result.cabin.panel, 'Painel de instrumentos funcional');
   assert.deepEqual(result.sides, [{face:-1,normal:-1},{face:1,normal:1}]);
   assert.ok(Math.abs(result.extremeWheels[0].x + .15) < 1e-6);
@@ -129,6 +153,8 @@ const fs = require('node:fs');
   await conj.waitFor({ state:'visible', timeout: 90000 });
   await page.keyboard.press('Tab');
   await page.getByRole('dialog', {name: 'MISSÕES'}).waitFor({state:'visible'});
+  assert.match(await page.getByRole('dialog', {name: 'MISSÕES'}).innerText(), /EM BREVE/);
+  assert.equal(await page.locator('.mission-item').count(), 0);
   await page.waitForFunction(() => window.__engine && window.__engine.paused);
   await page.keyboard.press('Escape');
   await page.getByRole('dialog', {name: 'MISSÕES'}).waitFor({state:'hidden'});
@@ -138,9 +164,33 @@ const fs = require('node:fs');
     const road = getDirt(), p = road.reduce((best, pt) => Xi(pt.x,pt.z).distance > Xi(best.x,best.z).distance ? pt : best, road[0]);
     engine.x = p.x; engine.z = p.z; engine.y = p.y; engine.nearestIndex = Xi(p.x,p.z).index;
     engine.vx = engine.vz = 0; engine.updatePhysics(1/120, false); engine.updateCar(0);
-    return {distance:Math.hypot(engine.x-p.x,engine.z-p.z), height:engine.y-p.y, mesh:!!engine.world.group.getObjectByName('Estrada de terra Akina')};
+    const geometry = engine.world.group.getObjectByName('Terreno Akina').geometry;
+    const positions = geometry.attributes.position, indices = geometry.index;
+    let maxTerrainAboveRoad = -Infinity, samples = 0;
+    for (let i=0; i<road.length; i+=8) {
+      const point = road[i];
+      for (let j=0; j<indices.count; j+=3) {
+        const a=indices.getX(j), b=indices.getX(j+1), c=indices.getX(j+2);
+        const ax=positions.getX(a), az=positions.getZ(a), bx=positions.getX(b), bz=positions.getZ(b), cx=positions.getX(c), cz=positions.getZ(c);
+        const det=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);
+        const wa=((bz-cz)*(point.x-cx)+(cx-bx)*(point.z-cz))/det;
+        const wb=((cz-az)*(point.x-cx)+(ax-cx)*(point.z-cz))/det, wc=1-wa-wb;
+        if (wa >= -1e-6 && wb >= -1e-6 && wc >= -1e-6) {
+          const h=wa*positions.getY(a)+wb*positions.getY(b)+wc*positions.getY(c);
+          maxTerrainAboveRoad=Math.max(maxTerrainAboveRoad,h-point.y); samples++; break;
+        }
+      }
+    }
+    return {distance:Math.hypot(engine.x-p.x,engine.z-p.z), height:engine.y-p.y, mesh:!!engine.world.group.getObjectByName('Estrada de terra Akina'), maxTerrainAboveRoad, samples};
   });
-  assert.ok(terrainTest.distance < 1 && Math.abs(terrainTest.height) < .5 && terrainTest.mesh, JSON.stringify(terrainTest));
+  assert.ok(terrainTest.distance < 1 && Math.abs(terrainTest.height) < .5 && terrainTest.mesh && terrainTest.samples > 10 && terrainTest.maxTerrainAboveRoad < .03, JSON.stringify(terrainTest));
+  const airborneTest = await page.evaluate(() => {
+    const engine = window.__engine, ground = engine.surface.height;
+    engine.y = ground + 1; engine.verticalSpeed = 0; engine.airborne = true;
+    engine.updatePhysics(1/120, false); engine.updateCar(1/60);
+    return {height:engine.y-ground, group:engine.car.group.position.y-ground, airborne:engine.airborne};
+  });
+  assert.ok(airborneTest.airborne && airborneTest.height > .9 && airborneTest.group > .9, JSON.stringify(airborneTest));
   await page.keyboard.down('z'); await page.keyboard.press('x'); await page.keyboard.up('z');
   assert.equal(await conj.getAttribute('aria-pressed'), 'true');
   await page.keyboard.press('x');
