@@ -16,7 +16,7 @@ const fs = require('node:fs');
   // Expose internals to the test only, without shipping a debug global.
   await page.route('**/game.js', route => route.fulfill({
     contentType: 'text/javascript',
-    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D, dirtContact, Xi, co, S0, stepVehicleGravity, menuMusic, getNormals: () => Zn, getDirt: () => dirtRoad};'
+    body: fs.readFileSync('game.js', 'utf8') + '\nwindow.__test = {RM, ag, dy, kl, Ra, HEADLIGHT_COLORS, FLAME_COLORS, FlameSystem: mD, SparkSystem, Engine: _D, Dynamics: TM, weatherGrip, dirtContact, Xi, co, S0, stepVehicleGravity, menuMusic, getNormals: () => Zn, getDirt: () => dirtRoad};'
   }));
   await page.goto(process.env.BASE_URL || 'http://127.0.0.1:8000/', { waitUntil: 'networkidle' });
   const welcome = page.getByRole('dialog', {name: 'Sua pista começa aqui.'});
@@ -44,6 +44,15 @@ const fs = require('node:fs');
   });
   assert.ok(menuAudio.quieter > 0 && menuAudio.quieter < .08 && menuAudio.muted, JSON.stringify(menuAudio));
   await page.getByRole('button', {name:'VOLTAR AO MENU'}).click();
+  await page.getByRole('button', {name:'Configurações'}).click();
+  await page.getByLabel('Clima').selectOption('snow');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('touge-settings')).weather === 'snow');
+  await page.reload({waitUntil:'networkidle'});
+  await page.getByRole('button', {name:'Configurações'}).click();
+  assert.equal(await page.getByLabel('Clima').inputValue(), 'snow');
+  await page.getByLabel('Clima').selectOption('clear');
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('touge-settings')).weather === 'clear');
+  await page.getByRole('dialog', {name:'DO SEU JEITO.'}).getByRole('button', {name:'Fechar'}).click();
   await page.getByRole('button', { name: 'Garagem', exact: true }).click();
   assert.equal(await page.getByRole('button', {name: 'Pintura Azul horizonte'}).count(), 0);
   await page.getByRole('button', {name: /PINTURA/, exact: false}).click();
@@ -298,6 +307,47 @@ const fs = require('node:fs');
   assert.equal(after.intensity, 1.75);
   await page.keyboard.press('c');
   await page.waitForFunction(() => window.__engine?.settings.camera === 'chase' && window.__engine.camera.near === .15);
+  const climate = await page.evaluate(() => {
+    const engine=window.__engine, {Dynamics,weatherGrip}=window.__test, cabin=engine.car.cabin;
+    engine.setPaused(true);
+    cabin.animateDriver(1,0,1,0);
+    const rest=cabin.hands.map(part => part.hand.position.clone());
+    cabin.animateDriver(.01,.3,1,0);
+    const steering=cabin.hands.map((part,i) => part.hand.position.distanceTo(rest[i]));
+    cabin.animateDriver(.2,0,2,0);
+    const shift=cabin.hands[0].hand.position.distanceTo(rest[0]);
+    cabin.animateDriver(.1,0,2,1);
+    const handbrake=cabin.hands[0].hand.position.distanceTo(rest[0]), lever=cabin.brakeLever.rotation.x;
+    const grip = (weather) => { const d=new Dynamics(); d.step(1/60,{left:true,right:false,throttle:false,brake:false,drift:false},20,7,0,0,1,weatherGrip(weather)); return Math.abs(d.rearCornerForce) };
+    const dryGrip=grip('clear'), snowGrip=grip('snow');
+    let houses=0; engine.world.group.traverse(obj => {if(obj.name==='Casinha na floresta') houses++});
+    const posts=engine.world.group.getObjectByName('Cerca de madeira - postes'), rails=engine.world.group.getObjectByName('Cerca de madeira - tábuas');
+    const orig={...engine.settings}, road=engine.world.group.getObjectByName('Asfalto Akina'), dryColor=road.material.color.getHexString();
+    engine.setSettings({...orig,weather:'rain'}); const rain=engine.weatherSystem;
+    const rainBefore=rain.particles[0].y; rain.update(.1,engine.x,engine.y,engine.z);
+    const rainResult={visible:rain.rain.visible, water:rain.water.visible, puddles:rain.puddles.visible, count:rain.puddles.count, moving:rain.particles[0].y!==rainBefore, textureVersion:rain.texture.version, dark:road.material.color.getHexString()!==dryColor};
+    engine.setSettings({...orig,weather:'snow'});
+    const snowResult={visible:rain.snow.visible,rain:rain.rain.visible,puddles:rain.puddles.visible,color:road.material.color.getHexString(),grip:snowGrip};
+    engine.setSettings({...orig,weather:'fog'}); const fog=engine.scene.fog.density;
+    engine.setSettings({...orig,weather:'clear'}); const clear={fog:engine.scene.fog.density,color:road.material.color.getHexString(),water:rain.water.visible};
+    engine.setSettings({...orig,weather:'rain'}); engine.setTrack('city');
+    const city={rain:rain.rain.visible,puddles:rain.puddles.count,road:!!engine.world.group.getObjectByName('Asfalto cidade')};
+    engine.setTrack('akina'); engine.setSettings(orig); engine.setPaused(false);
+    return {steering,shift,handbrake,lever,dryGrip,snowGrip,houses,posts:posts.count,rails:rails.count,rainResult,snowResult,fog,clear,city,dryColor};
+  });
+  assert.ok(climate.steering.every(v => v>.05) && climate.shift>.08 && climate.handbrake>.08 && climate.lever<-.4, JSON.stringify(climate));
+  assert.ok(climate.houses===3 && climate.posts>20 && climate.rails>20 && climate.snowGrip < climate.dryGrip*.6, JSON.stringify(climate));
+  assert.ok(climate.rainResult.visible && climate.rainResult.water && climate.rainResult.puddles && climate.rainResult.count>20 && climate.rainResult.moving && climate.rainResult.textureVersion>0 && climate.rainResult.dark, JSON.stringify(climate));
+  assert.ok(climate.snowResult.visible && !climate.snowResult.rain && !climate.snowResult.puddles && climate.fog>climate.clear.fog*3 && climate.clear.color===climate.dryColor && !climate.clear.water && climate.city.rain && climate.city.road && climate.city.puddles>20, JSON.stringify(climate));
+  console.log('Weather, driver hands and forest details:', climate);
+  if (process.env.SCREENSHOT_DIR) {
+    fs.mkdirSync(process.env.SCREENSHOT_DIR, {recursive:true});
+    await page.evaluate(() => { const e=window.__engine; e.setPaused(true); e.setSettings({...e.settings, weather:'rain',camera:'cockpit'}); e.weatherSystem.update(.2,e.x,e.y,e.z); e.updateCar(0); e.updateCamera(1,true); e.renderer.render(e.scene,e.camera); });
+    await page.screenshot({path:process.env.SCREENSHOT_DIR+'/rain-cockpit.png'});
+    await page.evaluate(() => { const e=window.__engine; const road=window.__test.getDirt(), p=road[75], n=road[76]; e.setSettings({...e.settings, weather:'snow',camera:'chase'}); e.x=p.x;e.z=p.z;e.y=p.y;e.yaw=Math.atan2(-(n.x-p.x),-(n.z-p.z));e.nearestIndex=window.__test.Xi(p.x,p.z).index;e.updateCar(0);e.updateCamera(1,true);e.weatherSystem.update(.2,e.x,e.y,e.z);e.renderer.render(e.scene,e.camera); });
+    await page.screenshot({path:process.env.SCREENSHOT_DIR+'/snow-forest.png'});
+    await page.evaluate(() => { const e=window.__engine; e.setSettings({...e.settings,weather:'clear',camera:'chase'}); e.setPaused(false); });
+  }
   await page.waitForTimeout(1000);
   assert.deepEqual(errors, []);
   console.log('Garage, settings, driving and lights: OK');
