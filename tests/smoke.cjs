@@ -241,7 +241,7 @@ const fs = require('node:fs');
     let collisions = 0, bonuses = [];
     const hit = {kind:'city', x:0,z:0,y:0, surface:{height:0},vx:5,vz:0,yaw:0,dynamics:{yawRate:0,impact(){}},sparks:{spawn(){}},audio:{impact(){collisions++}},guardrailSparkCooldown:0,collisionCooldown:0,penalizeGuardrail(){}};
     window.__test.Engine.prototype.resolveGuardrail.call(hit,1,0,7.1);
-    const rewards = {mode:'campaign',driftTime:1.99,driftGrace:0,basePoints:0,stats:{multiplier:1,maxMultiplier:1,cleanSeconds:0,cleanBonus:0,driftPoints:0,linkRemaining:0}, audio:{multiplier(level){bonuses.push(level)}}};
+    const rewards = {mode:'campaign',dynamics:{yawRate:0},driftTime:1.99,driftGrace:0,basePoints:0,stats:{multiplier:1,maxMultiplier:1,cleanSeconds:0,cleanBonus:0,driftPoints:0,linkRemaining:0}, audio:{multiplier(level){bonuses.push(level)}}};
     window.__test.Engine.prototype.updateRewards.call(rewards,.02,15,25,true);
     window.__test.Engine.prototype.updateRewards.call(rewards,.02,15,25,true);
     return {made,textured,withoutBridge,collisions,bonuses,active,muted,zeroVolume};
