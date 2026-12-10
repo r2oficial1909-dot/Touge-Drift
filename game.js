@@ -29408,12 +29408,14 @@ function rN() {
         wheelOffset: 0,
         camber: 0,
         track: "akina",
-        timeOfDay: "day"
+        timeOfDay: "day",
+        weather: "clear"
     };
     try {
         const t = JSON.parse(localStorage.getItem("touge-settings") || "{}");
         for (const e of ["mobile", "sound"]) typeof t[e] == "boolean" && (s[e] = t[e]);
-        typeof t.volume == "number" && (s.volume = Math.max(0, Math.min(100, t.volume))), typeof t.sensitivity == "number" && (s.sensitivity = Math.max(.6, Math.min(1.5, t.sensitivity))), (t.quality === "low" || t.quality === "auto" || t.quality === "high") && (s.quality = t.quality), ["chase", "close", "cockpit"].includes(t.camera) && (s.camera = t.camera), Object.hasOwn(Ra, t.paint) && (s.paint = t.paint), Object.hasOwn(HEADLIGHT_COLORS, t.headlight) && (s.headlight = t.headlight), Object.hasOwn(FLAME_COLORS, t.flameColor) && (s.flameColor = t.flameColor), typeof t.flameIntensity == "number" && (s.flameIntensity = Math.max(0, Math.min(200, t.flameIntensity))), typeof t.wheelOffset == "number" && (s.wheelOffset = Math.max(-150, Math.min(150, t.wheelOffset))), typeof t.camber == "number" && (s.camber = Math.max(-30, Math.min(30, t.camber))), (t.track === "akina" || t.track === "city") && (s.track = t.track), (t.timeOfDay === "day" || t.timeOfDay === "night") && (s.timeOfDay = t.timeOfDay)
+        typeof t.volume == "number" && (s.volume = Math.max(0, Math.min(100, t.volume))), typeof t.sensitivity == "number" && (s.sensitivity = Math.max(.6, Math.min(1.5, t.sensitivity))), (t.quality === "low" || t.quality === "auto" || t.quality === "high") && (s.quality = t.quality), ["chase", "close", "cockpit"].includes(t.camera) && (s.camera = t.camera), Object.hasOwn(Ra, t.paint) && (s.paint = t.paint), Object.hasOwn(HEADLIGHT_COLORS, t.headlight) && (s.headlight = t.headlight), Object.hasOwn(FLAME_COLORS, t.flameColor) && (s.flameColor = t.flameColor), typeof t.flameIntensity == "number" && (s.flameIntensity = Math.max(0, Math.min(200, t.flameIntensity))), typeof t.wheelOffset == "number" && (s.wheelOffset = Math.max(-150, Math.min(150, t.wheelOffset))), typeof t.camber == "number" && (s.camber = Math.max(-30, Math.min(30, t.camber))), (t.track === "akina" || t.track === "city") && (s.track = t.track), (t.timeOfDay === "day" || t.timeOfDay === "night") && (s.timeOfDay = t.timeOfDay);
+        ["clear", "rain", "snow", "fog"].includes(t.weather) && (s.weather = t.weather)
     } catch {}
     return s
 }
@@ -30816,7 +30818,7 @@ class TM {
         this.yawRate = this.steerAngle = this.handbrake = this.reverseDelay = 0, this.forwardAcceleration = this.rightAcceleration = this.longitudinalG = this.lateralG = 0, this.pitch = this.roll = this.heave = 0, this.gear = 1, this.boost = this.shiftRemaining = this.shiftPulse = 0, this.rpm = 950, this.throttleOpening = this.catchAssist = this.frontCornerForce = this.rearCornerForce = 0, this.rearGrip = 1.22, this.compression.fill(0), this.springVelocity.fill(0), this.wheelSpeed.fill(0);
         for (let t = 0; t < 4; t++) this.loads[t] = Se.mass * Is * (t < 2 ? jc : 1 - jc) / 2
     }
-    step(t, e, a, o, l, u, h) {
+    step(t, e, a, o, l, u, h, surfaceGrip = 1) {
         const d = Math.hypot(a, o),
             f = gM(this.tune.camshaft),
             x = (10.56 + .55 * this.tune.transmission) * f / 7200,
@@ -30853,8 +30855,8 @@ class TM {
         this.rearGrip = ra(this.rearGrip, q, q < this.rearGrip ? 14 : 5.6 + cN(this.tune.tires) + this.catchAssist * (2.1 + .6 * this.tune.tires), t);
         const st = Math.abs(this.loads[0] - this.loads[1]) / Math.max(1, H),
             I = Math.abs(this.loads[2] - this.loads[3]) / Math.max(1, N),
-            $ = H * 1.18 * nt * (1 - .16 * st),
-            pt = N * this.rearGrip * F * (1 - .16 * I);
+            $ = H * 1.18 * nt * (1 - .16 * st) * surfaceGrip,
+            pt = N * this.rearGrip * F * (1 - .16 * I) * surfaceGrip;
         let W = 0,
             dt = 0;
         if (e.brake) a > .3 || e.throttle ? (dt = 1, this.reverseDelay = .2) : this.reverseDelay > 0 ? (dt = 1, this.reverseDelay -= t) : W = -3300 * Nn(1 + a / 6.5, 0, 1);
@@ -31400,6 +31402,43 @@ function createDriverInterior() {
     }
     wheel.add(new ce(new Tf(.05, .025, 8, 20), dark));
     group.add(wheel);
+    // Right-hand-drive driver: hands follow the rim and the left reaches for the controls.
+    const skin = new oe({color:"#bf8e70", roughness:.75}), sleeve = new oe({color:"#263138", roughness:.95});
+    const shiftLever = new ni; shiftLever.name = "Alavanca de câmbio"; shiftLever.position.set(.02,.75,.12); group.add(shiftLever);
+    const stick = new ce(new Tn(.014,.018,.18,8), metal); stick.position.y=.09; shiftLever.add(stick);
+    const knob = new ce(new lu(.035,10,8), dark); knob.position.y=.19; shiftLever.add(knob);
+    const brakeLever = new ni; brakeLever.name = "Freio de mão"; brakeLever.position.set(.13,.74,.34); group.add(brakeLever);
+    const brakeStick = new ce(new Xe(.035,.035,.24),dark); brakeStick.position.z=.12; brakeLever.add(brakeStick);
+    const armGeometry = new Tn(.055,.07,1,8), handGeometry = new lu(.065,12,8), axis = new k(0,1,0);
+    const hands = [-1,1].map(side => {
+        const hand = new ce(handGeometry,skin), arm = new ce(armGeometry,sleeve);
+        hand.name = side < 0 ? "Mão esquerda do motorista" : "Mão direita do motorista";
+        arm.name = side < 0 ? "Braço esquerdo do motorista" : "Braço direito do motorista";
+        hand.scale.set(.85,1,.65); group.add(arm,hand);
+        return {side,hand,arm,shoulder:new k(.43+side*.24,.77,.48), target:new k, direction:new k}
+    });
+    let previousGear = 1, shiftTime = 0;
+    const animateDriver = (dt, steering, gear, handbrake) => {
+        if (gear !== previousGear) shiftTime = .65, previousGear = gear;
+        shiftTime = Math.max(0, shiftTime - dt);
+        const shift = shiftTime > 0 ? Math.sin(Math.PI * (1-shiftTime/.65)) : 0,
+            brake = Mi.clamp(handbrake,0,1);
+        brakeLever.rotation.x = -brake*.55; shiftLever.rotation.z = shift*.18;
+        for (const part of hands) {
+            const x = part.side*.17, y = .005, angle = steering*3;
+            part.target.set(.43+x*Math.cos(angle)-y*Math.sin(angle),1.01+x*Math.sin(angle)+y*Math.cos(angle),-.018);
+            if (part.side < 0) {
+                if (brake > .01) part.target.lerp(new k(.13,.82,.43), brake);
+                else if (shift > 0) part.target.lerp(new k(.02,.94,.12), shift)
+            }
+            part.hand.position.copy(part.target);
+            part.direction.copy(part.target).sub(part.shoulder);
+            part.arm.position.copy(part.shoulder).add(part.target).multiplyScalar(.5);
+            part.arm.scale.set(1,part.direction.length(),1);
+            part.arm.quaternion.setFromUnitVectors(axis,part.direction.normalize())
+        }
+    };
+    animateDriver(0,0,1,0);
     const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 256;
     const ctx = canvas.getContext("2d"), texture = new Hn(canvas);
     texture.colorSpace = un;
@@ -31420,7 +31459,7 @@ function createDriverInterior() {
         texture.needsUpdate = !0
     };
     update(0, 950, 1, !0);
-    return {group, wheel, panel, update}
+    return {group, wheel, panel, update, hands, shiftLever, brakeLever, animateDriver}
 }
 
 function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
@@ -33467,6 +33506,12 @@ function JN() {
                         })]
                     })]
                 }), g.jsxs("div", {
+                    className: "setting-row",
+                    children: [g.jsxs("div", {className: "setting-copy", children: [g.jsx("label", {htmlFor: "weather-select", children: "Clima"}), g.jsx("p", {children: "Chuva, neve e névoa mudam as condições da pista."})]}),
+                        g.jsxs("select", {id: "weather-select", value: s.weather, onChange: ev => st("weather", ev.target.value), children: [
+                            g.jsx("option", {value: "clear", children: "Tempo limpo"}), g.jsx("option", {value: "rain", children: "Chuva"}),
+                            g.jsx("option", {value: "snow", children: "Neve"}), g.jsx("option", {value: "fog", children: "Névoa"})]})]
+                }), g.jsxs("div", {
                     className: "settings-section-label",
                     children: [g.jsx(F2, {
                         size: 15
@@ -34545,7 +34590,7 @@ function rD(s, t, e) {
             vertexColors: !0
         }),
         S = new ce(d, y);
-    S.receiveShadow = !0, l(S), a.push(d, y, v);
+    S.name = "Terreno cidade"; S.receiveShadow = !0, l(S), a.push(d, y, v);
     const A = eD(t);
     A.repeat.set(2, 1);
     const M = new oe({
@@ -34555,7 +34600,7 @@ function rD(s, t, e) {
             color: "#d8d7d0"
         }),
         b = ka(-u, u, .02, M, .35);
-    l(b), a.push(b.geometry, M, A);
+    b.name = "Asfalto cidade"; l(b), a.push(b.geometry, M, A);
     const T = new oe({
             color: "#c8cbc2",
             roughness: .78
@@ -35473,6 +35518,7 @@ function cD(s, t, e) {
             roughness: .95,
             side: Dn
         }));
+    v.name = "Acostamento Akina"; y.name = "Asfalto Akina";
     o.add(v, y), a.push(v.geometry, y.geometry, v.material, y.material);
     const dirtPositions = [], dirtUV = [], dirtIndices = [];
     for (let i = 0; i < dirtRoad.length; i++) {
@@ -35551,6 +35597,60 @@ function cD(s, t, e) {
         ne.receiveShadow = !0, o.add(ne), a.push(St)
     }
     P.count = U, P.instanceMatrix.needsUpdate = !0, o.add(P), a.push(P.geometry, D, R);
+    // Leave both junctions open: fences begin only where the dirt road is away from asphalt.
+    const wood = new oe({color:"#69472b",roughness:1});
+    const postGeometry = new Xe(.14,1.15,.14), railGeometry = new Xe(.1,1,.11),
+        posts = new fn(postGeometry,wood,dirtRoad.length), rails = new fn(railGeometry,wood,dirtRoad.length*2), postDummy = new wn,
+        postPoints = [[],[]], vertical = new k(0,1,0);
+    let postCount = 0, railCount = 0;
+    posts.name = "Cerca de madeira - postes"; rails.name = "Cerca de madeira - tábuas";
+    for (let i=0;i<dirtRoad.length;i+=3) {
+        const p=dirtRoad[i], prev=dirtRoad[Math.max(0,i-1)], next=dirtRoad[Math.min(dirtRoad.length-1,i+1)],
+            dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
+        if (Xi(p.x,p.z).distance < Bl+19) { postPoints[0].push(null); postPoints[1].push(null); continue }
+        for (let side=0;side<2;side++) {
+            const sign=side ? 1 : -1, pt=new k(p.x+nx*6.15*sign,p.y+.04,p.z+nz*6.15*sign);
+            postPoints[side].push(pt); postDummy.position.copy(pt).addScaledVector(vertical,.56); postDummy.rotation.set(0,0,0); postDummy.scale.setScalar(1); postDummy.updateMatrix(); posts.setMatrixAt(postCount++,postDummy.matrix)
+        }
+    }
+    for (const line of postPoints) for (let i=1;i<line.length;i++) {
+        const start=line[i-1],end=line[i]; if (!start || !end) continue;
+        const dir=end.clone().sub(start), length=dir.length();
+        for (const height of [.42,.86]) {
+            postDummy.position.copy(start).add(end).multiplyScalar(.5).addScaledVector(vertical,height);
+            postDummy.quaternion.setFromUnitVectors(vertical,dir.clone().normalize()); postDummy.scale.set(1,length,1); postDummy.updateMatrix(); rails.setMatrixAt(railCount++,postDummy.matrix)
+        }
+    }
+    posts.count=postCount; rails.count=railCount; posts.instanceMatrix.needsUpdate=rails.instanceMatrix.needsUpdate=!0;
+    posts.computeBoundingSphere(); rails.computeBoundingSphere(); o.add(posts,rails); a.push(wood,postGeometry,railGeometry);
+    // Small cabins sit beside (not on) the route; clear a space for each among the trees.
+    const cabinSites = [], terrainIndex = u.index;
+    const visibleTerrainHeight = (x,z,fallback) => {
+        for (let i=0; i<terrainIndex.count; i+=3) {
+            const a=terrainIndex.getX(i), b=terrainIndex.getX(i+1), c=terrainIndex.getX(i+2),
+                ax=h.getX(a),az=h.getZ(a),bx=h.getX(b),bz=h.getZ(b),cx=h.getX(c),cz=h.getZ(c),
+                det=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz), wa=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/det,
+                wb=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/det, wc=1-wa-wb;
+            if (wa>=-1e-6 && wb>=-1e-6 && wc>=-1e-6) return wa*h.getY(a)+wb*h.getY(b)+wc*h.getY(c)
+        }
+        return fallback
+    };
+    for (const [index,side] of [[30,1],[75,-1],[125,1]]) {
+        const p=dirtRoad[index], prev=dirtRoad[index-1], next=dirtRoad[index+1], dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz),
+            x=p.x-dz/len*side*19,z=p.z+dx/len*side*19, nearest=Xi(x,z), raw=fo(x,z,nearest), ground=Math.min(raw, dirtContact(x,z).height-2.8, nearest.distance<20?nearest.point.y-1.65:Infinity);
+        cabinSites.push({x,z,y:visibleTerrainHeight(x,z,ground)-.25,yaw:Math.atan2(dx,dz)});
+    }
+    const walls = new oe({color:"#967653",roughness:1}), roof = new oe({color:"#543b32",roughness:1}), windowMat = new oe({color:"#d2ba7c",emissive:"#5d4926",emissiveIntensity:.2}),
+        wallGeo=new Xe(5,3.2,4), roofGeo=new Xe(3.2,.18,4.6), doorGeo=new Xe(.85,1.7,.08), windowGeo=new Xe(.75,.7,.08);
+    for (const site of cabinSites) {
+        const house=new ni; house.name="Casinha na floresta"; house.position.set(site.x,site.y,site.z); house.rotation.y=site.yaw;
+        const body=new ce(wallGeo,walls); body.position.y=1.6; house.add(body);
+        for (const side of [-1,1]) { const panel=new ce(roofGeo,roof); panel.position.set(side*1.25,3.65,0); panel.rotation.z=side*-.4; house.add(panel) }
+        const door=new ce(doorGeo,roof); door.position.set(0,.85,-2.05); house.add(door);
+        for (const x of [-1.5,1.5]) { const win=new ce(windowGeo,windowMat); win.position.set(x,1.85,-2.05); house.add(win) }
+        o.add(house)
+    }
+    a.push(walls,roof,windowMat,wallGeo,roofGeo,doorGeo,windowGeo);
     const H = e === "high" ? 2200 : 800,
         N = new Tn(.18, .33, 5, 5),
         Y = new oe({
@@ -35580,7 +35680,7 @@ function cD(s, t, e) {
             Kt = Je.x + In.x * Bn, we = Je.z + In.z * Bn
         } else Kt = t() * 1150 - 650, we = t() * 1100 - 700;
         const St = Xi(Kt, we);
-        if (St.distance < 12 || St.distance > 420 || dirtContact(Kt, we).distance < 11) continue;
+        if (St.distance < 12 || St.distance > 420 || dirtContact(Kt, we).distance < 11 || cabinSites.some(site => (Kt-site.x)**2+(we-site.z)**2 < 100)) continue;
         const ne = fo(Kt, we, St),
             kt = .75 + t() * 1.15;
         E.position.set(Kt, ne + 2 * kt, we), E.scale.setScalar(kt), E.rotation.set(0, t() * Math.PI * 2, 0), E.updateMatrix(), J.setMatrixAt(jt, E.matrix);
@@ -36218,6 +36318,84 @@ function stepVehicleGravity(vehicle, ground, groundVelocity, dt) {
         vehicle.airborne = !1
     } else vehicle.airborne = vehicle.y - ground > .025
 }
+// Weather is deliberately bounded around the car to work on phones as well as desktops.
+const weatherGrip = weather => weather === "snow" ? .48 : weather === "rain" ? .78 : 1;
+class WeatherSystem {
+    constructor(scene, car) {
+        this.scene=scene; this.car=car; this.weather="clear"; this.time=0; this.textureTime=0;
+        this.group=new ni; this.group.name="Efeitos climáticos"; scene.add(this.group);
+        const rainGeo=new Xe(.025,.75,.025), snowGeo=new lu(.065,6,4),
+            rainMat=new Na({color:"#c8e6f1",transparent:!0,opacity:.46,depthWrite:!1}),
+            snowMat=new Na({color:"#f4fbff",transparent:!0,opacity:.85,depthWrite:!1});
+        this.rain=new fn(rainGeo,rainMat,220); this.rain.name="Chuva"; this.rain.frustumCulled=!1;
+        this.snow=new fn(snowGeo,snowMat,150); this.snow.name="Neve"; this.snow.frustumCulled=!1;
+        this.group.add(this.rain,this.snow); this.dummy=new wn;
+        this.particles=Array.from({length:220},()=>({x:(Math.random()-.5)*42,y:Math.random()*17,z:(Math.random()-.5)*42, speed:.7+Math.random()*.6}));
+        this.puddles=new fn(new Y0(1,18),new oe({color:"#829da4",metalness:.55,roughness:.11,transparent:!0,opacity:.64,depthWrite:!1,side:Dn}),180);
+        this.puddles.name="Poças de chuva"; this.puddles.frustumCulled=!1; this.puddles.renderOrder=1; this.group.add(this.puddles);
+        this.canvas=document.createElement("canvas"); this.canvas.width=this.canvas.height=256; this.ctx=this.canvas.getContext("2d");
+        this.texture=new Hn(this.canvas); this.texture.colorSpace=un;
+        this.waterMaterial=new Na({map:this.texture,transparent:!0,opacity:.8,depthWrite:!1,side:Dn,polygonOffset:!0,polygonOffsetFactor:-2});
+        this.water=new ni; this.water.name="Água escorrendo na carroceria"; car.model.add(this.water);
+        const quad = points => {const mesh=Aa(points,this.waterMaterial); mesh.castShadow=!1; mesh.renderOrder=4; this.water.add(mesh)};
+        quad([-.77,1.083,-1.9,.77,1.083,-1.9,.78,1.092,-.85,-.78,1.092,-.85]);
+        quad([-.76,1.094,-.797,.76,1.094,-.797,.64,1.45,-.25,-.64,1.45,-.25]);
+        quad([-.67,1.475,-.24,.67,1.475,-.24,.67,1.475,.72,-.67,1.475,.72]);
+        for (const side of [-1,1]) quad([side*.887,.7,-.72,side*.887,.7,.62,side*.887,1,.62,side*.887,1,-.72]);
+        this.drops=Array.from({length:42},()=>({x:Math.random()*256,y:Math.random()*256,speed:10+Math.random()*35,r:1+Math.random()*2.5}));
+        this.materialState=new WeakMap; this.bodyState=[car.body,car.sidePaint,car.glass].map(mat=>({mat,roughness:mat.roughness}));
+        this.rebuildPuddles(); this.setWeather("clear");
+    }
+    rebuildPuddles() {
+        let count=0; const up=new k, zaxis=new k(0,0,1), surf=S0();
+        const put=(x,z,sx,sy) => {
+            if (count>=180) return;
+            const nearest=Xi(x,z), surface=co(x,z,nearest.index,surf);
+            up.set(-surface.slopeX,1,-surface.slopeZ).normalize();
+            this.dummy.position.set(x,surface.height+.025,z); this.dummy.quaternion.setFromUnitVectors(zaxis,up);
+            this.dummy.scale.set(sx,sy,1); this.dummy.updateMatrix(); this.puddles.setMatrixAt(count++,this.dummy.matrix)
+        };
+        for (let i=8;i<nn;i+=15) {const p=cn[i],n=Zn[i], offset=(i%2?1:-1)*3.2; put(p.x+n.x*offset,p.z+n.z*offset,1.15+(i%3)*.28,2.1)}
+        for (let i=15;i<dirtRoad.length;i+=14) {const p=dirtRoad[i]; if (Xi(p.x,p.z).distance>Bl+10) put(p.x,p.z,.9,1.6)}
+        this.puddles.count=count; this.puddles.instanceMatrix.needsUpdate=!0
+    }
+    setWeather(weather, world) {
+        this.weather=["rain","snow","fog"].includes(weather)?weather:"clear";
+        this.rain.visible=this.weather==="rain"; this.snow.visible=this.weather==="snow"; this.puddles.visible=this.weather==="rain"; this.water.visible=this.weather==="rain";
+        for (const item of this.bodyState) item.mat.roughness=this.weather==="rain" ? Math.min(.12,item.roughness) : item.roughness;
+        if (!world) return;
+        world.group.traverse(obj => {
+            if (!['Terreno Akina','Terreno cidade','Asfalto Akina','Asfalto cidade','Acostamento Akina','Estrada de terra Akina','Acostamentos da estrada de terra'].includes(obj.name)) return;
+            const mat=obj.material; if (!mat || Array.isArray(mat)) return;
+            if (!this.materialState.has(mat)) this.materialState.set(mat,{color:mat.color.clone(),roughness:mat.roughness,vertexColors:mat.vertexColors,map:mat.map});
+            const base=this.materialState.get(mat); mat.color.copy(base.color); mat.roughness=base.roughness; mat.vertexColors=base.vertexColors; mat.map=base.map;
+            if (this.weather==="snow") {mat.color.set(obj.name.includes('Asfalto')?'#c4cfce':'#e3eeee'); mat.vertexColors=!1; mat.map=null; mat.roughness=.86}
+            else if (this.weather==="rain") {mat.color.multiplyScalar(.72); if (typeof mat.roughness==='number') mat.roughness=.24}
+            mat.needsUpdate=!0
+        })
+    }
+    update(dt, x, y, z) {
+        if (this.weather!=="rain" && this.weather!=="snow") return;
+        this.time+=dt; const rain=this.weather==="rain", mesh=rain?this.rain:this.snow, count=rain?220:150;
+        for (let i=0;i<count;i++) {
+            const p=this.particles[i]; p.y-=dt*(rain?19:2.2)*p.speed; if (p.y<0) p.y+=17;
+            this.dummy.position.set(x+p.x+(rain?0:Math.sin(this.time+p.z)*.5),y+p.y-1,z+p.z);
+            this.dummy.rotation.set(0,0,rain?-.1:0); this.dummy.scale.setScalar(1); this.dummy.updateMatrix(); mesh.setMatrixAt(i,this.dummy.matrix)
+        }
+        mesh.instanceMatrix.needsUpdate=!0;
+        if (rain && (this.textureTime+=dt)>=.07) {
+            const t=this.textureTime, c=this.ctx; this.textureTime=0; c.clearRect(0,0,256,256);
+            for (const drop of this.drops) {
+                drop.y=(drop.y+drop.speed*t)%256;
+                c.strokeStyle="rgba(190,226,242,.38)"; c.lineWidth=drop.r*.8; c.beginPath(); c.moveTo(drop.x,drop.y-drop.r*5); c.lineTo(drop.x,drop.y); c.stroke();
+                c.fillStyle="rgba(238,251,255,.72)"; c.beginPath(); c.ellipse(drop.x,drop.y,drop.r,drop.r*1.25,0,0,Math.PI*2); c.fill()
+            }
+            for (let i=0;i<5;i++) {const phase=(this.time*1.8+i*.21)%1; c.strokeStyle=`rgba(220,245,255,${.4*(1-phase)})`; c.lineWidth=1; c.beginPath(); c.ellipse((i*71+25)%256,(i*109+39)%256,2+phase*7,1+phase*3,0,0,Math.PI*2); c.stroke()}
+            this.texture.needsUpdate=!0
+        }
+    }
+}
+
 class _D {
     renderer;
     scene = new RS;
@@ -36347,6 +36525,7 @@ class _D {
                 const R = M("#ffac32", 1.85);
                 R.name = `Pisca-alerta: reflexo ${T} ${C}`, R.visible = !1, this.hazardGlows.push(R)
             }
+        this.weatherSystem = new WeatherSystem(this.scene, this.car);
         this.setHeadlightColor(e.headlight || "warm"), this.flames.setAppearance(e.flameColor || "orange", e.flameIntensity ?? 100), this.applyTimeOfDay();
         this.tireMarks = new TireMarkSystem(this.scene);
         this.resetVehicle(!0), this.resizeObserver = new ResizeObserver(() => this.resize()), this.resizeObserver.observe(t), this.resize(), this.frame = requestAnimationFrame(this.animate)
@@ -36437,7 +36616,7 @@ class _D {
         wM(this.car, t)
     }
     setTrack(t) {
-        t !== this.activeTrackId && (this.tireMarks.clear(), this.activeTrackId = t, M0(t), this.kind = Sy[t], this.teardownWorld(), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.applyTimeOfDay(), this.resetVehicle(!0))
+        t !== this.activeTrackId && (this.tireMarks.clear(), this.activeTrackId = t, M0(t), this.kind = Sy[t], this.teardownWorld(), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.weatherSystem.rebuildPuddles(), this.applyTimeOfDay(), this.resetVehicle(!0))
     }
     teardownWorld() {
         if (this.world.dispose(), this.traffic) {
@@ -36459,15 +36638,22 @@ class _D {
         e.color.set(t.fog), e.density = t.fogDensity, this.sky.color.set(t.hemiSky), this.sky.groundColor.set(t.hemiGround), this.sky.intensity = t.hemiIntensity, this.sun.color.set(t.sun), this.sun.intensity = t.sunIntensity, this.renderer.toneMappingExposure = this.night ? 1.18 : 1.08;
         const a = this.night && this.lampsOn;
         for (const o of this.headlights) o.visible = a && this.worldQuality === "high", o.intensity = a ? 46 : 0;
-        this.envLighting.apply(this.scene, this.kind, this.night, this.worldQuality === "high"), this.smoke.setNight(this.night), this.world.setNight(this.night), this.world.updateFocus?.(this.x, this.z), this.updateHazardReflections()
+        this.envLighting.apply(this.scene, this.kind, this.night, this.worldQuality === "high"), this.smoke.setNight(this.night), this.world.setNight(this.night), this.world.updateFocus?.(this.x, this.z), this.updateHazardReflections();
+        const weather = this.settings.weather || "clear";
+        if (weather === "fog") e.density = .022, e.color.set(this.night ? "#29363c" : "#aab6b4"), this.scene.background.copy(e.color);
+        else if (weather === "rain") e.density = Math.max(e.density,.007), e.color.set(this.night ? "#28343c" : "#889b9d"), this.scene.background.copy(e.color), this.sun.intensity *= .58;
+        else if (weather === "snow") e.density = Math.max(e.density,.008), e.color.set(this.night ? "#43515c" : "#d4dede"), this.scene.background.copy(e.color), this.sun.intensity *= .75;
+        this.weatherSystem?.setWeather(weather, this.world)
     }
     setSettings(t) {
+        const oldWeather = this.settings.weather;
         this.settings = t, this.car.body.color.set(Ra[t.paint]), this.car.sidePaint.color.set(Ra[t.paint]), this.car.sidePaint.emissive.set(Ra[t.paint]), this.stance = {
             offset: t.wheelOffset || 0,
             camber: t.camber || 0
         }, ag(this.car, this.appearance, this.stance), this.setHeadlightColor(t.headlight || "warm"), this.flames.setAppearance(t.flameColor || "orange", t.flameIntensity ?? 100);
         const e = t.quality === "high" ? "high" : "low";
         e !== this.worldQuality && (this.worldQuality = e, this.teardownWorld(), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.applyTimeOfDay(), this.resetVehicle(!0), this.flames.setPerformance(this.worldQuality === "high")), this.renderScale = t.quality === "high" ? 1 : t.quality === "low" ? .65 : this.renderScale, this.renderer.setPixelRatio(Math.min(devicePixelRatio, t.quality === "high" ? 1.25 : 1) * this.renderScale), this.stats.renderScale = Math.round(this.renderScale * 100);
+        if (oldWeather !== t.weather) this.applyTimeOfDay();
         const a = t.quality === "high";
         a !== this.renderer.shadowMap.enabled && (this.renderer.shadowMap.enabled = a, this.renderer.shadowMap.needsUpdate = !0, this.scene.traverse(o => {
             if (o instanceof ce) {
@@ -36513,7 +36699,7 @@ class _D {
             u = Math.cos(this.yaw),
             h = -Math.sin(this.yaw),
             d = this.dynamics, traction = this.airborne ? .04 : 1;
-        if (d.step(t, this.controls, this.vx * o + this.vz * l, this.vx * u + this.vz * h, this.surface.slopeX * o + this.surface.slopeZ * l, this.surface.slopeX * u + this.surface.slopeZ * h, this.settings.sensitivity), this.vx += (o * d.forwardAcceleration + u * d.rightAcceleration) * t * traction, this.vz += (l * d.forwardAcceleration + h * d.rightAcceleration) * t * traction, this.yaw += d.yawRate * t * (this.airborne ? .15 : 1), this.x += this.vx * t, this.z += this.vz * t, this.distanceTravelled += a * t, this.traffic) {
+        if (d.step(t, this.controls, this.vx * o + this.vz * l, this.vx * u + this.vz * h, this.surface.slopeX * o + this.surface.slopeZ * l, this.surface.slopeX * u + this.surface.slopeZ * h, this.settings.sensitivity, weatherGrip(this.settings.weather)), this.vx += (o * d.forwardAcceleration + u * d.rightAcceleration) * t * traction, this.vz += (l * d.forwardAcceleration + h * d.rightAcceleration) * t * traction, this.yaw += d.yawRate * t * (this.airborne ? .15 : 1), this.x += this.vx * t, this.z += this.vz * t, this.distanceTravelled += a * t, this.traffic) {
             this.traffic.step(t, this.x, this.z);
             const C = this.traffic.overlap(this.x, this.y, this.z, this.yaw);
             if (C) {
@@ -36648,6 +36834,7 @@ class _D {
         }
         this.car.brakeLight.emissiveIntensity = this.controls.brake || this.controls.drift ? 2.7 : .45;
         o.cabin.wheel.rotation.z = this.dynamics.steerAngle * 3;
+        o.cabin.animateDriver(t, this.dynamics.steerAngle, this.dynamics.gear, this.dynamics.handbrake);
         this.gaugeElapsed += t;
         if (this.gaugeElapsed >= .1 || t === 0) {
             o.cabin.update(this.stats.speed, this.dynamics.rpm, this.stats.gear, this.lampsOn);
@@ -36711,7 +36898,7 @@ class _D {
         }
         if (!this.paused && !this.finished) {
             for (this.accumulator += a; this.accumulator >= Tm && !this.finished;) this.updatePhysics(Tm, !1), this.accumulator -= Tm;
-            this.updateVisuals(a), this.updateCamera(a), this.uiTime += a, this.uiTime > .075 && (this.traffic && (this.stats.traffic = this.traffic.markers()), this.onStats({
+            this.updateVisuals(a), this.updateCamera(a), this.weatherSystem.update(a, this.x, this.y, this.z), this.uiTime += a, this.uiTime > .075 && (this.traffic && (this.stats.traffic = this.traffic.markers()), this.onStats({
                 ...this.stats
             }), this.uiTime = 0)
         }
