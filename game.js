@@ -30886,7 +30886,7 @@ class TM {
             else {
                 const yn = yM(this.tune, v) * (1 + .4 * this.boost),
                     We = 47 * f / 7200 + this.tune.transmission * 2.2 + this.tune.engine * .9 + this.tune.turbo * .8;
-                W = Math.min(6600 * yn, Se.wheelPower * yn / Math.max(7, a)) * this.throttleOpening * (1 + .035 * this.tune.transmission) * (this.controls.clutch ? .15 : 1) * Nn((We - a) / 4, 0, 1) * (this.shiftRemaining > 0 ? .45 : 1);
+                W = Math.min(6600 * yn, Se.wheelPower * yn / Math.max(7, a)) * this.throttleOpening * (1 + .035 * this.tune.transmission) * (e.clutch ? .15 : 1) * Nn((We - a) / 4, 0, 1) * (this.shiftRemaining > 0 ? .45 : 1);
                 const Fe = Nn((Math.abs(M) - .34) / .42, 0, 1);
                 W *= 1 - (.48 + .085 * this.tune.tires) * this.catchAssist * Fe, W *= 1 - .17 * Nn((Math.abs(M) - .42) / .42, 0, 1) * (1 - this.handbrake), W *= 1 - .56 * Nn((Math.abs(M) - .82) / .38, 0, 1) * (1 - this.handbrake)
             } const bt = Math.tanh(a * 3),
