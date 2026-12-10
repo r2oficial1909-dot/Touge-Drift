@@ -31220,12 +31220,12 @@ function DN(s, t) {
             cap: v
         })
     }
-    e(1.73, .19, .145, 0, .804, -2.067, t.paint, "Trueno tapered nose"), e(1.72, .095, .027, 0, .675, -2.151, t.trim, "Trueno black grille");
+    e(1.73, .19, .11, 0, .804, -2.04, t.paint, "Trueno tapered nose"), e(1.72, .095, .027, 0, .675, -2.18, t.trim, "Trueno black grille");
     for (const f of [.659, .682]) e(1.42, .009, .023, 0, f, -2.169, t.silver);
-    e(1.84, .17, .16, 0, .48, -2.088, t.twoTone ? t.black : t.paint, "Trueno front bumper"), e(1.7, .035, .15, 0, .377, -2.095, t.trim);
-    for (const f of [-1, 1]) e(.275, .082, .027, f * .726, .648, -2.164, f < 0 ? t.indicatorLeft : t.indicatorRight), e(.095, .053, .033, f * .45, .508, -2.176, t.silver);
+    e(1.84, .17, .14, 0, .47, -2.11, t.twoTone ? t.black : t.paint, "Trueno front bumper"), e(1.7, .035, .15, 0, .377, -2.12, t.trim);
+    for (const f of [-1, 1]) e(.275, .082, .027, f * .726, .648, -2.19, f < 0 ? t.indicatorLeft : t.indicatorRight), e(.095, .053, .033, f * .45, .508, -2.20, t.silver);
     const h = Mm("TRUENO", .5, .1, "#e8ece6");
-    h.position.set(0, .787, -2.145), h.rotation.y = Math.PI, s.add(h), e(1.76, .31, .105, 0, .845, 2.065, t.paint, "Trueno complete rear body panel"), e(1.8, .2, .14, 0, .625, 2.055, t.paint, "Trueno rear valance");
+    h.position.set(0, .787, -2.19), h.rotation.y = Math.PI, s.add(h), e(1.76, .31, .105, 0, .845, 2.065, t.paint, "Trueno complete rear body panel"), e(1.8, .2, .14, 0, .625, 2.055, t.paint, "Trueno rear valance");
     for (const f of [-1, 1]) e(.11, .34, .3, f * .855, .82, 1.93, t.paint, "Trueno rear quarter return");
     e(1.77, .25, .04, 0, .864, 2.126, t.trim, "AE86 Trueno black rear light panel");
     for (const f of [-1, 1]) e(.54, .164, .019, f * .553, .859, 2.151, t.brake), e(.12, .164, .021, f * .826, .859, 2.155, f < 0 ? t.indicatorLeft : t.indicatorRight), e(.11, .143, .024, f * .215, .859, 2.156, t.silver), e(.525, .013, .024, f * .553, .825, 2.17, t.trim), e(.525, .013, .024, f * .553, .889, 2.17, t.trim);
@@ -31464,17 +31464,16 @@ function createDriverInterior() {
         group.add(pedal);pedals.push(pedal)
     }
     const wheel = new ni;
-    wheel.name = "Volante de drift"; wheel.position.set(.43, 1.01, -.04);
-    // Dish-style drift wheel: larger diameter, deep dish, 6 spokes, quick-release hub.
-    const rim = new ce(new Tf(.215, .026, 10, 32), dark); wheel.add(rim);
-    const dish = new ce(new Tf(.175, .012, 10, 32), new oe({color:"#101415",roughness:.9})); dish.position.z=.012; wheel.add(dish);
-    for (let i = 0; i < 6; i++) {
-        const angle = i * Math.PI * 2 / 6;
-        const spoke = new ce(new Xe(.022, .135, .016), metal);
-        spoke.rotation.z = angle; spoke.position.set(-Math.sin(angle) * .095, Math.cos(angle) * .095, .006); wheel.add(spoke)
+    wheel.name = "Volante de corrida"; wheel.position.set(.43, 1.01, -.04);
+    // Racing wheel: smaller flat-bottom diameter, 3 spokes, flat rim.
+    const rim = new ce(new Tf(.165, .020, 10, 32), dark); wheel.add(rim);
+    const bottomFlat = new ce(new Xe(.03, .135, .02), dark); bottomFlat.position.set(0, -.155, .0); wheel.add(bottomFlat);
+    for (let i = 0; i < 3; i++) {
+        const angle = i * Math.PI * 2 / 3;
+        const spoke = new ce(new Xe(.020, .125, .016), metal);
+        spoke.rotation.z = angle; spoke.position.set(-Math.sin(angle) * .085, Math.cos(angle) * .085, .0); wheel.add(spoke)
     }
-    const hub = new ce(new Tf(.075, .04, 10, 24), metal); hub.position.z=.024; wheel.add(hub);
-    const quickRelease = new ce(new Xe(.03, .03, .05), dark); quickRelease.position.z=.046; wheel.add(quickRelease);
+    const horn = new ce(new Tf(.045, .015, 10, 24), metal); horn.position.z=.020; wheel.add(horn);
     group.add(wheel);
     // Right-hand-drive driver: hands follow the rim and the left reaches for the controls.
     const skin = new oe({color:"#bf8e70", roughness:.75}), sleeve = new oe({color:"#263138", roughness:.95});
@@ -31878,7 +31877,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
         A.emissiveIntensity = light * (isNight ? 3.4 : 1.3);
         for (const q of M) {
             q.group.visible=!0; q.group.position.y=.976;
-            q.cap.position.y=.01+.148*p; q.cap.rotation.x=-.17*(1-p);
+            q.cap.position.y=.01+.148*p; q.cap.rotation.x=-.17*p;
             q.housing.position.y=.072-.148*(1-p); q.lens.position.y=.075-.148*(1-p);
             q.housing.visible=q.lens.visible=p>.02
         }
