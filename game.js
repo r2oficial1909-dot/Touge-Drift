@@ -33185,9 +33185,7 @@ function JN() {
         yl(LM, S)
     }, [S]), Ht.useEffect(() => {
         const St = Ae => {
-                if (Ae.code === "Escape" || o || M || (u === "playing" ? h("paused") : u === "paused" && h("playing"))) {
-                    if (Ae.code === "Escape") Ae.preventDefault()
-                }
+                Ae.code === "Escape" && !o && !M && (Ae.preventDefault(), u === "playing" ? h("paused") : h("playing"))
             },
             ne = () => {
                 u === "playing" && h("paused")
