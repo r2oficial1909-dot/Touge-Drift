@@ -33989,8 +33989,9 @@ function JN() {
             children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
-            title: "MISSÕES", eyebrow: "CAMPANHA", onClose: () => { l(null); h("playing") }, className: "missions-modal",
-            children: [g.jsx("p", {className: "coming-soon-copy", children: "MISSÕES DISPONÍVEIS"})]
+            title: "MISSÕES", eyebrow: "EM BREVE", onClose: () => { l(null); h("playing") }, className: "missions-modal",
+            children: [g.jsx("p", {className: "coming-soon-copy", children: "EM BREVE"}),
+                g.jsx("button", {className: "primary-button modal-primary", onClick: () => { l(null); h("playing") }, children: "VOLTAR À PISTA"})]
         }), o === "records" && g.jsxs(lo, {
             title: "CADA CURVA CONTA.",
             eyebrow: "SEUS RECORDES",
