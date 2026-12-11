@@ -179,7 +179,7 @@ const fs = require('node:fs');
       car.group.position.set(2,3,4);car.chassis.rotation.x=.12;car.chassis.position.y=.55;
       const world=car.exhaustTip.getWorldPosition(car.exhaustTip.position.clone());
       const expected=car.exhaustAssembly.localToWorld(car.exhaustTip.position.clone());
-      let outlets=0;car.exhaustTips.forEach(t=>{if(t.visible) outlets++});
+      let outlets=car.exhaustTip.visible?1:0;
       styles.push({style,level,outlets,visible:car.upgradeExhaust.visible,top:car.exhaustAssembly.position.y+.075*car.upgradeExhaust.scale.x,worldError:world.distanceTo(expected), parent:car.exhaustTip.parent===car.exhaustAssembly, highlighted:car.exhaustHighlight.visible});
     }
     const sim=(weather,airborne,vx,vz,dt=1)=>{const v={vx,vz,airborne};applyWaterResistance(v,dt,weather);return v};
@@ -187,7 +187,7 @@ const fs = require('node:fs');
   });
   assert.ok(newFeatures.present.every(Boolean), JSON.stringify(newFeatures.present));
   assert.ok(newFeatures.pedals.every(v=>v<-.1) && newFeatures.levers.shift>.1 && newFeatures.levers.brake<-.4, JSON.stringify(newFeatures));
-  assert.ok(newFeatures.styles.every(x=>x.visible && x.top<.339 && x.worldError<1e-8 && x.parent && x.highlighted && x.outlets===(x.style==='race'?2:1)),JSON.stringify(newFeatures.styles));
+  assert.ok(newFeatures.styles.every(x=>x.visible && x.top<.339 && x.worldError<1e-8 && x.parent && x.highlighted && x.outlets===1),JSON.stringify(newFeatures.styles));
   assert.deepEqual(newFeatures.grip,[1,.78,.48]);
   assert.ok(Math.hypot(newFeatures.wet.vx,newFeatures.wet.vz)<30 && newFeatures.wet.vx>0 && newFeatures.wet.vz<0);
   assert.equal(newFeatures.dry.vx,18);assert.equal(newFeatures.snow.vz,-24);assert.equal(newFeatures.air.vx,18);

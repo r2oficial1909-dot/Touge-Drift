@@ -30886,7 +30886,7 @@ class TM {
             else {
                 const yn = yM(this.tune, v) * (1 + .4 * this.boost),
                     We = 47 * f / 7200 + this.tune.transmission * 2.2 + this.tune.engine * .9 + this.tune.turbo * .8;
-                W = Math.min(6600 * yn, Se.wheelPower * yn / Math.max(7, a)) * this.throttleOpening * (1 + .035 * this.tune.transmission) * (e.clutch ? .15 : 1) * Nn((We - a) / 4, 0, 1) * (this.shiftRemaining > 0 ? .45 : 1);
+                W = Math.min(6600 * yn, Se.wheelPower * yn / Math.max(7, a)) * this.throttleOpening * (1 + .035 * this.tune.transmission) * (e.clutch ? 0 : 1) * Nn((We - a) / 4, 0, 1) * (this.shiftRemaining > 0 ? .45 : 1);
                 const Fe = Nn((Math.abs(M) - .34) / .42, 0, 1);
                 W *= 1 - (.48 + .085 * this.tune.tires) * this.catchAssist * Fe, W *= 1 - .17 * Nn((Math.abs(M) - .42) / .42, 0, 1) * (1 - this.handbrake), W *= 1 - .56 * Nn((Math.abs(M) - .82) / .38, 0, 1) * (1 - this.handbrake)
             } const bt = Math.tanh(a * 3),
@@ -31359,12 +31359,7 @@ function ag(s, t, r = {}) {
     if (s.bodyFrontNose) s.bodyFrontNose.visible = stockBumper;
     if (s.bodyFrontGrille) s.bodyFrontGrille.visible = stockBumper;
     if (s.bodyFrontBumper) s.bodyFrontBumper.visible = stockBumper;
-    const isRace = t.rearBumper === "race";
-    if (s.exhaustTips) {
-        s.exhaustTips[0].visible = !isRace;
-        s.exhaustTips[1].visible = isRace;
-        s.exhaustTips[2].visible = isRace;
-        s.exhaustTip = isRace ? s.exhaustTips[1] : s.exhaustTips[0];}
+    if (s.exhaustTip) s.exhaustTip.visible = true;
     const e = t.fenders === "race" ? .105 : t.fenders === "street" ? .075 : 0,
         n = (r.offset || 0) / 1e3,
         i = (r.camber || 0) * Math.PI / 180;
@@ -31628,6 +31623,7 @@ function applyMechanicalUpgrades(car, upgrades = hu, focus = null) {
     for(const stripe of car.tireUpgradeStripes) {stripe.visible=u.tires>0; stripe.material.color.set(["#404744","#949d99","#b8c1b8","#dfd4a0"][u.tires])}
     const exhaustSize=1+u.exhaust*.09;
     car.upgradeExhaust.scale.set(exhaustSize,1,exhaustSize);car.exhaustMouth.scale.setScalar(exhaustSize);car.exhaustHighlight.scale.setScalar(exhaustSize);
+    car.exhaustTip.scale.setScalar(exhaustSize);
     car.upgradeGearbox.position.x=focus === "transmission" ? .84 : .33;
     car.upgradeGearbox.material.emissive.set(focus==="transmission" ? "#719b35" : "#000000");
     car.exhaustHighlight.visible=focus === "exhaust";
@@ -31819,7 +31815,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     }
     o.add(decalGroup);
     const engine2jz=create2JZ(); o.add(engine2jz.group);
-    // Escapamento: ponteira única nos para-choques stock/street, duas ponteiras no para-choque de circuito (race) que saem fogo dos dois lados.
+    // Escapamento: ponteira única central, tamanho varia com a peça estética ESCAPAMENTO (3 níveis: pequeno/médio/grande).
     const exhaustAssembly=new ni; exhaustAssembly.name="Conjunto do escapamento";
     exhaustAssembly.position.set(.58,.235,2.14);o.add(exhaustAssembly);
     const upgradeExhaust=new ce(new Tn(.075,.075,.34,20,1,!0),engine2jz.parts.materials.exhaust);
@@ -31828,11 +31824,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     exhaustMouth.name="Interior da ponteira";exhaustMouth.position.z=.165;exhaustAssembly.add(exhaustMouth);
     const exhaustHighlight=new ce(new Tf(.095,.009,8,24),new oe({color:"#bce875",emissive:"#739c35",emissiveIntensity:.65}));
     exhaustHighlight.position.z=.175;exhaustHighlight.visible=!1;exhaustAssembly.add(exhaustHighlight);
-    const exhaustTips = [];
-    const addTip = (x,z) => { const tip = new wn; tip.name="exhaust tip"; tip.position.set(x,0,z); exhaustAssembly.add(tip); exhaustTips.push(tip); return tip; };
-    // Ponteira central (stock/street) e duas ponteiras laterais (circuito/race); visibilidade ajustada em ag().
-    addTip(0,.18); addTip(-.24,.16); addTip(.24,.16);
-    const C = exhaustTips[0];
+    const C = new wn; C.name="exhaust tip"; C.position.z=.18; exhaustAssembly.add(C);
     const upgradeGearbox=new ce(new Xe(.28,.21,.48),engine2jz.parts.materials.transmission);
     upgradeGearbox.name="Transmissão";upgradeGearbox.position.set(.33,.31,.20);o.add(upgradeGearbox);
     const tireHighlights=[], tireUpgradeStripes=[];
@@ -31843,7 +31835,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     }
     const V = {
         model: o,
-        cabin, hood, engine2jz, exhaustAssembly, upgradeExhaust, exhaustMouth, upgradeGearbox, exhaustHighlight, tireHighlights, tireUpgradeStripes, exhaustTips,
+        cabin, hood, engine2jz, exhaustAssembly, upgradeExhaust, exhaustMouth, upgradeGearbox, exhaustHighlight, tireHighlights, tireUpgradeStripes,
         decalGroup, decalCanvas, decalTexture, decalName: null, bodyFrontNose, bodyFrontGrille, bodyFrontBumper,
         group: P,
         chassis: E,
@@ -31863,7 +31855,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
         setNight: G => {},
         setLamps: (G, j) => {},
         setHazards: (G, j) => {},
-        exhaustTip: C, exhaustTips
+        exhaustTip: C
     };
     P.add(V.shadows.group), ag(V, t, p), applyLivery(V, {paint:s,secondPaint:"black",livery:"empty",pilotName:""}), applyMechanicalUpgrades(V, hu);
     let lampsOn = !1, isNight = !1;
@@ -36852,7 +36844,7 @@ class _D {
         const h = o.shiftPulse > 0;
         h && (o.shiftPulse = 0);
         const d = Mi.clamp((o.rpm - 3200) / 4600, 0, 1);
-        const tips = this.car.exhaustTips ? this.car.exhaustTips.filter(t => t.visible) : [this.car.exhaustTip];
+        const tips = [this.car.exhaustTip];
         const burstFrom = (x, strength) => { this.flames.burst(x, this.roadBack, this.roadUp, strength); };
         if ((h || u && d > .45) && this.flameCooldown <= 0 && this.stats.speed > 4) {
             const _ = Mi.clamp(h ? a : a * (.5 + d * .55) * .7, .18, 1);
