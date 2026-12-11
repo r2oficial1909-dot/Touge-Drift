@@ -34627,7 +34627,7 @@ function eD(s) {
     e.putImageData(a, 0, 0), e.fillStyle = "rgba(24,28,32,0.18)";
     for (const l of [36, 92, 164, 220]) e.fillRect(l - 14, 0, 28, 256);
     const o = new Hn(t);
-    return o.wrapS = o.wrapT = ja, o.colorSpace = un, o
+    return o.wrapS = o.wrapT = ja, o.anisotropy = 4, o.colorSpace = un, o
 }
 
 function xy(s, t, e, a, o, l) {
@@ -34860,8 +34860,10 @@ function rD(s, t, e) {
     A.repeat.set(2, 1);
     const M = new oe({
             map: A,
-            roughness: .42,
-            metalness: .22,
+            roughness: .85,
+            metalness: .02,
+            bumpMap: e === "high" ? A : null,
+            bumpScale: .035,
             color: "#d8d7d0"
         }),
         b = ka(-u, u, .02, M, .35);
@@ -35738,8 +35740,14 @@ function lD(s, t = 55, e = 24) {
         l.data[h] = d, l.data[h + 1] = d + 3, l.data[h + 2] = d + 2, l.data[h + 3] = 255
     }
     o.putImageData(l, 0, 0);
+    // Fine aggregate and soft, low-contrast worn patches instead of flat noise.
+    for (let i = 0; i < 900; i++) {
+        const x = s() * 256, y = s() * 256, size = .4 + s() * 1.5;
+        o.fillStyle = s() > .55 ? "rgba(210,210,195,.14)" : "rgba(15,20,20,.16)";
+        o.fillRect(x, y, size, size);
+    }
     const u = new Hn(a);
-    return u.wrapS = u.wrapT = ja, u.colorSpace = un, u
+    return u.wrapS = u.wrapT = ja, u.anisotropy = 4, u.colorSpace = un, u
 }
 
 function cD(s, t, e) {
@@ -35766,25 +35774,28 @@ function cD(s, t, e) {
     const x = e === "high" ? new oe({
             vertexColors: !0,
             roughness: 1,
-            flatShading: !0
+            flatShading: !1
         }) : new x0({
             vertexColors: !0,
             flatShading: !0
         }),
         _ = new ce(u, x);
     _.name = "Terreno Akina", _.receiveShadow = !0, o.add(_), a.push(u, _.material);
+    const asphaltTexture = lD(t);
     const v = Sl(-9.1, 9.1, -.13, new oe({
             color: "#777d6c",
             roughness: 1,
             side: Dn
         })),
         y = Sl(-Bl, Bl, .02, new oe({
-            map: lD(t),
-            roughness: .95,
+            map: asphaltTexture,
+            bumpMap: e === "high" ? asphaltTexture : null,
+            bumpScale: .035,
+            roughness: .9,
             side: Dn
         }));
     v.name = "Acostamento Akina"; y.name = "Asfalto Akina";
-    o.add(v, y), a.push(v.geometry, y.geometry, v.material, y.material);
+    o.add(v, y), a.push(v.geometry, y.geometry, v.material, y.material, asphaltTexture);
     // Sample the whole width, not just the edges: the dirt and the asphalt then
     // agree in height through the junction instead of interpenetrating/flickering.
     const dirtPositions = [], dirtUV = [], dirtIndices = [], dirtColors = [], columns = 13;
@@ -36678,6 +36689,67 @@ class WeatherSystem {
     }
 }
 
+// Free-roam presence uses a lightweight relay; no account or multiplayer menu is needed.
+class FreeRoamPeers {
+    constructor(engine) {
+        this.engine = engine; this.peers = new Map(); this.closed = false; this.lastSend = 0;
+        this.connect();
+    }
+    connect() {
+        if (this.closed || (!window.TOUGE_MULTIPLAYER_URL && !(window.TOUGE_SUPABASE && window.TougeRealtime))) return;
+        let socket;
+        try { socket = window.TOUGE_MULTIPLAYER_URL ? new WebSocket(window.TOUGE_MULTIPLAYER_URL) : new window.TougeRealtime(this.engine.activeTrackId); } catch (_) { return; }
+        this.socket = socket;
+        socket.onopen = () => socket.send(JSON.stringify({type: "join", track: this.engine.activeTrackId}));
+        socket.onmessage = event => {
+            let msg; try { msg = JSON.parse(event.data); } catch (_) { return; }
+            if (typeof msg.id !== "string" || msg.id.length > 64) return;
+            if (msg.type === "leave") { this.remove(msg.id); return; }
+            if (msg.type !== "state" || !Array.isArray(msg.p) || msg.p.length !== 3 || !msg.p.every(n => Number.isFinite(n) && Math.abs(n) < 100000) || !Array.isArray(msg.q) || msg.q.length !== 4 || !msg.q.every(n => Number.isFinite(n) && Math.abs(n) <= 1.01) || Math.abs(Math.hypot(...msg.q) - 1) > .05) return;
+            let peer = this.peers.get(msg.id);
+            if (!peer) {
+                if (this.peers.size >= 15) return;
+                const car = RM("panda", kl, "stock", "low");
+                car.group.position.fromArray(msg.p); car.group.quaternion.fromArray(msg.q);
+                car.group.traverse(obj => { obj.castShadow = false; });
+                this.engine.scene.add(car.group);
+                peer = {car, position: new k(), quaternion: car.group.quaternion.clone(), seen: 0};
+                this.peers.set(msg.id, peer);
+            }
+            peer.position.fromArray(msg.p); peer.quaternion.fromArray(msg.q).normalize(); peer.seen = performance.now();
+            peer.car.setLamps(msg.lamps === true, this.engine.night);
+            peer.car.brakeLight.emissiveIntensity = msg.brake ? 2.7 : .45;
+        };
+        socket.onclose = () => {
+            for (const id of this.peers.keys()) this.remove(id);
+            if (!this.closed) this.retry = setTimeout(() => this.connect(), 3000);
+        };
+        socket.onerror = () => socket.close();
+    }
+    update(now, dt) {
+        const socket = this.socket, car = this.engine.car;
+        if (socket && socket.readyState === WebSocket.OPEN && now - this.lastSend >= 200 && socket.bufferedAmount < 4096) {
+            this.lastSend = now;
+            socket.send(JSON.stringify({type: "state", p: car.group.position.toArray(), q: car.group.quaternion.toArray(), lamps: this.engine.lampsOn, brake: !!(this.engine.controls.brake || this.engine.controls.drift)}));
+        }
+        const alpha = 1 - Math.exp(-dt * 12);
+        for (const [id, peer] of this.peers) {
+            if (now - peer.seen > 10000) { this.remove(id); continue; }
+            if (peer.car.group.position.distanceToSquared(peer.position) > 400) peer.car.group.position.copy(peer.position);
+            else peer.car.group.position.lerp(peer.position, alpha);
+            peer.car.group.quaternion.slerp(peer.quaternion, alpha);
+        }
+    }
+    remove(id) {
+        const peer = this.peers.get(id); if (!peer) return;
+        this.engine.scene.remove(peer.car.group); CM(peer.car.group); this.peers.delete(id);
+    }
+    dispose() {
+        this.closed = true; clearTimeout(this.retry);
+        if (this.socket) this.socket.close();
+        for (const id of this.peers.keys()) this.remove(id);
+    }
+}
 class _D {
     renderer;
     scene = new RS;
@@ -36776,7 +36848,7 @@ class _D {
             antialias: e.quality === "high",
             powerPreference: "high-performance",
             stencil: !1
-        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.05, this.renderer.shadowMap.enabled = e.quality === "high", this.renderer.shadowMap.type = El, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 3), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 1.4, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = RM(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), applyMechanicalUpgrades(this.car, this.mode === "campaign" ? u : hu), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
+        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.05, this.renderer.shadowMap.enabled = e.quality === "high", this.renderer.shadowMap.type = El, this.renderer.shadowMap.autoUpdate = !1, this.renderer.shadowMap.needsUpdate = !0, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 3), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 1.4, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = RM(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), applyMechanicalUpgrades(this.car, this.mode === "campaign" ? u : hu), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
         for (const T of [-1, 1]) {
             const C = new tT("#ffeccb", 0, 70, .52, .45, 1);
             C.position.set(T * .52, .7, -2.05);
@@ -36812,7 +36884,7 @@ class _D {
         this.weatherSystem = new WeatherSystem(this.scene, this.car);
         this.setHeadlightColor(e.headlight || "warm"), this.flames.setAppearance(e.flameColor || "orange", e.flameIntensity ?? 100), this.applyTimeOfDay();
         this.tireMarks = new TireMarkSystem(this.scene);
-        this.resetVehicle(!0), this.resizeObserver = new ResizeObserver(() => this.resize()), this.resizeObserver.observe(t), this.resize(), this.frame = requestAnimationFrame(this.animate)
+        this.resetVehicle(!0), this.multiplayer = this.mode === "free" ? new FreeRoamPeers(this) : null, this.resizeObserver = new ResizeObserver(() => this.resize()), this.resizeObserver.observe(t), this.resize(), this.frame = requestAnimationFrame(this.animate)
     }
     resize() {
         const t = this.host.clientWidth,
@@ -36905,7 +36977,7 @@ class _D {
         wM(this.car, t)
     }
     setTrack(t) {
-        t !== this.activeTrackId && (this.tireMarks.clear(), this.activeTrackId = t, M0(t), this.kind = Sy[t], this.teardownWorld(), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.weatherSystem.rebuildPuddles(), this.applyTimeOfDay(), this.resetVehicle(!0))
+        t !== this.activeTrackId && (this.multiplayer?.dispose(), this.tireMarks.clear(), this.activeTrackId = t, M0(t), this.kind = Sy[t], this.teardownWorld(), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.weatherSystem.rebuildPuddles(), this.applyTimeOfDay(), this.resetVehicle(!0), this.multiplayer = this.mode === "free" ? new FreeRoamPeers(this) : null)
     }
     teardownWorld() {
         if (this.world.dispose(), this.traffic) {
@@ -37167,7 +37239,7 @@ class _D {
             this.gaugeElapsed = 0
         }
         const S = 44 / Rm;
-        this.sun.target.position.set(Math.round(this.x / S) * S, Math.round(this.y / S) * S, Math.round(this.z / S) * S), this.sun.position.copy(this.sun.target.position).add(wm), this.shadowElapsed += t, (t === 0 || this.shadowElapsed >= 1 / 30) && (o.shadows.update(o.group.quaternion, o.chassis, wm, this.renderer.shadowMap.enabled, this.localGroundHeight), this.shadowElapsed = 0), this.updateLightReflections()
+        this.sun.target.position.set(Math.round(this.x / S) * S, Math.round(this.y / S) * S, Math.round(this.z / S) * S), this.sun.position.copy(this.sun.target.position).add(wm), this.shadowElapsed += t, (t === 0 || this.shadowElapsed >= 1 / 30) && (o.shadows.update(o.group.quaternion, o.chassis, wm, this.renderer.shadowMap.enabled, this.localGroundHeight), this.renderer.shadowMap.needsUpdate = !0, this.shadowElapsed = 0), this.updateLightReflections()
     }
     localGroundHeight = (t, e) => {
         const a = this.x + this.roadRight.x * t + this.roadBack.x * e,
@@ -37236,9 +37308,9 @@ class _D {
         if (this.disposed) return;
         const e = this.lastTime ? (t - this.lastTime) / 1e3 : 1 / 60,
             a = Math.min(e, .1);
-        if (this.lastTime = t, this.fpsElapsed += e, this.fpsFrames++, this.qualityElapsed += e, this.fpsElapsed >= .5 && (this.stats.fps = Math.round(this.fpsFrames / this.fpsElapsed), this.fpsElapsed = 0, this.fpsFrames = 0), this.settings.quality === "auto" && this.qualityElapsed >= 2.5 && !this.paused) {
+        if (this.lastTime = t, this.fpsElapsed += e, this.fpsFrames++, this.qualityElapsed += e, this.fpsElapsed >= .5 && (this.stats.fps = Math.round(this.fpsFrames / this.fpsElapsed), this.fpsElapsed = 0, this.fpsFrames = 0), (this.settings.quality === "auto" || this.settings.quality === "high") && this.qualityElapsed >= 2.5 && !this.paused) {
             const o = this.stats.fps;
-            o > 0 && o < 46 ? this.renderScale = Math.max(.5, this.renderScale - .08) : o >= 57 && (this.renderScale = Math.min(1, this.renderScale + .04)), this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1) * this.renderScale), this.stats.renderScale = Math.round(this.renderScale * 100), this.qualityElapsed = 0
+            o > 0 && o < 46 ? this.renderScale = Math.max(this.settings.quality === "high" ? .7 : .5, this.renderScale - .08) : o >= 57 && (this.renderScale = Math.min(1, this.renderScale + .04)), this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.settings.quality === "high" ? 1.25 : 1) * this.renderScale), this.stats.renderScale = Math.round(this.renderScale * 100), this.qualityElapsed = 0
         }
         if (!this.paused && !this.finished) {
             for (this.accumulator += a; this.accumulator >= Tm && !this.finished;) this.updatePhysics(Tm, !1), this.accumulator -= Tm;
@@ -37246,10 +37318,10 @@ class _D {
                 ...this.stats
             }), this.uiTime = 0)
         }
-        this.audio.update(Math.hypot(this.vx, this.vz), this.controls.throttle, this.stats.drifting, this.settings, this.paused, this.dynamics.rpm, this.exhaustStage, this.stats.driftAngle), this.camera.updateMatrixWorld(), this.smoke.sync(this.camera), this.renderer.render(this.scene, this.camera), this.frame = requestAnimationFrame(this.animate)
+        this.multiplayer?.update(t, a), this.audio.update(Math.hypot(this.vx, this.vz), this.controls.throttle, this.stats.drifting, this.settings, this.paused, this.dynamics.rpm, this.exhaustStage, this.stats.driftAngle), this.camera.updateMatrixWorld(), this.smoke.sync(this.camera), this.renderer.render(this.scene, this.camera), this.frame = requestAnimationFrame(this.animate)
     };
     dispose() {
-        this.disposed = !0, cancelAnimationFrame(this.frame), this.resizeObserver.disconnect(), this.envLighting.dispose(this.scene), this.smoke.dispose(), this.flames.dispose(), this.sparks.dispose(), this.audio.dispose(), this.sun.shadow.dispose(), CM(this.scene), this.renderer.dispose(), this.renderer.forceContextLoss(), this.renderer.domElement.remove()
+        this.disposed = !0, this.multiplayer?.dispose(), cancelAnimationFrame(this.frame), this.resizeObserver.disconnect(), this.envLighting.dispose(this.scene), this.smoke.dispose(), this.flames.dispose(), this.sparks.dispose(), this.audio.dispose(), this.sun.shadow.dispose(), CM(this.scene), this.renderer.dispose(), this.renderer.forceContextLoss(), this.renderer.domElement.remove()
     }
 }
 const ef = {
