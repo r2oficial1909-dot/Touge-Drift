@@ -36001,7 +36001,7 @@ function fD(s, t, e, a) {
     const o = Am((t - 7) / (mo[0] - 7)),
         l = Am((t - mo[1]) / (80 - mo[1])),
         u = (.35 + .65 * o) * (1 - .88 * l) * (1 - .35 * Am((Math.abs(e) - 1.5) / 1.1));
-    return (34 + Math.min(32, s) * 14) * u * a
+    return (15 + Math.min(32, s) * 6) * u * a
 }
 
 function yy(s) {
