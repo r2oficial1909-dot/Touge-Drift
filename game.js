@@ -29307,7 +29307,8 @@ const b0 = {
         boost: 0,
         traffic: [],
         fps: 0,
-        renderScale: 100
+        renderScale: 100,
+        wallDistance: 999
     },
     Nf = () => ({
         throttle: !1,
@@ -37535,6 +37536,9 @@ function yD({
                 }), G && l.turbo > 0 && g.jsxs("span", {
                     className: "turbo-readout",
                     children: ["TURBO ", a.boost.toFixed(2).replace(".", ","), " BAR"]
+                })], a.wallDistance < 5 && g.jsxs("div", {
+                    className: "wall-distance",
+                    children: [g.jsx("span", {children: "PAREDE"}), g.jsx("strong", {children: String(Math.round(a.wallDistance * 100)).padStart(3, "0")}), g.jsx("span", {children: "CM"})]
                 })]
             }), !s.mobile && g.jsxs("div", {
                 className: "game-key-hints",
