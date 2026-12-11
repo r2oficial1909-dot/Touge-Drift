@@ -29744,17 +29744,6 @@ function claimMission(s, id) {
     };
 }
 
-function claimMission(s, id) {
-    const m = s.missions[id];
-    if (!m || m.claimed || !m.completed) return s;
-    return {
-        ...s,
-        balance: Cl(s.balance + m.reward),
-        earned: Cl(s.earned + m.reward),
-        missions: {...s.missions, [id]: {...m, claimed: !0}}
-    };
-}
-
 function xN(s, t, e = s.upgrades[t]) {
     const a = s.upgrades[t],
         o = po[t].prices[a];
