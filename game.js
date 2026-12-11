@@ -37272,7 +37272,7 @@ function yD({
         if (!T.current) return;
         let j;
         try {
-            j = new _D(T.current, s, t, W => C.current.onStats(W), W => C.current.onEarn(W), l, u, h, d, zr, _), v.current = j, E(!0)
+            j = new _D(T.current, {...s, missions: s.missions || {}}, t, W => C.current.onStats(W), W => C.current.onEarn(W), l, u, h, d, zr, _), v.current = j, E(!0)
         } catch (W) {
             console.error("Unable to initialize 3D renderer:", W), H(!0);
             return
