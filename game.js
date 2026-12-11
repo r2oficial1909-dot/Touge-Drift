@@ -29677,8 +29677,12 @@ const fN = () => ({
     },
     ownedLooks: [],
     wheelStyle: "stock",
-    ownedWheels: ["stock"]
-});
+    ownedWheels: ["stock"],
+    missions: {
+        "drift-2500": {target: 2500, reward: 1000, completed: !1, claimed: !1, progress: 0},
+        "drift-10000": {target: 10000, reward: 5000, completed: !1, claimed: !1, progress: 0},
+        "drift-50000": {target: 50000, reward: 10000, completed: !1, claimed: !1, progress: 0}
+    }});
 
 function dN(s) {
     const t = {
@@ -29693,7 +29697,8 @@ function pN() {
     try {
         const t = JSON.parse(localStorage.getItem(fM) || "null");
         if (!t || typeof t != "object") return s;
-        s.balance = Cl(t.balance), s.earned = Math.max(s.balance, Cl(t.earned)), s.upgrades = SM(t.upgrades);
+        s.balance = Cl(t.balance), s.earned = Math.max(s.balance, Cl(t.earned)), s.upgrades = SM(t.upgrades),
+        s.missions = t.missions && typeof t.missions == "object" ? {...s.missions, ...t.missions} : s.missions;
         const e = Array.isArray(t.ownedLooks) ? t.ownedLooks.filter(l => {
             if (typeof l != "string") return !1;
             const [u, h] = l.split(":");
