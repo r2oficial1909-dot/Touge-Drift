@@ -29733,6 +29733,17 @@ function gN(s, t) {
     } : s
 }
 
+function claimMission(s, id) {
+    const m = s.missions[id];
+    if (!m || m.claimed || !m.completed) return s;
+    return {
+        ...s,
+        balance: Cl(s.balance + m.reward),
+        earned: Cl(s.earned + m.reward),
+        missions: {...s.missions, [id]: {...m, claimed: !0}}
+    };
+}
+
 function xN(s, t, e = s.upgrades[t]) {
     const a = s.upgrades[t],
         o = po[t].prices[a];
@@ -36948,7 +36959,30 @@ class _D {
     }
     bankDrift(t) {
         const e = Math.floor(this.stats.driftPoints);
-        this.mode === "campaign" && t && e > 0 && (this.stats.score += e, this.onEarn(e), this.stats.message = `+${zn(e)} NA CARTEIRA${this.stats.cleanBonus>0?" · LINHA LIMPA":""}`, this.messageTime = 2), this.stats.driftPoints = 0, this.stats.multiplier = 1, this.stats.drifting = !1, this.driftTime = this.driftGrace = this.basePoints = 0, this.stats.cleanSeconds = this.stats.cleanBonus = this.stats.linkRemaining = 0
+        this.mode === "campaign" && t && e > 0 && (this.stats.score += e, this.onEarn(e), this.stats.message = `+${zn(e)} NA CARTEIRA${this.stats.cleanBonus>0?" · LINHA LIMPA":""}`, this.messageTime = 2), this.updateMissionProgress(e), this.stats.driftPoints = 0, this.stats.multiplier = 1, this.stats.drifting = !1, this.driftTime = this.driftGrace = this.basePoints = 0, this.stats.cleanSeconds = this.stats.cleanBonus = this.stats.linkRemaining = 0
+    }
+    updateMissionProgress(points) {
+        if (this.mode !== "campaign") return;
+        const m = this.settings.missions;
+        if (!m) return;
+        let changed = !1;
+        for (const id of Object.keys(m)) {
+            const mission = m[id];
+            if (!mission.completed && mission.progress < mission.target) {
+                mission.progress = Math.min(mission.target, mission.progress + points);
+                if (mission.progress >= mission.target) mission.completed = !0;
+                changed = !0;
+            }
+        }
+        if (changed) this.onEarn(0);
+    }
+    claimMission(id) {
+        const m = this.settings.missions[id];
+        if (!m || m.claimed || !m.completed) return;
+        m.claimed = !0;
+        this.onEarn(m.reward);
+        this.stats.message = `+${zn(m.reward)} MISSÃO CUMPRIDA`;
+        this.messageTime = 2;
     }
     snapshot() {
         return {
