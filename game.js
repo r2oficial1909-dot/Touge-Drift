@@ -36986,7 +36986,7 @@ class _D {
         const _ = f.point,
             v = Zn[f.index],
             y = (this.x - _.x) * v.x + (this.z - _.z) * v.z;
-        this.collisionCooldown = Math.max(0, this.collisionCooldown - t), this.guardrailSparkCooldown = Math.max(0, this.guardrailSparkCooldown - t), this.resolveGuardrail(v.x, v.z, y), co(this.x, this.z, this.nearestIndex, this.surface), stepVehicleGravity(this, this.surface.height, this.vx * this.surface.slopeX + this.vz * this.surface.slopeZ, t);
+        this.collisionCooldown = Math.max(0, this.collisionCooldown - t), this.guardrailSparkCooldown = Math.max(0, this.guardrailSparkCooldown - t), this.resolveGuardrail(v.x, v.z, y), co(this.x, this.z, this.nearestIndex, this.surface), this.stats.wallDistance = (() => { const d = dirtContact(this.x, this.z); return d && d.distance < 8 ? d.distance : (Xi(this.x, this.z, this.nearestIndex) || {distance:0}).distance })(), stepVehicleGravity(this, this.surface.height, this.vx * this.surface.slopeX + this.vz * this.surface.slopeZ, t);
         const S = -this.vx * Math.sin(this.yaw) - this.vz * Math.cos(this.yaw),
             A = this.vx * Math.cos(this.yaw) - this.vz * Math.sin(this.yaw),
             b = Math.atan2(Math.abs(A), Math.max(1, Math.abs(S))) * 180 / Math.PI,
@@ -37535,6 +37535,9 @@ function yD({
                 }), G && l.turbo > 0 && g.jsxs("span", {
                     className: "turbo-readout",
                     children: ["TURBO ", a.boost.toFixed(2).replace(".", ","), " BAR"]
+                })], a.wallDistance < 5 && g.jsxs("div", {
+                    className: "wall-distance",
+                    children: [g.jsx("span", {children: "PAREDE"}), g.jsx("strong", {children: String(Math.round(a.wallDistance * 100)).padStart(3, "0")}), g.jsx("span", {children: "CM"})]
                 })]
             }), !s.mobile && g.jsxs("div", {
                 className: "game-key-hints",
