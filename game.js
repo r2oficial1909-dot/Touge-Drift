@@ -29464,48 +29464,48 @@ const Cr = s => Math.floor(s).toLocaleString("pt-BR"),
             label: "Para-choque dianteiro",
             description: "Um queixo mais baixo, com splitter e defletores para mudar a frente do AE86.",
             prices: {
-                street: 320,
-                race: 760
+                street: 950,
+                race: 2300
             }
         },
         rearBumper: {
             label: "Para-choque traseiro",
             description: "Saia traseira esportiva com difusor e acabamento inspirado nos carros de pista.",
             prices: {
-                street: 300,
-                race: 720
+                street: 900,
+                race: 2200
             }
         },
         sideSkirts: {
             label: "Saias laterais",
             description: "Alonga a silhueta entre as caixas de roda e conecta os dois para-choques.",
             prices: {
-                street: 260,
-                race: 620
+                street: 800,
+                race: 1900
             }
         },
         spoiler: {
             label: "Aerofólio",
             description: "Ducktail discreto no porta-malas ou asa de drift bem grande estilo Rocket Bunny, com o mesmo ajuste de pintura.",
             prices: {
-                street: 350,
-                race: 840
+                street: 1050,
+                race: 2500
             }
         },
         hood: {
             label: "Capô",
             description: "Capô com vincos e entradas de ar, disponível em acabamento pintado ou carbono.",
             prices: {
-                street: 340,
-                race: 820
+                street: 1000,
+                race: 2450
             }
         },
         fenders: {
             label: "Fenders (Pandem)",
             description: "Overfender Street / Mild Wide com arcos contínuos e alargamento suave, sem blocos soltos.",
             prices: {
-                street: 480,
-                race: 1150
+                street: 1450,
+                race: 3500
             }
         }
     },
@@ -29557,49 +29557,49 @@ const Cr = s => Math.floor(s).toLocaleString("pt-BR"),
             label: "Motor",
             system: "2JZ / SEIS CILINDROS EM LINHA",
             description: "A preparação do bloco aumenta a potência em toda a faixa de giro.",
-            prices: [300, 850, 1800]
+            prices: [900, 2600, 5500]
         },
         turbo: {
             label: "Turbo",
             system: "SOBREALIMENTAÇÃO",
             description: "A pressão cresce com o acelerador e entrega mais força nas retomadas.",
-            prices: [600, 1500, 3300]
+            prices: [1800, 4500, 10000]
         },
         transmission: {
             label: "Transmissão",
             system: "CÂMBIO / 5 MARCHAS",
             description: "Relações mais longas e menos interrupção de torque a cada troca.",
-            prices: [240, 650, 1400]
+            prices: [750, 2000, 4200]
         },
         tires: {
             label: "Pneus",
             system: "CONTATO / ASFALTO",
             description: "Mais aderência lateral para sustentar a linha e recuperar a traseira.",
-            prices: [150, 450, 950]
+            prices: [450, 1400, 2900]
         },
         exhaust: {
             label: "Escapamento",
             system: "FLUXO DE ESCAPE",
             description: "Menor restrição no escape libera potência em alta e muda o timbre do motor.",
-            prices: [220, 640, 1450]
+            prices: [700, 2000, 4500]
         },
         pistons: {
             label: "Pistões",
             system: "CONJUNTO INTERNO",
             description: "O conjunto forjado aumenta o torque em baixa e média rotação.",
-            prices: [390, 1050, 2400]
+            prices: [1200, 3200, 7200]
         },
         intake: {
             label: "Entrada de ar",
             system: "ADMISSÃO",
             description: "A admissão responde mais rápido ao pedal, inclusive nas correções de drift.",
-            prices: [90, 290, 680]
+            prices: [280, 900, 2100]
         },
         camshaft: {
             label: "Comando de válvulas",
             system: "CABEÇOTE",
             description: "Mais potência em alta rotação e uma faixa de giro maior em cada marcha.",
-            prices: [450, 1200, 2700]
+            prices: [1400, 3700, 8200]
         }
     },
     Lf = Object.keys(po),
@@ -29677,8 +29677,12 @@ const fN = () => ({
     },
     ownedLooks: [],
     wheelStyle: "stock",
-    ownedWheels: ["stock"]
-});
+    ownedWheels: ["stock"],
+    missions: {
+        "drift-2500": {target: 2500, reward: 1000, completed: !1, claimed: !1, progress: 0},
+        "drift-10000": {target: 10000, reward: 5000, completed: !1, claimed: !1, progress: 0},
+        "drift-50000": {target: 50000, reward: 10000, completed: !1, claimed: !1, progress: 0}
+    }});
 
 function dN(s) {
     const t = {
@@ -29693,7 +29697,8 @@ function pN() {
     try {
         const t = JSON.parse(localStorage.getItem(fM) || "null");
         if (!t || typeof t != "object") return s;
-        s.balance = Cl(t.balance), s.earned = Math.max(s.balance, Cl(t.earned)), s.upgrades = SM(t.upgrades);
+        s.balance = Cl(t.balance), s.earned = Math.max(s.balance, Cl(t.earned)), s.upgrades = SM(t.upgrades),
+        s.missions = t.missions && typeof t.missions == "object" ? {...s.missions, ...t.missions} : s.missions;
         const e = Array.isArray(t.ownedLooks) ? t.ownedLooks.filter(l => {
             if (typeof l != "string") return !1;
             const [u, h] = l.split(":");
@@ -29726,6 +29731,17 @@ function gN(s, t) {
         balance: Cl(s.balance + e),
         earned: Cl(s.earned + e)
     } : s
+}
+
+function claimMission(s, id) {
+    const m = s.missions[id];
+    if (!m || m.claimed || !m.completed) return s;
+    return {
+        ...s,
+        balance: Cl(s.balance + m.reward),
+        earned: Cl(s.earned + m.reward),
+        missions: {...s.missions, [id]: {...m, claimed: !0}}
+    };
 }
 
 function xN(s, t, e = s.upgrades[t]) {
@@ -33196,6 +33212,8 @@ function JN() {
             P.current = St, yl(fM, St), _(St)
         }, []),
         pt = Ht.useCallback(St => $(gN(P.current, St)), [$]),
+        cm = Ht.useCallback(St => $(claimMission(P.current, St)), [$]),
+        
         W = (St, ne) => {
             const kt = P.current,
                 Ae = xN(kt, St, ne);
@@ -36001,7 +36019,7 @@ function fD(s, t, e, a) {
     const o = Am((t - 7) / (mo[0] - 7)),
         l = Am((t - mo[1]) / (80 - mo[1])),
         u = (.35 + .65 * o) * (1 - .88 * l) * (1 - .35 * Am((Math.abs(e) - 1.5) / 1.1));
-    return (34 + Math.min(32, s) * 14) * u * a
+    return (15 + Math.min(32, s) * 6) * u * a
 }
 
 function yy(s) {
@@ -36943,8 +36961,33 @@ class _D {
     }
     bankDrift(t) {
         const e = Math.floor(this.stats.driftPoints);
-        this.mode === "campaign" && t && e > 0 && (this.stats.score += e, this.onEarn(e), this.stats.message = `+${zn(e)} NA CARTEIRA${this.stats.cleanBonus>0?" · LINHA LIMPA":""}`, this.messageTime = 2), this.stats.driftPoints = 0, this.stats.multiplier = 1, this.stats.drifting = !1, this.driftTime = this.driftGrace = this.basePoints = 0, this.stats.cleanSeconds = this.stats.cleanBonus = this.stats.linkRemaining = 0
+        this.mode === "campaign" && t && e > 0 && (this.stats.score += e, this.onEarn(e), this.stats.message = `+${zn(e)} NA CARTEIRA${this.stats.cleanBonus>0?" · LINHA LIMPA":""}`, this.messageTime = 2), this.updateMissionProgress(e), this.stats.driftPoints = 0, this.stats.multiplier = 1, this.stats.drifting = !1, this.driftTime = this.driftGrace = this.basePoints = 0, this.stats.cleanSeconds = this.stats.cleanBonus = this.stats.linkRemaining = 0
     }
+    updateMissionProgress(points) {
+        if (this.mode !== "campaign") return;
+        const m = this.settings.missions;
+        if (!m) return;
+        let changed = !1;
+        for (const id of Object.keys(m)) {
+            const mission = m[id];
+            if (!mission.completed && mission.progress < mission.target) {
+                mission.progress = Math.min(mission.target, mission.progress + points);
+                if (mission.progress >= mission.target) mission.completed = !0;
+                changed = !0;
+            }
+        }
+        if (changed) this.onEarn(0);
+    }
+    claimMission(id) {
+        const m = this.settings.missions[id];
+        if (!m || m.claimed || !m.completed) return;
+        m.claimed = !0;
+        this.onEarn(m.reward);
+        this.stats.message = `+${zn(m.reward)} MISSÃO CUMPRIDA`;
+        this.messageTime = 2;
+    }
+
+
     snapshot() {
         return {
             ...this.stats
@@ -37028,7 +37071,7 @@ class _D {
             _ = Se.halfWidth * Math.abs(f) + Se.halfLength * Math.abs(x),
             v = Math.abs(a) + _ - (Bl + .51);
         const motion = Math.hypot(this.vx, this.vz);
-        if (v >= -.09 && motion > .05 && this.guardrailSparkCooldown <= 0 && this.y - this.surface.height < 1.1) {
+        if (v >= 0.35 && motion > .05 && this.guardrailSparkCooldown <= 0 && this.y - this.surface.height < 1.1) {
             const impact = Math.max(0, this.vx * t + this.vz * e), strength = Mi.clamp((impact + motion * .22) / 12, .16, 1);
             this.sparks.spawn(this.x + t * _, this.y + .45, this.z + e * _, -t, .35, -e, strength);
             this.guardrailSparkCooldown = .055
@@ -37254,7 +37297,7 @@ function yD({
         if (!T.current) return;
         let j;
         try {
-            j = new _D(T.current, s, t, W => C.current.onStats(W), W => C.current.onEarn(W), l, u, h, d, zr, _), v.current = j, E(!0)
+            j = new _D(T.current, {...s, missions: s.missions || {}}, t, W => C.current.onStats(W), W => C.current.onEarn(W), l, u, h, d, zr, _), v.current = j, E(!0)
         } catch (W) {
             console.error("Unable to initialize 3D renderer:", W), H(!0);
             return
