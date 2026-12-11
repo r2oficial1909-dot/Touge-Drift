@@ -37071,7 +37071,7 @@ class _D {
             _ = Se.halfWidth * Math.abs(f) + Se.halfLength * Math.abs(x),
             v = Math.abs(a) + _ - (Bl + .51);
         const motion = Math.hypot(this.vx, this.vz);
-        if (v >= -.09 && motion > .05 && this.guardrailSparkCooldown <= 0 && this.y - this.surface.height < 1.1) {
+        if (v >= 0.35 && motion > .05 && this.guardrailSparkCooldown <= 0 && this.y - this.surface.height < 1.1) {
             const impact = Math.max(0, this.vx * t + this.vz * e), strength = Mi.clamp((impact + motion * .22) / 12, .16, 1);
             this.sparks.spawn(this.x + t * _, this.y + .45, this.z + e * _, -t, .35, -e, strength);
             this.guardrailSparkCooldown = .055
