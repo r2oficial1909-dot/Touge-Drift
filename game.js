@@ -33212,6 +33212,7 @@ function JN() {
             P.current = St, yl(fM, St), _(St)
         }, []),
         pt = Ht.useCallback(St => $(gN(P.current, St)), [$]),
+        cm = Ht.useCallback(St => $(claimMission(P.current, St)), [$]),
         
         W = (St, ne) => {
             const kt = P.current,
