@@ -33213,9 +33213,6 @@ function JN() {
         }, []),
         pt = Ht.useCallback(St => $(gN(P.current, St)), [$]),
         cm = Ht.useCallback(St => $(claimMission(P.current, St)), [$]),
-        mm1 = x.missions && x.missions["drift-2500"] || {progress:0, completed:!1, claimed:!1},
-        mm2 = x.missions && x.missions["drift-10000"] || {progress:0, completed:!1, claimed:!1},
-        mm3 = x.missions && x.missions["drift-50000"] || {progress:0, completed:!1, claimed:!1},
 
         W = (St, ne) => {
             const kt = P.current,
@@ -33998,20 +33995,20 @@ function JN() {
                     children: [g.jsxs("div", {className: "mission-info",
                         children: [g.jsx("span", {children: "MISSÃO 1 · FÁCIL"}), g.jsx("strong", {children: "FAÇA 2.500 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 1.000"})]}),
                         g.jsxs("div", {className: "mission-progress",
-                            children: [g.jsx("span", {className: "mission-text", children: `${Math.min(mm1.progress||0,2500)} / 2.500`})]}),
-                        g.jsx("button", {className: `mission-btn ${mm1.claimed?"claimed":mm1.completed?"ready":"locked"}`, disabled: mm1.claimed || !mm1.completed, onClick: ()=>{ if(mm1.completed && !mm1.claimed) cm("drift-2500"); }, children: mm1.claimed?"RECEBIDO":mm1.completed?"RESGATAR":"EM ANDAMENTO"})]}),
+                            children: [g.jsx("span", {className: "mission-text", children: "0 / 2.500"})]}),
+                        g.jsx("button", {className: "mission-btn locked", disabled: !0, children: "EM ANDAMENTO"})]}),
                 g.jsx("div", {className: "mission-item",
                     children: [g.jsxs("div", {className: "mission-info",
                         children: [g.jsx("span", {children: "MISSÃO 2 · MÉDIO"}), g.jsx("strong", {children: "FAÇA 10.000 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 5.000"})]}),
                         g.jsxs("div", {className: "mission-progress",
-                            children: [g.jsx("span", {className: "mission-text", children: `${Math.min(mm2.progress||0,10000)} / 10.000`})]}),
-                        g.jsx("button", {className: `mission-btn ${mm2.claimed?"claimed":mm2.completed?"ready":"locked"}`, disabled: mm2.claimed || !mm2.completed, onClick: ()=>{ if(mm2.completed && !mm2.claimed) cm("drift-10000"); }, children: mm2.claimed?"RECEBIDO":mm2.completed?"RESGATAR":"EM ANDAMENTO"})]}),
+                            children: [g.jsx("span", {className: "mission-text", children: "0 / 10.000"})]}),
+                        g.jsx("button", {className: "mission-btn locked", disabled: !0, children: "EM ANDAMENTO"})]}),
                 g.jsx("div", {className: "mission-item",
                     children: [g.jsxs("div", {className: "mission-info",
                         children: [g.jsx("span", {children: "MISSÃO 3 · DIFÍCIL"}), g.jsx("strong", {children: "FAÇA 50.000 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 10.000"})]}),
                         g.jsxs("div", {className: "mission-progress",
-                            children: [g.jsx("span", {className: "mission-text", children: `${Math.min(mm3.progress||0,50000)} / 50.000`})]}),
-                        g.jsx("button", {className: `mission-btn ${mm3.claimed?"claimed":mm3.completed?"ready":"locked"}`, disabled: mm3.claimed || !mm3.completed, onClick: ()=>{ if(mm3.completed && !mm3.claimed) cm("drift-50000"); }, children: mm3.claimed?"RECEBIDO":mm3.completed?"RESGATAR":"EM ANDAMENTO"})]})]})]
+                            children: [g.jsx("span", {className: "mission-text", children: "0 / 50.000"})]}),
+                        g.jsx("button", {className: "mission-btn locked", disabled: !0, children: "EM ANDAMENTO"})]})]})]
         }), o === "records" && g.jsxs(lo, {
             title: "CADA CURVA CONTA.",
             eyebrow: "SEUS RECORDES",
