@@ -37592,7 +37592,7 @@ function yD({
                     }, (j, q) => g.jsx("i", {
                         className: q < Math.max(2, a.speed / 9) ? "lit" : ""
                     }, q))
-                }), G && l.turbo > 0 && g.jsxs("span", {
+                        }), G && l.turbo > 0 && g.jsxs("span", {
                     className: "turbo-readout",
                     children: ["TURBO ", a.boost.toFixed(2).replace(".", ","), " BAR"]
                 })]
