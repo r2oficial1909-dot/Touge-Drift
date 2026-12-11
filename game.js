@@ -29677,12 +29677,8 @@ const fN = () => ({
     },
     ownedLooks: [],
     wheelStyle: "stock",
-    ownedWheels: ["stock"],
-    missions: {
-        "drift-2500": {target: 2500, reward: 1000, completed: !1, claimed: !1, progress: 0},
-        "drift-10000": {target: 10000, reward: 5000, completed: !1, claimed: !1, progress: 0},
-        "drift-50000": {target: 50000, reward: 10000, completed: !1, claimed: !1, progress: 0}
-    }});
+    ownedWheels: ["stock"]
+});
 
 function dN(s) {
     const t = {
@@ -29697,8 +29693,7 @@ function pN() {
     try {
         const t = JSON.parse(localStorage.getItem(fM) || "null");
         if (!t || typeof t != "object") return s;
-        s.balance = Cl(t.balance), s.earned = Math.max(s.balance, Cl(t.earned)), s.upgrades = SM(t.upgrades),
-        s.missions = t.missions && typeof t.missions == "object" ? {...s.missions, ...t.missions} : s.missions;
+        s.balance = Cl(t.balance), s.earned = Math.max(s.balance, Cl(t.earned)), s.upgrades = SM(t.upgrades);
         const e = Array.isArray(t.ownedLooks) ? t.ownedLooks.filter(l => {
             if (typeof l != "string") return !1;
             const [u, h] = l.split(":");
@@ -29731,17 +29726,6 @@ function gN(s, t) {
         balance: Cl(s.balance + e),
         earned: Cl(s.earned + e)
     } : s
-}
-
-function claimMission(s, id) {
-    const m = s.missions[id];
-    if (!m || m.claimed || !m.completed) return s;
-    return {
-        ...s,
-        balance: Cl(s.balance + m.reward),
-        earned: Cl(s.earned + m.reward),
-        missions: {...s.missions, [id]: {...m, claimed: !0}}
-    };
 }
 
 function xN(s, t, e = s.upgrades[t]) {
@@ -33212,7 +33196,6 @@ function JN() {
             P.current = St, yl(fM, St), _(St)
         }, []),
         pt = Ht.useCallback(St => $(gN(P.current, St)), [$]),
-        cm = Ht.useCallback(St => $(claimMission(P.current, St)), [$]),
         W = (St, ne) => {
             const kt = P.current,
                 Ae = xN(kt, St, ne);
@@ -33988,26 +33971,9 @@ function JN() {
             children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
-            title: "MISSÕES", eyebrow: "CAMPANHA", onClose: () => { l(null); h("playing") }, className: "missions-modal",
-            children: [g.jsxs("div", {className: "missions-list",
-                children: [g.jsx("div", {className: "mission-item",
-                    children: [g.jsxs("div", {className: "mission-info",
-                        children: [g.jsx("span", {children: "MISSÃO 1 · FÁCIL"}), g.jsx("strong", {children: "FAÇA 2.500 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 1.000"})]}),
-                        g.jsxs("div", {className: "mission-progress",
-                            children: [g.jsx("span", {className: "mission-text", children: "0 / 2.500"})]}),
-                        g.jsx("button", {className: "mission-btn locked", children: "EM ANDAMENTO"})]}),
-                g.jsx("div", {className: "mission-item",
-                    children: [g.jsxs("div", {className: "mission-info",
-                        children: [g.jsx("span", {children: "MISSÃO 2 · MÉDIO"}), g.jsx("strong", {children: "FAÇA 10.000 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 5.000"})]}),
-                        g.jsxs("div", {className: "mission-progress",
-                            children: [g.jsx("span", {className: "mission-text", children: "0 / 10.000"})]}),
-                        g.jsx("button", {className: "mission-btn locked", children: "EM ANDAMENTO"})]}),
-                g.jsx("div", {className: "mission-item",
-                    children: [g.jsxs("div", {className: "mission-info",
-                        children: [g.jsx("span", {children: "MISSÃO 3 · DIFÍCIL"}), g.jsx("strong", {children: "FAÇA 50.000 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 10.000"})]}),
-                        g.jsxs("div", {className: "mission-progress",
-                            children: [g.jsx("span", {className: "mission-text", children: "0 / 50.000"})]}),
-                        g.jsx("button", {className: "mission-btn locked", children: "EM ANDAMENTO"})]})]})]
+            title: "MISSÕES", eyebrow: "EM BREVE", onClose: () => { l(null); h("playing") }, className: "missions-modal",
+            children: [g.jsx("p", {className: "coming-soon-copy", children: "EM BREVE"}),
+                g.jsx("button", {className: "primary-button modal-primary", onClick: () => { l(null); h("playing") }, children: "VOLTAR À PISTA"})]
         }), o === "records" && g.jsxs(lo, {
             title: "CADA CURVA CONTA.",
             eyebrow: "SEUS RECORDES",
@@ -36977,30 +36943,7 @@ class _D {
     }
     bankDrift(t) {
         const e = Math.floor(this.stats.driftPoints);
-        this.mode === "campaign" && t && e > 0 && (this.stats.score += e, this.onEarn(e), this.stats.message = `+${zn(e)} NA CARTEIRA${this.stats.cleanBonus>0?" · LINHA LIMPA":""}`, this.messageTime = 2), this.updateMissionProgress(e), this.stats.driftPoints = 0, this.stats.multiplier = 1, this.stats.drifting = !1, this.driftTime = this.driftGrace = this.basePoints = 0, this.stats.cleanSeconds = this.stats.cleanBonus = this.stats.linkRemaining = 0
-    }
-    updateMissionProgress(points) {
-        if (this.mode !== "campaign") return;
-        const m = this.settings.missions;
-        if (!m) return;
-        let changed = !1;
-        for (const id of Object.keys(m)) {
-            const mission = m[id];
-            if (!mission.completed && mission.progress < mission.target) {
-                mission.progress = Math.min(mission.target, mission.progress + points);
-                if (mission.progress >= mission.target) mission.completed = !0;
-                changed = !0;
-            }
-        }
-        if (changed) this.onEarn(0);
-    }
-    claimMission(id) {
-        const m = this.settings.missions[id];
-        if (!m || m.claimed || !m.completed) return;
-        m.claimed = !0;
-        this.onEarn(m.reward);
-        this.stats.message = `+${zn(m.reward)} MISSÃO CUMPRIDA`;
-        this.messageTime = 2;
+        this.mode === "campaign" && t && e > 0 && (this.stats.score += e, this.onEarn(e), this.stats.message = `+${zn(e)} NA CARTEIRA${this.stats.cleanBonus>0?" · LINHA LIMPA":""}`, this.messageTime = 2), this.stats.driftPoints = 0, this.stats.multiplier = 1, this.stats.drifting = !1, this.driftTime = this.driftGrace = this.basePoints = 0, this.stats.cleanSeconds = this.stats.cleanBonus = this.stats.linkRemaining = 0
     }
     snapshot() {
         return {
@@ -37043,7 +36986,7 @@ class _D {
         const _ = f.point,
             v = Zn[f.index],
             y = (this.x - _.x) * v.x + (this.z - _.z) * v.z;
-        this.collisionCooldown = Math.max(0, this.collisionCooldown - t), this.guardrailSparkCooldown = Math.max(0, this.guardrailSparkCooldown - t), this.resolveGuardrail(v.x, v.z, y), co(this.x, this.z, this.nearestIndex, this.surface), this.stats.wallDistance = (() => { const d = dirtContact(this.x, this.z); return d && d.distance < 8 ? d.distance : (Xi(this.x, this.z, this.nearestIndex) || {distance:0}).distance })(), stepVehicleGravity(this, this.surface.height, this.vx * this.surface.slopeX + this.vz * this.surface.slopeZ, t);
+        this.collisionCooldown = Math.max(0, this.collisionCooldown - t), this.guardrailSparkCooldown = Math.max(0, this.guardrailSparkCooldown - t), this.resolveGuardrail(v.x, v.z, y), co(this.x, this.z, this.nearestIndex, this.surface), stepVehicleGravity(this, this.surface.height, this.vx * this.surface.slopeX + this.vz * this.surface.slopeZ, t);
         const S = -this.vx * Math.sin(this.yaw) - this.vz * Math.cos(this.yaw),
             A = this.vx * Math.cos(this.yaw) - this.vz * Math.sin(this.yaw),
             b = Math.atan2(Math.abs(A), Math.max(1, Math.abs(S))) * 180 / Math.PI,
@@ -37085,7 +37028,7 @@ class _D {
             _ = Se.halfWidth * Math.abs(f) + Se.halfLength * Math.abs(x),
             v = Math.abs(a) + _ - (Bl + .51);
         const motion = Math.hypot(this.vx, this.vz);
-        if (v >= 0.35 && motion > .05 && this.guardrailSparkCooldown <= 0 && this.y - this.surface.height < 1.1) {
+        if (v >= -.09 && motion > .05 && this.guardrailSparkCooldown <= 0 && this.y - this.surface.height < 1.1) {
             const impact = Math.max(0, this.vx * t + this.vz * e), strength = Mi.clamp((impact + motion * .22) / 12, .16, 1);
             this.sparks.spawn(this.x + t * _, this.y + .45, this.z + e * _, -t, .35, -e, strength);
             this.guardrailSparkCooldown = .055
@@ -37311,7 +37254,7 @@ function yD({
         if (!T.current) return;
         let j;
         try {
-            j = new _D(T.current, {...s, missions: s.missions || {}}, t, W => C.current.onStats(W), W => C.current.onEarn(W), l, u, h, d, zr, _), v.current = j, E(!0)
+            j = new _D(T.current, s, t, W => C.current.onStats(W), W => C.current.onEarn(W), l, u, h, d, zr, _), v.current = j, E(!0)
         } catch (W) {
             console.error("Unable to initialize 3D renderer:", W), H(!0);
             return
@@ -37592,9 +37535,6 @@ function yD({
                 }), G && l.turbo > 0 && g.jsxs("span", {
                     className: "turbo-readout",
                     children: ["TURBO ", a.boost.toFixed(2).replace(".", ","), " BAR"]
-                })], a.wallDistance < 5 && g.jsxs("div", {
-                    className: "wall-distance",
-                    children: [g.jsx("span", {children: "PAREDE"}), g.jsx("strong", {children: String(Math.round(a.wallDistance * 100)).padStart(3, "0")}), g.jsx("span", {children: "CM"})]
                 })]
             }), !s.mobile && g.jsxs("div", {
                 className: "game-key-hints",
