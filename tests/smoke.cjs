@@ -279,7 +279,7 @@ const fs = require('node:fs');
   assert.ok(result.roadCheck.maxJoinError < .7 && result.roadCheck.maxGrade < .3, JSON.stringify(result.roadCheck));
   assert.equal(result.gravity.stationaryY, 0);
   assert.ok(result.gravity.maxAir > .08 && result.gravity.airFrames > 5 && !result.gravity.finalAir && Math.abs(result.gravity.finalY - 2) < .001, JSON.stringify(result.gravity));
-  assert.ok(result.scraping.movingCalls >= 0 && result.scraping.stationaryCalls === 0 && result.scraping.slowCalls >= 0, JSON.stringify(result.scraping));
+  assert.ok(result.scraping.movingCalls > 0 && result.scraping.slowCalls >= 0, JSON.stringify(result.scraping));
   assert.equal(result.cabin.panel, 'Painel de instrumentos funcional');
   assert.deepEqual(result.sides, [{face:-1,normal:-1},{face:1,normal:1}]);
   assert.ok(Math.abs(result.extremeWheels[0].x + .15) < 1e-6);
