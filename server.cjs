@@ -1,0 +1,50 @@
+// Static game server and ephemeral, room-based WebSocket relay.
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { WebSocketServer, WebSocket } = require('ws');
+const root = __dirname;
+const types = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.jpg':'image/jpeg','.ttf':'font/ttf','.png':'image/png','.mp3':'audio/mpeg','.ogg':'audio/ogg'};
+const server = http.createServer((req,res) => {
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+  let name;
+  try { name = decodeURIComponent(pathname === '/' ? '/index.html' : pathname); } catch { res.writeHead(400); return res.end(); }
+  const file = path.resolve(root, '.' + name);
+  // Only game assets are public, never repository internals or server code.
+  if (!file.startsWith(root + path.sep) || !(/^\/(index\.html|game\.js|multiplayer-config\.js|multiplayer-client\.js|styles\.css|favicon\.svg|fonts\/[^/]+|images\/[^/]+|audio\/[^/]+)$/.test(name))) { res.writeHead(404); return res.end(); }
+  fs.readFile(file, (err,data) => {
+    if (err) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, {'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'X-Content-Type-Options':'nosniff'}); res.end(data);
+  });
+});
+const wss = new WebSocketServer({ server, path: '/multiplayer', maxPayload: 1024 });
+const rooms = new Map();
+function send(ws, obj) { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); }
+function broadcast(room, obj, except) { for (const peer of room) if (peer !== except) send(peer, obj); }
+wss.on('connection', ws => {
+  ws.id = crypto.randomUUID(); ws.alive = true;
+  ws.on('pong', () => { ws.alive = true; });
+  ws.on('error', () => {});
+  ws.on('message', data => {
+    let msg; try { msg = JSON.parse(data.toString()); } catch { return; }
+    if (!ws.room) {
+      if (msg.type !== 'join' || typeof msg.track !== 'string' || !/^[a-z0-9_-]{1,32}$/i.test(msg.track)) return ws.close();
+      const room = rooms.get(msg.track) || new Set();
+      if (room.size >= 16) return ws.close(1008, 'Sala cheia');
+      rooms.set(msg.track, room); ws.room = room; ws.track = msg.track; room.add(ws);
+      for (const peer of room) if (peer !== ws && peer.state) send(ws, {type:'state', id:peer.id, ...peer.state});
+      return;
+    }
+    const now = Date.now();
+    if (msg.type !== 'state' || now - (ws.last || 0) < 45) return;
+    const p = msg.p, q = msg.q;
+    if (!Array.isArray(p) || p.length !== 3 || !p.every(n => Number.isFinite(n) && Math.abs(n) < 100000) || !Array.isArray(q) || q.length !== 4 || !q.every(n => Number.isFinite(n) && Math.abs(n) <= 1.01) || Math.abs(Math.hypot(...q) - 1) > .05) return;
+    ws.last = now; ws.state = {p, q, lamps: msg.lamps === true, brake: msg.brake === true};
+    broadcast(ws.room, {type:'state', id:ws.id, ...ws.state}, ws);
+  });
+  ws.on('close', () => { if (!ws.room) return; ws.room.delete(ws); broadcast(ws.room, {type:'leave', id:ws.id}); if (!ws.room.size) rooms.delete(ws.track); });
+});
+const heartbeat = setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) ws.terminate(); else { ws.alive = false; ws.ping(); } } }, 15000);
+wss.on('close', () => clearInterval(heartbeat));
+server.listen(Number(process.env.PORT) || 8000, '0.0.0.0', () => console.log('Touge Drift listening on port ' + (process.env.PORT || 8000)));

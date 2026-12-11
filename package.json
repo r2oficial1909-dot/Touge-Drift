@@ -1,6 +1,19 @@
 {
   "name": "touge-drift",
   "private": true,
-  "scripts": { "test": "node tests/smoke.cjs" },
-  "devDependencies": { "playwright-core": "1.57.0" }
+  "scripts": {
+    "test": "node tests/smoke.cjs",
+    "start": "node server.cjs",
+    "test:multiplayer": "node tests/multiplayer.cjs",
+    "build:multiplayer": "esbuild src/multiplayer-client.js --bundle --minify --format=iife --target=es2020 --outfile=multiplayer-client.js",
+    "test:realtime": "node tests/realtime-client.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "playwright-core": "1.57.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "ws": "^8.23.2"
+  }
 }
