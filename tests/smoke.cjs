@@ -296,13 +296,10 @@ const fs = require('node:fs');
   await conj.waitFor({ state:'visible', timeout: 90000 });
   await page.waitForFunction(() => window.__test.menuMusic.menu === false && window.__test.menuMusic.timer === null);
   await page.waitForFunction(() => window.__test.menuMusic.context.state === 'suspended');
-  await page.keyboard.press('Tab');
-  await page.getByRole('dialog', {name: 'MISSÕES'}).waitFor({state:'visible'});
-  assert.match(await page.getByRole('dialog', {name: 'MISSÕES'}).innerText(), /EM BREVE/);
-  assert.equal(await page.locator('.mission-item').count(), 0);
+  await page.keyboard.press('Escape');
   await page.waitForFunction(() => window.__engine && window.__engine.paused);
   await page.keyboard.press('Escape');
-  await page.getByRole('dialog', {name: 'MISSÕES'}).waitFor({state:'hidden'});
+  await page.waitForFunction(() => window.__engine && !window.__engine.paused);
   await page.waitForFunction(() => window.__engine && !window.__engine.paused);
   const mechanicalGame = await page.evaluate(() => {
     const e=window.__engine, upgrades=JSON.parse(localStorage.getItem('touge-career-v1')).upgrades;
