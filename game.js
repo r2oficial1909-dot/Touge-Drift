@@ -33185,10 +33185,9 @@ function JN() {
         yl(LM, S)
     }, [S]), Ht.useEffect(() => {
         const St = Ae => {
-                if (Ae.code === "Tab" && !Ae.repeat && u === "playing" && !o && !M && !(Ae.target instanceof HTMLInputElement) && !(Ae.target instanceof HTMLSelectElement)) {
-                    Ae.preventDefault(); h("paused"); l("missions"); return
+                if (Ae.code === "Escape" || o || M || (u === "playing" ? h("paused") : u === "paused" && h("playing"))) {
+                    if (Ae.code === "Escape") Ae.preventDefault()
                 }
-                Ae.code !== "Escape" || o || M || (u === "playing" ? h("paused") : u === "paused" && h("playing"))
             },
             ne = () => {
                 u === "playing" && h("paused")
