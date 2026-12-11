@@ -29307,7 +29307,8 @@ const b0 = {
         boost: 0,
         traffic: [],
         fps: 0,
-        renderScale: 100
+        renderScale: 100,
+        wallDistance: 999
     },
     Nf = () => ({
         throttle: !1,
@@ -33989,9 +33990,26 @@ function JN() {
             children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
-            title: "MISSÕES", eyebrow: "EM BREVE", onClose: () => { l(null); h("playing") }, className: "missions-modal",
-            children: [g.jsx("p", {className: "coming-soon-copy", children: "EM BREVE"}),
-                g.jsx("button", {className: "primary-button modal-primary", onClick: () => { l(null); h("playing") }, children: "VOLTAR À PISTA"})]
+            title: "MISSÕES", eyebrow: "CAMPANHA", onClose: () => { l(null); h("playing") }, className: "missions-modal",
+            children: [g.jsxs("div", {className: "missions-list",
+                children: [g.jsx("div", {className: "mission-item",
+                    children: [g.jsxs("div", {className: "mission-info",
+                        children: [g.jsx("span", {children: "MISSÃO 1 · FÁCIL"}), g.jsx("strong", {children: "FAÇA 2.500 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 1.000"})]}),
+                        g.jsxs("div", {className: "mission-progress",
+                            children: [g.jsx("span", {className: "mission-text", children: "0 / 2.500"})]}),
+                        g.jsx("button", {className: "mission-btn locked", disabled: !0, children: "EM ANDAMENTO"})]}),
+                g.jsx("div", {className: "mission-item",
+                    children: [g.jsxs("div", {className: "mission-info",
+                        children: [g.jsx("span", {children: "MISSÃO 2 · MÉDIO"}), g.jsx("strong", {children: "FAÇA 10.000 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 5.000"})]}),
+                        g.jsxs("div", {className: "mission-progress",
+                            children: [g.jsx("span", {className: "mission-text", children: "0 / 10.000"})]}),
+                        g.jsx("button", {className: "mission-btn locked", disabled: !0, children: "EM ANDAMENTO"})]}),
+                g.jsx("div", {className: "mission-item",
+                    children: [g.jsxs("div", {className: "mission-info",
+                        children: [g.jsx("span", {children: "MISSÃO 3 · DIFÍCIL"}), g.jsx("strong", {children: "FAÇA 50.000 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 10.000"})]}),
+                        g.jsxs("div", {className: "mission-progress",
+                            children: [g.jsx("span", {className: "mission-text", children: "0 / 50.000"})]}),
+                        g.jsx("button", {className: "mission-btn locked", disabled: !0, children: "EM ANDAMENTO"})]})]})]
         }), o === "records" && g.jsxs(lo, {
             title: "CADA CURVA CONTA.",
             eyebrow: "SEUS RECORDES",
@@ -37029,7 +37047,7 @@ class _D {
         const _ = f.point,
             v = Zn[f.index],
             y = (this.x - _.x) * v.x + (this.z - _.z) * v.z;
-        this.collisionCooldown = Math.max(0, this.collisionCooldown - t), this.guardrailSparkCooldown = Math.max(0, this.guardrailSparkCooldown - t), this.resolveGuardrail(v.x, v.z, y), co(this.x, this.z, this.nearestIndex, this.surface), stepVehicleGravity(this, this.surface.height, this.vx * this.surface.slopeX + this.vz * this.surface.slopeZ, t);
+        this.collisionCooldown = Math.max(0, this.collisionCooldown - t), this.guardrailSparkCooldown = Math.max(0, this.guardrailSparkCooldown - t), this.resolveGuardrail(v.x, v.z, y), co(this.x, this.z, this.nearestIndex, this.surface), this.stats.wallDistance = 999, stepVehicleGravity(this, this.surface.height, this.vx * this.surface.slopeX + this.vz * this.surface.slopeZ, t);
         const S = -this.vx * Math.sin(this.yaw) - this.vz * Math.cos(this.yaw),
             A = this.vx * Math.cos(this.yaw) - this.vz * Math.sin(this.yaw),
             b = Math.atan2(Math.abs(A), Math.max(1, Math.abs(S))) * 180 / Math.PI,
@@ -37578,6 +37596,9 @@ function yD({
                 }), G && l.turbo > 0 && g.jsxs("span", {
                     className: "turbo-readout",
                     children: ["TURBO ", a.boost.toFixed(2).replace(".", ","), " BAR"]
+                })], (a.wallDistance||999) < 5 && g.jsxs("div", {
+                    className: "wall-distance",
+                    children: [g.jsx("span", {children: "PAREDE"}), g.jsx("strong", {children: String(Math.round((a.wallDistance||0) * 100)).padStart(3, "0")}), g.jsx("span", {children: "CM"})]
                 })]
             }), !s.mobile && g.jsxs("div", {
                 className: "game-key-hints",
