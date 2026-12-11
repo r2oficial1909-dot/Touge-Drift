@@ -29557,49 +29557,49 @@ const Cr = s => Math.floor(s).toLocaleString("pt-BR"),
             label: "Motor",
             system: "2JZ / SEIS CILINDROS EM LINHA",
             description: "A preparação do bloco aumenta a potência em toda a faixa de giro.",
-            prices: [300, 850, 1800]
+            prices: [900, 2600, 5500]
         },
         turbo: {
             label: "Turbo",
             system: "SOBREALIMENTAÇÃO",
             description: "A pressão cresce com o acelerador e entrega mais força nas retomadas.",
-            prices: [600, 1500, 3300]
+            prices: [1800, 4500, 10000]
         },
         transmission: {
             label: "Transmissão",
             system: "CÂMBIO / 5 MARCHAS",
             description: "Relações mais longas e menos interrupção de torque a cada troca.",
-            prices: [240, 650, 1400]
+            prices: [750, 2000, 4200]
         },
         tires: {
             label: "Pneus",
             system: "CONTATO / ASFALTO",
             description: "Mais aderência lateral para sustentar a linha e recuperar a traseira.",
-            prices: [150, 450, 950]
+            prices: [450, 1400, 2900]
         },
         exhaust: {
             label: "Escapamento",
             system: "FLUXO DE ESCAPE",
             description: "Menor restrição no escape libera potência em alta e muda o timbre do motor.",
-            prices: [220, 640, 1450]
+            prices: [700, 2000, 4500]
         },
         pistons: {
             label: "Pistões",
             system: "CONJUNTO INTERNO",
             description: "O conjunto forjado aumenta o torque em baixa e média rotação.",
-            prices: [390, 1050, 2400]
+            prices: [1200, 3200, 7200]
         },
         intake: {
             label: "Entrada de ar",
             system: "ADMISSÃO",
             description: "A admissão responde mais rápido ao pedal, inclusive nas correções de drift.",
-            prices: [90, 290, 680]
+            prices: [280, 900, 2100]
         },
         camshaft: {
             label: "Comando de válvulas",
             system: "CABEÇOTE",
             description: "Mais potência em alta rotação e uma faixa de giro maior em cada marcha.",
-            prices: [450, 1200, 2700]
+            prices: [1400, 3700, 8200]
         }
     },
     Lf = Object.keys(po),
