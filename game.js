@@ -33990,25 +33990,7 @@ function JN() {
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
             title: "MISSÕES", eyebrow: "CAMPANHA", onClose: () => { l(null); h("playing") }, className: "missions-modal",
-            children: [g.jsxs("div", {className: "missions-list",
-                children: [g.jsx("div", {className: "mission-item",
-                    children: [g.jsxs("div", {className: "mission-info",
-                        children: [g.jsx("span", {children: "MISSÃO 1 · FÁCIL"}), g.jsx("strong", {children: "FAÇA 2.500 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 1.000"})]}),
-                        g.jsxs("div", {className: "mission-progress",
-                            children: [g.jsx("span", {className: "mission-text", children: "0 / 2.500"})]}),
-                        g.jsx("button", {className: "mission-btn locked", disabled: !0, children: "EM ANDAMENTO"})]}),
-                g.jsx("div", {className: "mission-item",
-                    children: [g.jsxs("div", {className: "mission-info",
-                        children: [g.jsx("span", {children: "MISSÃO 2 · MÉDIO"}), g.jsx("strong", {children: "FAÇA 10.000 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 5.000"})]}),
-                        g.jsxs("div", {className: "mission-progress",
-                            children: [g.jsx("span", {className: "mission-text", children: "0 / 10.000"})]}),
-                        g.jsx("button", {className: "mission-btn locked", disabled: !0, children: "EM ANDAMENTO"})]}),
-                g.jsx("div", {className: "mission-item",
-                    children: [g.jsxs("div", {className: "mission-info",
-                        children: [g.jsx("span", {children: "MISSÃO 3 · DIFÍCIL"}), g.jsx("strong", {children: "FAÇA 50.000 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 10.000"})]}),
-                        g.jsxs("div", {className: "mission-progress",
-                            children: [g.jsx("span", {className: "mission-text", children: "0 / 50.000"})]}),
-                        g.jsx("button", {className: "mission-btn locked", disabled: !0, children: "EM ANDAMENTO"})]})]})]
+            children: [g.jsx("p", {className: "coming-soon-copy", children: "MISSÕES DISPONÍVEIS"})]
         }), o === "records" && g.jsxs(lo, {
             title: "CADA CURVA CONTA.",
             eyebrow: "SEUS RECORDES",
