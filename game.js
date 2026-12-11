@@ -37536,8 +37536,8 @@ function yD({
                 }), G && l.turbo > 0 && g.jsxs("span", {
                     className: "turbo-readout",
                     children: ["TURBO ", a.boost.toFixed(2).replace(".", ","), " BAR"]
-                })], (a.wallDistance||999) < 5 && g.jsxs("div", {
-                    className: "wall-distance",
+                })], g.jsxs("div", {
+                    className: "wall-distance" + ((a.wallDistance||999) < 5 ? "" : " hidden"),
                     children: [g.jsx("span", {children: "PAREDE"}), g.jsx("strong", {children: String(Math.round((a.wallDistance||0) * 100)).padStart(3, "0")}), g.jsx("span", {children: "CM"})]
                 })]
             }), !s.mobile && g.jsxs("div", {
