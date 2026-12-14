@@ -34446,15 +34446,7 @@ function JN() {
                             ]}),
                             g.jsxs("span", {className: "dealership-price", children: ["45000 ¥"]})
                         ]}),
-                        g.jsx("button", {
-                            className: "primary-button modal-primary",
-                            disabled: x.selectedCar === "gtr",
-                            onClick: x.ownedCars.includes("gtr") ? () => { const next = {...x, selectedCar: "gtr"}; st(next); yl(fM, next); l(null); } : () => {
-                                const updated = buyCar(x, "gtr");
-                                if (updated !== x) { st(updated); yl(fM, updated); }
-                            },
-                            children: x.selectedCar === "gtr" ? "SELECIONADO" : "COMPRAR"
-                        })
+                        g.jsx("button", {className: "primary-button modal-primary", disabled: x.selectedCar === "gtr", onClick: () => { const next = {...x, selectedCar: "gtr"}; st(next); yl(fM, next); l(null); }, children: x.selectedCar === "gtr" ? "SELECIONADO" : "SELECIONAR"})
                     ]}, "dealership-gtr")
                 ]}),
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})
