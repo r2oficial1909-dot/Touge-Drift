@@ -33752,7 +33752,7 @@ function JN() {
                         })]
                     }), g.jsxs("button", {
                         "aria-label": "Veículos", className: `veiculos-nav ${o === "veiculos" ? "active" : ""}`,
-                        onClick: () => l("veiculos"), children: [g.jsx(W1, {className: "mobile-nav-icon", size: 19}), g.jsx("span", {children: "VEÍCULOS"})]
+                        onClick: () => l("vehicles"), children: [g.jsx(W1, {className: "mobile-nav-icon", size: 19}), g.jsx("span", {children: "VEÍCULOS"})]
                     }), g.jsxs("button", {
                         "aria-label": "Recordes",
                         className: o === "records" ? "active" : "",
@@ -34421,7 +34421,7 @@ function JN() {
             title: "EM BREVE", eyebrow: "CONCESSIONÁRIA", onClose: () => l(null),
             children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
-        }), o === "veiculos" && g.jsxs(lo, {
+        }), o === "vehicles" && g.jsxs(lo, {
             title: "VEÍCULOS", eyebrow: "CONCESSIONÁRIA", onClose: () => l(null),
             children: [g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
