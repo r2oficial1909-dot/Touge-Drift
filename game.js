@@ -34419,38 +34419,8 @@ function JN() {
             })]
         }), o === "veiculos" && g.jsxs(lo, {
             title: "VEÍCULOS", eyebrow: "CONCESSIONÁRIA", onClose: () => l(null),
-            children: [
-                g.jsx("p", {className: "coming-soon-copy", children: "Escolha o seu próximo carro de drift."}),
-                g.jsxs("div", {className: "dealership-cars", children: [
-                    g.jsxs("div", {className: "dealership-card", children: [
-                        g.jsxs("div", {className: "dealership-card-info", children: [
-                            g.jsx("strong", {children: "TOYOTA SPRINTER TRUENO"}),
-                            g.jsx("span", {children: "AE86 1983"}),
-                            g.jsxs("div", {className: "dealership-card-specs", children: [
-                                g.jsx("span", {children: "2JZ · 3.0 L"}),
-                                g.jsx("span", {children: "RWD"}),
-                                g.jsx("span", {children: "1120 KG"})
-                            ]}),
-                            g.jsxs("span", {className: "dealership-owned", children: "POSSEU"})
-                        ]}),
-                        g.jsx("button", {className: "primary-button modal-primary", disabled: x.selectedCar === "ae86", onClick: () => { const next = {...x, selectedCar: "ae86"}; st(next); yl(fM, next); l(null); }, children: x.selectedCar === "ae86" ? "SELECIONADO" : "SELECIONAR"})
-                    ]}, "dealership-ae86"),
-                    g.jsxs("div", {className: "dealership-card", children: [
-                        g.jsxs("div", {className: "dealership-card-info", children: [
-                            g.jsx("strong", {children: "NISSAN GT-R"}),
-                            g.jsx("span", {children: "R34 1999"}),
-                            g.jsxs("div", {className: "dealership-card-specs", children: [
-                                g.jsx("span", {children: "RB26DETT · 2.6 L BITURBO"}),
-                                g.jsx("span", {children: "AWD"}),
-                                g.jsx("span", {children: "1540 KG"})
-                            ]}),
-                            g.jsxs("span", {className: "dealership-price", children: ["45000 ¥"]})
-                        ]}),
-                        g.jsx("button", {className: "primary-button modal-primary", disabled: x.selectedCar === "gtr", onClick: () => { const next = {...x, selectedCar: "gtr"}; st(next); yl(fM, next); l(null); }, children: x.selectedCar === "gtr" ? "SELECIONADO" : "SELECIONAR"})
-                    ]}, "dealership-gtr")
-                ]}),
-                g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})
-            ]
+            children: [g.jsx("p", {className: "coming-soon-copy", children: "VEÍCULOS DISPONÍVEIS: TOYOTA SPRINTER TRUENO AE86 1983 · NISSAN GT-R R34 1999"}),
+                g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
             title: "MISSÕES", eyebrow: "EM BREVE", onClose: () => { l(null); h("playing") }, className: "missions-modal",
             children: [g.jsx("p", {className: "coming-soon-copy", children: "EM BREVE"}),
