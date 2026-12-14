@@ -33752,7 +33752,7 @@ function JN() {
                         })]
                     }), g.jsxs("button", {
                         "aria-label": "Veículos", className: `veiculos-nav ${o === "veiculos" ? "active" : ""}`,
-                        onClick: () => l("vehicles"), children: [g.jsx(W1, {className: "mobile-nav-icon", size: 19}), g.jsx("span", {children: "VEÍCULOS"})]
+                        onClick: () => l("dealership"), children: [g.jsx(W1, {className: "mobile-nav-icon", size: 19}), g.jsx("span", {children: "VEÍCULOS"})]
                     }), g.jsxs("button", {
                         "aria-label": "Recordes",
                         className: o === "records" ? "active" : "",
@@ -34418,12 +34418,9 @@ function JN() {
                 })]
             })]
         }), o === "dealership" && g.jsxs(lo, {
-            title: "EM BREVE", eyebrow: "CONCESSIONÁRIA", onClose: () => l(null),
-            children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
-                g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
-        }), o === "vehicles" && g.jsxs(lo, {
             title: "VEÍCULOS", eyebrow: "CONCESSIONÁRIA", onClose: () => l(null),
-            children: [g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
+            children: [g.jsx("p", {className: "coming-soon-copy", children: "TOYOTA SPRINTER TRUENO AE86 1983 · NISSAN GT-R R34 1999"}),
+                g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
             title: "MISSÕES", eyebrow: "EM BREVE", onClose: () => { l(null); h("playing") }, className: "missions-modal",
             children: [g.jsx("p", {className: "coming-soon-copy", children: "EM BREVE"}),
