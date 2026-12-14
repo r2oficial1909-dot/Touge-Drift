@@ -37091,7 +37091,7 @@ class _D {
             P = -b * e + T * t,
             E = -M * e - A * t,
             U = Mi.clamp(-P / (1 / Se.mass + E ** 2 / Se.yawInertia), -D * .27, D * .27);
-        this.vx += (-D * t - U * e) / Se.mass, this.vz += (-D * e + U * t) / Se.mass, this.dynamics.impact(-D * R + U * E, f, C), C > .9 && this.collisionCooldown === 0 && (this.audio.impact(Mi.clamp(C / 12, .12, 1)), this.penalizeGuardrail(), this.collisionCooldown = 1)
+        this.vx += (-D * t - U * e) / Se.mass, this.vz += (-D * e + U * t) / Se.mass, this.dynamics.impact(-D * R + U * E, f, C), C > .9 && this.collisionCooldown === 0 && (this.audio.impact(Mi.clamp(C / 12, .12, 1)), this.penalizeGuardrail(), this.collisionCooldown = 1, motion > .05 && (s => { for (let i = 0; i < s; i++) this.sparks.spawn(this.x + t * v + (Math.random() - .5) * .8, this.y + .45, this.z + e * v + (Math.random() - .5) * .8, t, .4, e, Mi.clamp(C / 12, .12, 1)) })(4 + Math.floor(Mi.clamp(C / 12, .12, 1) * 6)))
     }
     penalizeGuardrail() {
         this.penalizeImpact(this.kind === "city" ? "CONTATO NA GUIA! -50% NOS GANHOS" : "CONTATO NO GUARD-RAIL! -50% NOS GANHOS", this.kind === "city" ? "CONTATO NA GUIA" : "CONTATO NO GUARD-RAIL")
