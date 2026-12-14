@@ -29419,6 +29419,7 @@ function rN() {
     const s = {
         mobile: window.matchMedia("(pointer: coarse)").matches,
         sound: !0,
+        multiplayerCollisions: !0,
         volume: 45,
         quality: (navigator.hardwareConcurrency || 4) <= 4 ? "auto" : "high",
         sensitivity: 1,
@@ -29438,7 +29439,7 @@ function rN() {
     };
     try {
         const t = JSON.parse(localStorage.getItem("touge-settings") || "{}");
-        for (const e of ["mobile", "sound"]) typeof t[e] == "boolean" && (s[e] = t[e]);
+        for (const e of ["mobile", "sound", "multiplayerCollisions"]) typeof t[e] == "boolean" && (s[e] = t[e]);
         typeof t.volume == "number" && (s.volume = Math.max(0, Math.min(100, t.volume))), typeof t.sensitivity == "number" && (s.sensitivity = Math.max(.6, Math.min(1.5, t.sensitivity))), (t.quality === "low" || t.quality === "auto" || t.quality === "high") && (s.quality = t.quality), ["chase", "close", "cockpit"].includes(t.camera) && (s.camera = t.camera), (Object.hasOwn(Ra, t.paint) || isCustomColor(t.paint)) && (s.paint = t.paint), (Object.hasOwn(HEADLIGHT_COLORS, t.headlight) || isCustomColor(t.headlight)) && (s.headlight = t.headlight), (Object.hasOwn(FLAME_COLORS, t.flameColor) || isCustomColor(t.flameColor)) && (s.flameColor = t.flameColor), typeof t.flameIntensity == "number" && (s.flameIntensity = Math.max(0, Math.min(200, t.flameIntensity))), typeof t.wheelOffset == "number" && (s.wheelOffset = Math.max(-150, Math.min(150, t.wheelOffset))), typeof t.camber == "number" && (s.camber = Math.max(-30, Math.min(30, t.camber))), (t.track === "akina" || t.track === "city") && (s.track = t.track), (t.timeOfDay === "day" || t.timeOfDay === "night") && (s.timeOfDay = t.timeOfDay);
         ["clear", "rain", "snow", "fog"].includes(t.weather) && (s.weather = t.weather);
         (Object.hasOwn(Ra, t.secondPaint) || isCustomColor(t.secondPaint)) && (s.secondPaint = t.secondPaint);
@@ -33622,6 +33623,10 @@ function JN() {
             }) : g.jsxs(g.Fragment, {
                 children: [g.jsxs("div", {className:"settings-section-label", children:[g.jsx(D0,{size:16})," PILOTO"]}),
                 g.jsx(PilotNameForm, {value:s.pilotName, onSave:name => st("pilotName",name)}),
+                g.jsxs("div", {className:"setting-row", children:[
+                    g.jsxs("div", {className:"setting-copy", children:[g.jsx("label", {htmlFor:"multiplayer-collisions", children:"Colisões multiplayer"}), g.jsx("p", {children:"Se você ou o outro piloto desativar, os carros não colidem entre si."})]}),
+                    g.jsx("button", {id:"multiplayer-collisions", type:"button", className:`toggle ${s.multiplayerCollisions!==!1?"on":""}`, role:"switch", "aria-checked":s.multiplayerCollisions!==!1, "aria-label":"Colisões multiplayer", onClick:()=>st("multiplayerCollisions", s.multiplayerCollisions===!1), children:g.jsx("span",{})})
+                ]}),
                 g.jsxs("div", {
                     className: "settings-section-label",
                     children: [g.jsx(X1, {
@@ -36695,8 +36700,8 @@ function peerNameplate(name) {
     const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 128;
     const ctx = canvas.getContext("2d"), texture = new Hn(canvas);
     texture.colorSpace = un;
-    const sprite = new cA(new lA({map: texture, transparent: !0, depthWrite: !1, toneMapped: !1, fog: !1, sizeAttenuation: !1}));
-    sprite.position.set(0, 3.25, 0); sprite.scale.set(.22, .055, 1); sprite.renderOrder = 10;
+    const sprite = new cA(new lA({map: texture, transparent: !0, depthWrite: !1, toneMapped: !1, fog: !1, sizeAttenuation: !0}));
+    sprite.position.set(0, 3.25, 0); sprite.scale.set(3.6, .9, 1); sprite.renderOrder = 10;
     const setName = value => {
         ctx.clearRect(0, 0, 512, 128);
         ctx.fillStyle = "rgba(8, 18, 15, .78)";
@@ -36749,7 +36754,7 @@ function cleanChatText(value) {
 
 class FreeRoamPeers {
     constructor(engine) {
-        this.engine = engine; this.peers = new Map(); this.closed = false; this.lastSend = 0;
+        this.engine = engine; this.peers = new Map(); this.closed = false; this.lastSend = 0; this.predicted = new k;
         this.status = document.createElement("div"); this.status.className = "online-status";
         this.status.setAttribute("role", "status"); this.engine.host.appendChild(this.status);
         this.gameCanvas = this.engine.renderer?.domElement;
@@ -36842,6 +36847,7 @@ class FreeRoamPeers {
             const livery = ["panda", "drift"].includes(msg.livery) ? msg.livery : "empty";
             const appearanceKey = JSON.stringify([paint, secondPaint, livery, name]);
             if (peer.paint !== appearanceKey) { peer.paint = appearanceKey; applyLivery(peer.car, {paint, secondPaint, livery, pilotName:name}); }
+            peer.collisions = msg.collisions !== !1;
             peer.steer = Number.isFinite(msg.steer) ? Math.max(-.8, Math.min(.8, msg.steer)) : 0;
             peer.position.fromArray(msg.p); peer.quaternion.fromArray(msg.q).normalize(); peer.seen = performance.now();
             peer.yaw = Number.isFinite(msg.yaw) && Math.abs(msg.yaw) < 100000 ? msg.yaw : 0;
@@ -36859,15 +36865,18 @@ class FreeRoamPeers {
     }
     update(now, dt) {
         const socket = this.socket, car = this.engine.car;
-        if (socket && socket.readyState === WebSocket.OPEN && now - this.lastSend >= 200 && socket.bufferedAmount < 4096) {
+        if (socket && socket.readyState === WebSocket.OPEN && now - this.lastSend >= 150 && socket.bufferedAmount < 4096) {
             this.lastSend = now;
-            socket.send(JSON.stringify({type: "state", p: car.group.position.toArray(), q: car.group.quaternion.toArray(), v: [this.engine.vx, this.engine.vz], yaw: this.engine.yaw, name: peerPilotName(this.engine.settings.pilotName), paint: this.engine.settings.paint, secondPaint: this.engine.settings.secondPaint, livery: this.engine.settings.livery, steer: this.engine.dynamics?.steerAngle || 0, lamps: this.engine.lampsOn, brake: !!(this.engine.controls.brake || this.engine.controls.drift)}));
+            socket.send(JSON.stringify({type: "state", p: car.group.position.toArray(), q: car.group.quaternion.toArray(), v: [this.engine.vx, this.engine.vz], yaw: this.engine.yaw, name: peerPilotName(this.engine.settings.pilotName), paint: this.engine.settings.paint, secondPaint: this.engine.settings.secondPaint, livery: this.engine.settings.livery, steer: this.engine.dynamics?.steerAngle || 0, collisions: this.engine.settings.multiplayerCollisions !== !1, lamps: this.engine.lampsOn, brake: !!(this.engine.controls.brake || this.engine.controls.drift)}));
         }
-        const alpha = 1 - Math.exp(-dt * 12);
+        const alpha = 1 - Math.exp(-dt * 16);
         for (const [id, peer] of this.peers) {
             if (now - peer.seen > 5000) { this.remove(id); continue; }
-            if (peer.car.group.position.distanceToSquared(peer.position) > 400) peer.car.group.position.copy(peer.position);
-            else peer.car.group.position.lerp(peer.position, alpha);
+            const age = Math.min(.15, Math.max(0, (now - peer.seen) / 1000));
+            this.predicted.set(peer.position.x + Math.max(-3, Math.min(3, peer.vx * age)), peer.position.y, peer.position.z + Math.max(-3, Math.min(3, peer.vz * age)));
+            if (peer.car.group.position.distanceToSquared(this.predicted) > 400) peer.car.group.position.copy(this.predicted);
+            else peer.car.group.position.lerp(this.predicted, alpha);
+            if (this.engine.camera) peer.label.sprite.visible = peer.car.group.position.distanceToSquared(this.engine.camera.position) < 250 * 250;
             peer.car.group.quaternion.slerp(peer.quaternion, alpha);
             peer.car.updateLamps?.(dt);
             if (peer.car.wheels) for (let i=0; i<peer.car.wheels.length; i++) {
@@ -36881,8 +36890,9 @@ class FreeRoamPeers {
     }
     resolveCollisions() {
         const local = this.engine, now = performance.now();
+        if (local.settings.multiplayerCollisions === !1) return;
         for (const peer of this.peers.values()) {
-            if (now - peer.seen > 1200) continue;
+            if (peer.collisions === !1 || now - peer.seen > 1200) continue;
             const p = peer.position, dx = local.x - p.x, dz = local.z - p.z;
             if (!peer.collisionArmed) { if (dx * dx + dz * dz > 30) peer.collisionArmed = !0; else continue; }
             const contact = multiplayerContact(local, {x:p.x, y:p.y, z:p.z, yaw:peer.yaw});
@@ -36962,11 +36972,12 @@ class CityCrowd {
         for (let i=0;i<this.count;i++) {
             const p=this.people[i], step=p.walking ? Math.sin(time*2+p.phase) : 0;
             const walk=p.walking ? Math.sin(time*.45+p.phase)*1.2 : 0;
-            const q={...p,x:p.x+p.tx*walk,z:p.z+p.tz*walk};
+            const cheer = p.spectator ? Math.abs(Math.sin(time*3+p.phase))*.10 : 0;
+            const q={...p,x:p.x+p.tx*walk,y:p.y+cheer,z:p.z+p.tz*walk};
             put(this.body,i,q,0,1.18,0); put(this.head,i,q,0,1.68,0); put(this.hair,i,q,0,1.81,0);
             for (const side of [-1,1]) {
                 const n=i*2+(side+1)/2; put(this.legs,n,q,side*.12,.56,step*side*.08,step*side*.25);
-                put(this.arms,n,q,side*.29,1.18,0,p.spectator && side===1 ? -1.6 : -step*side*.23);
+                put(this.arms,n,q,side*.29,1.18,0,p.spectator && side===1 ? -1.35 + Math.sin(time*4+p.phase)*.3 : (p.spectator ? .5*Math.sin(time*3+p.phase) : -step*side*.23));
             }
             if (p.spectator) { put(this.poles,sign,q,.38,1.85,0); put(this.signs,sign,q,.38,2.5,0); sign++; }
         }
