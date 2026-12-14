@@ -30,13 +30,24 @@ wss.on('connection', ws => {
     let msg; try { msg = JSON.parse(data.toString()); } catch { return; }
     if (!ws.room) {
       if (msg.type !== 'join' || typeof msg.track !== 'string' || !/^[a-z0-9_-]{1,32}$/i.test(msg.track)) return ws.close();
-      const room = rooms.get(msg.track) || new Set();
+      if (msg.room !== undefined && (typeof msg.room !== 'string' || (msg.room !== '' && !/^[A-Z0-9]{6,10}$/.test(msg.room)))) return ws.close();
+      const roomKey = msg.track.toLowerCase() + ':' + (msg.room || '');
+      const room = rooms.get(roomKey) || new Set();
       if (room.size >= 16) return ws.close(1008, 'Sala cheia');
-      rooms.set(msg.track, room); ws.room = room; ws.track = msg.track; room.add(ws);
+      rooms.set(roomKey, room); ws.room = room; ws.roomKey = roomKey; room.add(ws);
       for (const peer of room) if (peer !== ws && peer.state) send(ws, {type:'state', id:peer.id, ...peer.state});
       return;
     }
     const now = Date.now();
+    if (msg.type === 'duel') {
+      if (!['invite','accept','decline','start','result','cancel'].includes(msg.action) || typeof msg.target !== 'string' || !/^[a-z0-9-]{1,64}$/i.test(msg.target) || typeof msg.duelId !== 'string' || !/^[a-z0-9-]{1,64}$/i.test(msg.duelId)) return;
+      ws.lastDuel ||= Object.create(null);
+      if (now - (ws.lastDuel[msg.action] || 0) < 100) return;
+      ws.lastDuel[msg.action] = now;
+      const target = [...ws.room].find(peer => peer.id === msg.target);
+      if (target) send(target, {type:'duel', id:ws.id, action:msg.action, duelId:msg.duelId, mode:msg.mode, startAt:msg.startAt, score:msg.score});
+      return;
+    }
     if (msg.type === 'chat') {
       if (now - (ws.lastChat || 0) < 900 || typeof msg.text !== 'string') return;
       const text = Array.from(msg.text.replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim()).slice(0, 160).join('');
@@ -54,7 +65,7 @@ wss.on('connection', ws => {
     ws.last = now; ws.state = {p, q, v, yaw, steer, collisions:msg.collisions !== false, secondPaint:typeof msg.secondPaint === 'string' ? msg.secondPaint.slice(0,32) : '', livery:typeof msg.livery === 'string' ? msg.livery.slice(0,16) : '', name: typeof msg.name === 'string' ? msg.name.slice(0, 40) : '', paint: typeof msg.paint === 'string' ? msg.paint.slice(0, 32) : '', lamps: msg.lamps === true, brake: msg.brake === true};
     broadcast(ws.room, {type:'state', id:ws.id, ...ws.state}, ws);
   });
-  ws.on('close', () => { if (!ws.room) return; ws.room.delete(ws); broadcast(ws.room, {type:'leave', id:ws.id}); if (!ws.room.size) rooms.delete(ws.track); });
+  ws.on('close', () => { if (!ws.room) return; ws.room.delete(ws); broadcast(ws.room, {type:'leave', id:ws.id}); if (!ws.room.size) rooms.delete(ws.roomKey); });
 });
 const heartbeat = setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) ws.terminate(); else { ws.alive = false; ws.ping(); } } }, 15000);
 wss.on('close', () => clearInterval(heartbeat));

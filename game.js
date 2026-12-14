@@ -36750,11 +36750,13 @@ function multiplayerContact(local, remote) {
 function cleanChatText(value) {
     return typeof value === "string" ? Array.from(value.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").trim()).slice(0, 160).join("") : "";
 }
+// Scores are casual and calculated on each client; room codes are not authentication.
+const DUEL_MODES = {sprint:{label:"Sprint",seconds:15}, classic:{label:"Clássico",seconds:30}, endurance:{label:"Resistência",seconds:60}};
 // Free-roam players exchange transient state, chat and client-side contacts.
 
 class FreeRoamPeers {
     constructor(engine) {
-        this.engine = engine; this.peers = new Map(); this.closed = false; this.lastSend = 0; this.predicted = new k;
+        this.engine = engine; this.peers = new Map(); this.room = ""; this.duel = null; this.closed = false; this.lastSend = 0; this.predicted = new k;
         this.status = document.createElement("div"); this.status.className = "online-status";
         this.status.setAttribute("role", "status"); this.engine.host.appendChild(this.status);
         this.gameCanvas = this.engine.renderer?.domElement;
@@ -36763,7 +36765,7 @@ class FreeRoamPeers {
             this.focusCanvasOnPointer = () => this.focusGame();
             this.gameCanvas.addEventListener("pointerdown", this.focusCanvasOnPointer);
         }
-        this.createChat(); this.setStatus("Conectando ao online…"); this.connect();
+        this.createChat(); this.createLobby(); this.setStatus("Conectando ao online…"); this.connect();
     }
     focusGame() {
         if (this.gameCanvas) this.gameCanvas.focus({preventScroll: !0});
@@ -36793,6 +36795,142 @@ class FreeRoamPeers {
         form.append(input, button); panel.append(summary, log, form); this.engine.host.appendChild(panel);
         this.chatPanel = panel; this.chatLog = log; this.chatInput = input; this.chatTimes = new Map;
     }
+    createLobby() {
+        const panel = document.createElement("details"); panel.className = "online-lobby";
+        const title = document.createElement("summary"); title.textContent = "SALAS E DUELOS";
+        const content = document.createElement("div"); content.className = "online-lobby-content";
+        const roomInfo = document.createElement("div"); roomInfo.setAttribute("role", "status");
+        const roomInput = document.createElement("input"); roomInput.placeholder = "Código da sala"; roomInput.maxLength = 10; roomInput.setAttribute("aria-label", "Código da sala privada");
+        const button = (text, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.addEventListener("click", fn); return b; };
+        const row = document.createElement("div"); row.className = "online-lobby-row";
+        row.append(button("CRIAR", () => {
+            const bytes = new Uint8Array(8); window.crypto.getRandomValues(bytes);
+            this.changeRoom(Array.from(bytes, b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join(""));
+        }), button("ENTRAR", () => {
+            const code = roomInput.value.trim().toUpperCase();
+            if (!/^[A-Z0-9]{6,10}$/.test(code)) { this.lobbyMessage.textContent = "Digite um código de 6 a 10 letras ou números."; return; }
+            this.changeRoom(code);
+        }), button("PÚBLICA", () => this.changeRoom("")));
+        const peerSelect = document.createElement("select"); peerSelect.setAttribute("aria-label", "Piloto para convidar");
+        peerSelect.addEventListener("focus", () => this.refreshLobbyPeers());
+        const mode = document.createElement("select"); mode.setAttribute("aria-label", "Modo do duelo");
+        for (const [value, label] of [["sprint", "Sprint · 15 s por rodada"], ["classic", "Clássico · 30 s por rodada"], ["endurance", "Resistência · 60 s por rodada"]]) {
+            const option = document.createElement("option"); option.value = value; option.textContent = label; mode.appendChild(option);
+        }
+        mode.value = "classic";
+        const duelRow = document.createElement("div"); duelRow.className = "online-lobby-row";
+        const invite = button("CONVIDAR", () => this.inviteDuel(peerSelect.value, mode.value));
+        const accept = button("ACEITAR", () => this.acceptDuel());
+        const decline = button("RECUSAR / SAIR", () => this.cancelDuel(true));
+        duelRow.append(invite, accept, decline);
+        const message = document.createElement("div"); message.className = "online-duel-message"; message.setAttribute("role", "status");
+        const help = document.createElement("small"); help.textContent = "Mesma pista e código para todos; o código não é senha segura. Em duas rodadas, velocidade e ângulo dão pontos. Perseguir de perto e atrás vale mais. Sprint premia velocidade; Resistência premia controle. Resultado casual, calculado pelos jogadores.";
+        for (const input of [roomInput, peerSelect, mode]) {
+            input.addEventListener("focus", () => { this.engine.controls = Nf(); });
+            input.addEventListener("keydown", event => event.stopPropagation()); input.addEventListener("keyup", event => event.stopPropagation());
+        }
+        content.append(roomInfo, roomInput, row, peerSelect, mode, duelRow, message, help); panel.append(title, content); this.engine.host.appendChild(panel);
+        this.lobbyPanel = panel; this.roomInfo = roomInfo; this.roomInput = roomInput; this.peerSelect = peerSelect; this.lobbyMessage = message;
+        this.updateRoomInfo(); this.refreshLobbyPeers();
+    }
+    updateRoomInfo() {
+        this.roomInfo.textContent = this.room ? `Sala privada: ${this.room}` : "Sala pública";
+        this.roomInput.value = this.room;
+    }
+    refreshLobbyPeers() {
+        const selected = this.peerSelect.value; this.peerSelect.textContent = "";
+        const placeholder = document.createElement("option"); placeholder.value = ""; placeholder.textContent = "Escolha um piloto"; this.peerSelect.appendChild(placeholder);
+        for (const [id, peer] of this.peers) { const option = document.createElement("option"); option.value = id; option.textContent = peer.name; this.peerSelect.appendChild(option); }
+        if (this.peers.has(selected)) this.peerSelect.value = selected;
+    }
+    changeRoom(room) {
+        if (room === this.room) return;
+        this.cancelDuel(true); clearTimeout(this.retry); this.room = room; this.updateRoomInfo();
+        const old = this.socket; this.socket = null; if (old) old.close();
+        for (const id of [...this.peers.keys()]) this.remove(id);
+        this.chatTimes.clear(); this.chatLog.textContent = ""; this.refreshLobbyPeers();
+        this.setStatus("Conectando à sala…"); this.connect(); this.focusGame();
+    }
+    duelSend(action, extra = {}) {
+        if (!this.duel || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+        this.socket.send(JSON.stringify({type:"duel", target:this.duel.peer, duelId:this.duel.id, action, ...extra}));
+    }
+    inviteDuel(peer, mode) {
+        if (this.duel) { this.lobbyMessage.textContent = "Encerre o duelo atual primeiro."; return; }
+        if (!this.peers.has(peer) || !this.socket || this.socket.readyState !== WebSocket.OPEN) { this.lobbyMessage.textContent = "Escolha um piloto conectado."; return; }
+        if (!Object.hasOwn(DUEL_MODES, mode)) return;
+        const bytes = new Uint8Array(12); window.crypto.getRandomValues(bytes);
+        this.duel = {id:Array.from(bytes, b => b.toString(16).padStart(2,"0")).join(""), peer, mode, host:true, phase:"invited", expires:Date.now()+30000, score:0};
+        this.lobbyPanel.open = true; this.duelSend("invite", {mode}); this.lobbyMessage.textContent = `Convite enviado para ${this.peers.get(peer).name}.`;
+    }
+    acceptDuel() {
+        if (!this.duel || this.duel.phase !== "incoming") return;
+        this.duel.phase = "accepted"; this.duel.expires = Date.now()+30000; this.duelSend("accept"); this.lobbyMessage.textContent = "Convite aceito. Aguardando início…";
+    }
+    cancelDuel(notify = false) {
+        if (!this.duel) return;
+        if (notify) this.duelSend("cancel");
+        this.duel = null; if (this.lobbyMessage) this.lobbyMessage.textContent = "Duelo encerrado.";
+    }
+    receiveDuel(msg) {
+        if (typeof msg.duelId !== "string" || !/^[a-z0-9-]{1,64}$/i.test(msg.duelId) || !this.peers.has(msg.id)) return;
+        const peer = this.peers.get(msg.id);
+        if (msg.action === "invite") {
+            if (!Object.hasOwn(DUEL_MODES, msg.mode)) return;
+            if (this.duel) return;
+            this.duel = {id:msg.duelId, peer:msg.id, mode:msg.mode, host:false, phase:"incoming", expires:Date.now()+30000, score:0};
+            this.lobbyPanel.open = true; this.lobbyMessage.textContent = `${peer.name} convidou você para ${DUEL_MODES[msg.mode].label}. Aceitar?`; return;
+        }
+        const d = this.duel; if (!d || d.id !== msg.duelId || d.peer !== msg.id) return;
+        if (msg.action === "decline" || msg.action === "cancel") { this.cancelDuel(); this.lobbyMessage.textContent = "O outro piloto encerrou o duelo."; return; }
+        if (msg.action === "accept" && d.host && d.phase === "invited") {
+            d.startAt = Date.now()+4000; d.phase = "running"; this.duelSend("start", {startAt:d.startAt}); return;
+        }
+        if (msg.action === "start" && !d.host && d.phase === "accepted" && Number.isFinite(msg.startAt) && msg.startAt >= Date.now()-5000 && msg.startAt <= Date.now()+15000) {
+            d.startAt = msg.startAt; d.phase = "running"; return;
+        }
+        if (msg.action === "result" && ["running", "finished"].includes(d.phase) && Number.isFinite(msg.score) && msg.score >= 0 && msg.score <= 1000000) d.remoteScore = Math.floor(msg.score);
+    }
+    updateDuel(dt) {
+        const d = this.duel; if (!d) return;
+        const now = Date.now();
+        if (["invited", "incoming", "accepted"].includes(d.phase)) {
+            if (now > d.expires) { this.cancelDuel(true); this.lobbyMessage.textContent = "Convite expirou."; return; }
+            if (now - (d.lastHandshake || 0) >= 1000) {
+                d.lastHandshake = now;
+                if (d.phase === "invited") this.duelSend("invite", {mode:d.mode});
+                if (d.phase === "accepted") this.duelSend("accept");
+            }
+            return;
+        }
+        if (d.host && d.phase === "running" && now < d.startAt && now - (d.lastStart || 0) >= 1000) {
+            d.lastStart = now; this.duelSend("start", {startAt:d.startAt});
+        }
+        const peer = this.peers.get(d.peer);
+        if (!peer) { this.cancelDuel(); this.lobbyMessage.textContent = "Duelo cancelado: piloto desconectado."; return; }
+        const elapsed = (now - d.startAt)/1000, duration = DUEL_MODES[d.mode].seconds;
+        if (elapsed < 0) { this.lobbyMessage.textContent = `Duelo começa em ${Math.ceil(-elapsed)} s`; return; }
+        if (elapsed < duration*2 && d.phase === "running") {
+            const round = elapsed < duration ? 0 : 1, leader = d.host === (round === 0), stats = this.engine.stats || {};
+            if (stats.drifting) {
+                let factor = 1;
+                if (!leader) {
+                    const dx = this.engine.x-peer.position.x, dz = this.engine.z-peer.position.z, distance = Math.hypot(dx,dz);
+                    const behind = dx * -Math.sin(peer.yaw) + dz * -Math.cos(peer.yaw) < 0;
+                    factor = behind && distance >= 3 && distance <= 25 ? 1.5 : .5;
+                }
+                const speed = Math.max(0, stats.speed || 0), angle = Math.max(0, stats.driftAngle || 0);
+                const modeFactor = d.mode === "sprint" ? (speed >= 80 ? 1.5 : .75) : d.mode === "endurance" ? (angle >= 15 && angle <= 45 && speed <= 100 ? 1.3 : .7) : 1;
+                d.score += Math.min(.1, Math.max(0, dt)) * Math.min(120, speed) * Math.min(60, angle) / 60 * factor * modeFactor;
+            }
+            this.lobbyMessage.textContent = `Rodada ${round+1}/2 · ${leader ? "LÍDER" : "PERSEGUIDOR"} · ${Math.ceil(duration-(elapsed%duration))} s · ${Math.floor(d.score)} pts`; return;
+        }
+        if (d.phase === "running") { d.phase = "finished"; d.resultUntil = now+15000; d.lastResult = 0; }
+        if (now-d.lastResult >= 1000 && now < d.resultUntil) { d.lastResult = now; this.duelSend("result", {score:Math.floor(d.score)}); }
+        if (d.remoteScore === undefined) this.lobbyMessage.textContent = `Seu total: ${Math.floor(d.score)} pts · aguardando resultado…`;
+        else this.lobbyMessage.textContent = `Resultado: você ${Math.floor(d.score)} × ${d.remoteScore} ${peer.name} · ${Math.floor(d.score) === d.remoteScore ? "empate" : Math.floor(d.score) > d.remoteScore ? "vitória!" : "derrota"}`;
+        if (now >= d.resultUntil && d.remoteScore === undefined) this.lobbyMessage.textContent = `Seu total: ${Math.floor(d.score)} pts · resultado remoto não recebido.`;
+    }
     addChatMessage(name, text, mine = !1) {
         const line = document.createElement("div"), author = document.createElement("strong"), body = document.createElement("span");
         line.className = mine ? "online-chat-message mine" : "online-chat-message";
@@ -36806,19 +36944,20 @@ class FreeRoamPeers {
         if (this.closed) return;
         if (!window.TOUGE_MULTIPLAYER_URL && !(window.TOUGE_SUPABASE && window.TougeRealtime)) { this.setStatus("Online indisponível"); return; }
         let socket;
-        try { socket = window.TOUGE_MULTIPLAYER_URL ? new WebSocket(window.TOUGE_MULTIPLAYER_URL) : new window.TougeRealtime(this.engine.activeTrackId); }
+        try { socket = window.TOUGE_MULTIPLAYER_URL ? new WebSocket(window.TOUGE_MULTIPLAYER_URL) : new window.TougeRealtime(this.engine.activeTrackId, this.room); }
         catch (_) { this.setStatus("Online indisponível · tentando reconectar"); this.retry = setTimeout(() => this.connect(), 3000); return; }
         this.socket = socket;
         socket.onopen = () => {
             if (this.closed || this.socket !== socket) return;
             this.setStatus("Online · 0 outros pilotos");
-            socket.send(JSON.stringify({type: "join", track: this.engine.activeTrackId}));
+            socket.send(JSON.stringify({type: "join", track: this.engine.activeTrackId, room:this.room}));
         };
         socket.onmessage = event => {
             if (this.closed || this.socket !== socket) return;
             let msg; try { msg = JSON.parse(event.data); } catch (_) { return; }
             if (!msg || typeof msg.id !== "string" || !msg.id || msg.id.length > 64) return;
             if (msg.type === "leave") { this.remove(msg.id); this.chatTimes.delete(msg.id); return; }
+            if (msg.type === "duel") { this.receiveDuel(msg); return; }
             if (msg.type === "chat") {
                 const text = cleanChatText(msg.text), now = performance.now();
                 if (text && now - (this.chatTimes.get(msg.id) ?? -Infinity) >= 900) {
@@ -36839,9 +36978,9 @@ class FreeRoamPeers {
                 this.engine.scene.add(car.group);
                 const dx = this.engine.x - msg.p[0], dz = this.engine.z - msg.p[2];
                 peer = {car, label, name, paint: null, position: new k(), quaternion: car.group.quaternion.clone(), seen: 0, yaw: 0, vx: 0, vz: 0, collisionArmed: dx * dx + dz * dz > 30};
-                this.peers.set(msg.id, peer); this.setStatus(`Online · ${this.peers.size} ${this.peers.size === 1 ? "outro piloto" : "outros pilotos"}`);
+                this.peers.set(msg.id, peer); this.refreshLobbyPeers(); this.setStatus(`Online · ${this.peers.size} ${this.peers.size === 1 ? "outro piloto" : "outros pilotos"}`);
             }
-            if (peer.name !== name) { peer.name = name; peer.label.setName(name); }
+            if (peer.name !== name) { peer.name = name; peer.label.setName(name); this.refreshLobbyPeers(); }
             const validPaint = value => typeof value === "string" && (Object.prototype.hasOwnProperty.call(Ra, value) || isCustomColor(value));
             const paint = validPaint(msg.paint) ? msg.paint : "panda", secondPaint = validPaint(msg.secondPaint) ? msg.secondPaint : "black";
             const livery = ["panda", "drift"].includes(msg.livery) ? msg.livery : "empty";
@@ -36858,7 +36997,7 @@ class FreeRoamPeers {
         };
         socket.onclose = () => {
             if (this.socket !== socket) return;
-            for (const id of this.peers.keys()) this.remove(id);
+            this.cancelDuel(); for (const id of this.peers.keys()) this.remove(id);
             if (!this.closed) { this.setStatus("Online desconectado · reconectando…"); this.retry = setTimeout(() => this.connect(), 3000); }
         };
         socket.onerror = () => socket.close();
@@ -36869,6 +37008,7 @@ class FreeRoamPeers {
             this.lastSend = now;
             socket.send(JSON.stringify({type: "state", p: car.group.position.toArray(), q: car.group.quaternion.toArray(), v: [this.engine.vx, this.engine.vz], yaw: this.engine.yaw, name: peerPilotName(this.engine.settings.pilotName), paint: this.engine.settings.paint, secondPaint: this.engine.settings.secondPaint, livery: this.engine.settings.livery, steer: this.engine.dynamics?.steerAngle || 0, collisions: this.engine.settings.multiplayerCollisions !== !1, lamps: this.engine.lampsOn, brake: !!(this.engine.controls.brake || this.engine.controls.drift)}));
         }
+        this.updateDuel(dt);
         const alpha = 1 - Math.exp(-dt * 16);
         for (const [id, peer] of this.peers) {
             if (now - peer.seen > 5000) { this.remove(id); continue; }
@@ -36912,15 +37052,16 @@ class FreeRoamPeers {
     }
     remove(id) {
         const peer = this.peers.get(id); if (!peer) return;
-        this.engine.scene.remove(peer.car.group); CM(peer.car.group); this.peers.delete(id);
+        this.engine.scene.remove(peer.car.group); CM(peer.car.group); this.peers.delete(id); this.refreshLobbyPeers();
+        if (this.duel?.peer === id) { this.cancelDuel(); this.lobbyMessage.textContent = "Duelo cancelado: piloto desconectado."; }
         if (!this.closed) this.setStatus(`Online · ${this.peers.size} ${this.peers.size === 1 ? "outro piloto" : "outros pilotos"}`);
     }
     dispose() {
-        this.closed = true; clearTimeout(this.retry);
+        this.cancelDuel(true); this.closed = true; clearTimeout(this.retry);
         if (this.socket) this.socket.close();
         for (const id of this.peers.keys()) this.remove(id);
         this.gameCanvas?.removeEventListener("pointerdown", this.focusCanvasOnPointer);
-        this.status?.remove(); this.chatPanel?.remove();
+        this.status?.remove(); this.chatPanel?.remove(); this.lobbyPanel?.remove();
     }
 }
 // Animated, instanced city pedestrians. They stay on the pavement and are visual only.
