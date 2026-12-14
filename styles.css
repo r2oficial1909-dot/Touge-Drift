@@ -48,8 +48,8 @@
 /* Free-roam connection status, kept away from the steering controls. */
 .online-status{position:absolute;z-index:2;top:76px;left:50%;transform:translateX(-50%);pointer-events:none;padding:5px 10px;border:1px solid #bdd29d55;border-radius:3px;background:#101a16c9;color:#d8f1c1;font:600 11px Barlow,sans-serif;letter-spacing:.04em;white-space:nowrap}
 @media(max-width:640px){.online-status{top:62px;font-size:9px;padding:4px 7px}}
-.online-chat{position:absolute;z-index:4;right:12px;bottom:95px;width:min(270px,40vw);color:#eef6e9;background:#0c1713d9;border:1px solid #a6c59355;border-radius:5px;font:12px Barlow,sans-serif;pointer-events:auto}
+.online-chat{position:absolute;z-index:4;right:12px;top:clamp(72px,14vh,150px);bottom:auto;width:min(270px,40vw);color:#eef6e9;background:#0c1713d9;border:1px solid #a6c59355;border-radius:5px;font:12px Barlow,sans-serif;pointer-events:auto}
 .online-chat summary{cursor:pointer;padding:8px 10px;color:#c1f56b;font-weight:700;letter-spacing:.08em;list-style:none}.online-chat summary::-webkit-details-marker{display:none}.online-chat summary:after{content:'−';float:right}.online-chat:not([open]) summary:after{content:'+'}
-.online-chat-log{height:130px;overflow-y:auto;padding:0 9px 6px;overflow-wrap:anywhere}.online-chat-message{margin:4px 0;line-height:1.3}.online-chat-message strong{color:#bce88e}.online-chat-message.mine strong{color:#ffda91}
+.online-chat-log{height:clamp(40px,calc(100dvh - 440px),130px);overflow-y:auto;padding:0 9px 6px;overflow-wrap:anywhere}.online-chat-message{margin:4px 0;line-height:1.3}.online-chat-message strong{color:#bce88e}.online-chat-message.mine strong{color:#ffda91}
 .online-chat-form{display:flex;border-top:1px solid #a6c59333}.online-chat-form input{width:0;min-width:0;flex:1;padding:8px;color:#fff;background:#0c1713;border:0;outline-offset:-2px}.online-chat-form button{padding:8px;color:#c1f56b;font-size:10px;font-weight:700}
-@media(max-width:700px){.online-chat{right:6px;top:80px;bottom:auto;width:min(230px,48vw);font-size:11px}.online-chat-log{height:85px}.online-chat summary{padding:6px}}
+@media(max-width:700px){.online-chat{right:6px;top:80px;bottom:auto;width:min(230px,48vw);font-size:11px}.online-chat-log{height:clamp(30px,calc(100dvh - 300px),85px)}.online-chat summary{padding:6px}}

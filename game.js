@@ -36738,7 +36738,7 @@ class FreeRoamPeers {
     }
     createChat() {
         const panel = document.createElement("details"); panel.className = "online-chat";
-        panel.open = !window.matchMedia("(max-width: 700px)").matches;
+        panel.open = !window.matchMedia("(max-width: 700px), (max-height: 500px)").matches;
         const summary = document.createElement("summary"); summary.textContent = "CHAT DA PISTA";
         const log = document.createElement("div"); log.className = "online-chat-log"; log.setAttribute("role", "log"); log.setAttribute("aria-label", "Mensagens da pista");
         const form = document.createElement("form"); form.className = "online-chat-form";
