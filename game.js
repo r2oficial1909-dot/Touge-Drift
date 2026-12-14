@@ -29798,7 +29798,6 @@ function _N(s, t) {
         wheelStyle: t
     } : s
 }
-
 const yN = {
     engine: g.jsxs(g.Fragment, {
         children: [g.jsx("path", {
@@ -34390,7 +34389,7 @@ function JN() {
                 })]
             })]
         }), o === "dealership" && g.jsxs(lo, {
-            title: "CONCESSIONÁRIA", eyebrow: "NOVO CARRO", onClose: () => l(null),
+            title: "EM BREVE", eyebrow: "CONCESSIONÁRIA", onClose: () => l(null),
             children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
