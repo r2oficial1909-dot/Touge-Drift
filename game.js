@@ -34421,6 +34421,9 @@ function JN() {
             title: "EM BREVE", eyebrow: "CONCESSIONÁRIA", onClose: () => l(null),
             children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
+        }), o === "veiculos" && g.jsxs(lo, {
+            title: "VEÍCULOS", eyebrow: "CONCESSIONÁRIA", onClose: () => l(null),
+            children: [g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
             title: "MISSÕES", eyebrow: "EM BREVE", onClose: () => { l(null); h("playing") }, className: "missions-modal",
             children: [g.jsx("p", {className: "coming-soon-copy", children: "EM BREVE"}),
