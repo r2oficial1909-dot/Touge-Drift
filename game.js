@@ -34418,9 +34418,8 @@ function JN() {
                 })]
             })]
         }), o === "dealership" && g.jsxs(lo, {
-            title: "CONCESSIONÁRIA", eyebrow: "NOVO CARRO", onClose: () => l(null),
-            children: [
-                g.jsx("p", {className: "coming-soon-copy", children: "Escolha o seu próximo carro de drift."}),
+            title: "EM BREVE", eyebrow: "CONCESSIONÁRIA", onClose: () => l(null),
+            children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
                 g.jsxs("div", {className: "dealership-cars", children: carList.map(car => {
                     const owned = x.ownedCars.includes(car.id);
                     const selected = x.selectedCar === car.id;
@@ -34447,8 +34446,7 @@ function JN() {
                         })
                     ]}, `dealership-${car.id}`)
                 }})),
-                g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})
-            ]
+                g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
             title: "MISSÕES", eyebrow: "EM BREVE", onClose: () => { l(null); h("playing") }, className: "missions-modal",
             children: [g.jsx("p", {className: "coming-soon-copy", children: "EM BREVE"}),
