@@ -29702,6 +29702,8 @@ const fN = () => ({
     ownedLooks: [],
     wheelStyle: "stock",
     ownedWheels: ["stock"],
+    ownedCars: ["ae86"],
+    selectedCar: "ae86",
     missions: {
         "drift-2500": {target: 2500, reward: 1000, completed: !1, claimed: !1, progress: 0},
         "drift-10000": {target: 10000, reward: 5000, completed: !1, claimed: !1, progress: 0},
@@ -29732,6 +29734,9 @@ function pN() {
         const a = Ur.map(l => l.id),
             o = Array.isArray(t.ownedWheels) ? t.ownedWheels.filter(l => a.includes(l)) : [];
         s.ownedWheels = [...new Set(["stock", ...o])], s.wheelStyle = a.includes(t.wheelStyle) ? t.wheelStyle : "stock", s.ownedWheels.includes(s.wheelStyle) || s.ownedWheels.push(s.wheelStyle);
+        const cIds = carList.map(c => c.id), owned = Array.isArray(t.ownedCars) ? t.ownedCars.filter(l => typeof l === "string" && cIds.includes(l)) : [];
+        s.ownedCars = [...new Set(["ae86", ...owned])];
+        s.selectedCar = cIds.includes(t.selectedCar) && s.ownedCars.includes(t.selectedCar) ? t.selectedCar : "ae86";
         for (const l of Ca) {
             const u = s.appearance[l];
             u !== "stock" && !s.ownedLooks.includes(Df(l, u)) && s.ownedLooks.push(Df(l, u))
@@ -29822,6 +29827,19 @@ function _N(s, t) {
         wheelStyle: t
     } : s
 }
+
+function buyCar(s, carId) {
+    const car = carList.find(c => c.id === carId);
+    if (!car || car.owned || s.ownedCars.includes(carId)) return s;
+    if (s.balance < car.price) return s;
+    return {
+        ...s,
+        balance: s.balance - car.price,
+        ownedCars: [...s.ownedCars, carId],
+        selectedCar: carId
+    };
+}
+
 const yN = {
     engine: g.jsxs(g.Fragment, {
         children: [g.jsx("path", {
@@ -34413,9 +34431,37 @@ function JN() {
                 })]
             })]
         }), o === "dealership" && g.jsxs(lo, {
-            title: "EM BREVE", eyebrow: "CONCESSIONÁRIA", onClose: () => l(null),
-            children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
-                g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
+            title: "CONCESSIONÁRIA", eyebrow: "NOVO CARRO", onClose: () => l(null),
+            children: [
+                g.jsx("p", {className: "coming-soon-copy", children: "Escolha o seu próximo carro de drift."}),
+                g.jsxs("div", {className: "dealership-cars", children: carList.map(car => {
+                    const owned = x.ownedCars.includes(car.id);
+                    const selected = x.selectedCar === car.id;
+                    const canAfford = x.balance >= car.price;
+                    return g.jsxs("div", {className: "dealership-card", children: [
+                        g.jsxs("div", {className: "dealership-card-info", children: [
+                            g.jsx("strong", {children: car.label}),
+                            g.jsx("span", {children: car.subtitle}),
+                            g.jsxs("div", {className: "dealership-card-specs", children: [
+                                g.jsx("span", {children: car.engine}),
+                                g.jsx("span", {children: car.drivetrain}),
+                                g.jsx("span", {children: car.mass})
+                            ]}),
+                            owned ? g.jsx("span", {className: "dealership-owned", children: "POSSEU"}) : g.jsxs("span", {className: "dealership-price", children: [car.price > 0 ? zn(car.price) + " ¥" : "GRÁTIS"]})
+                        ]}),
+                        g.jsx("button", {
+                            className: "primary-button modal-primary",
+                            disabled: selected || (!owned && !canAfford),
+                            onClick: owned ? () => { const next = {...x, selectedCar: car.id}; st(next); yl(fM, next); l(null); } : () => {
+                                const updated = buyCar(x, car.id);
+                                if (updated !== x) { st(updated); yl(fM, updated); }
+                            },
+                            children: selected ? "SELECIONADO" : owned ? "SELECIONAR" : canAfford ? "COMPRAR" : "SALDO INSUFICIENTE"
+                        })
+                    ]}, `dealership-${car.id}`)
+                }})),
+                g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})
+            ]
         }), o === "missions" && g.jsxs(lo, {
             title: "MISSÕES", eyebrow: "EM BREVE", onClose: () => { l(null); h("playing") }, className: "missions-modal",
             children: [g.jsx("p", {className: "coming-soon-copy", children: "EM BREVE"}),
@@ -37187,7 +37233,7 @@ class _D {
             antialias: e.quality === "high",
             powerPreference: "high-performance",
             stencil: !1
-        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.05, this.renderer.shadowMap.enabled = e.quality === "high", this.renderer.shadowMap.type = El, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 3), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 1.4, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = RM(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), applyMechanicalUpgrades(this.car, this.mode === "campaign" ? u : hu), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
+        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.05, this.renderer.shadowMap.enabled = e.quality === "high", this.renderer.shadowMap.type = El, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 3), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 1.4, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = ((e.selectedCar === "gtr" ? RM_GTR : RM))(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), applyMechanicalUpgrades(this.car, this.mode === "campaign" ? u : hu), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
         for (const T of [-1, 1]) {
             const C = new tT("#ffeccb", 0, 70, .52, .45, 1);
             C.position.set(T * .52, .7, -2.05);
