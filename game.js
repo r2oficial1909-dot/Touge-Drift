@@ -29225,6 +29225,7 @@ function hM({
     heading: e = 0,
     large: a = !1,
     traffic: o = [],
+    players: players = [],
     trackId: l
 }) {
     const u = Rf(s ?? 0, t ?? 0),
@@ -29271,6 +29272,12 @@ function hM({
                 stroke: "#273423",
                 strokeWidth: "1"
             }, x)
+        }), players.map(player => {
+            const point = Rf(player.x, player.z);
+            return g.jsxs("g", {className:"player-marker", "aria-label": `Piloto ${player.name}`, children:[
+                g.jsx("circle", {cx:point.x, cy:point.y, r:"4", fill:"#76dcff", stroke:"#102934", strokeWidth:"1.5"}),
+                a && g.jsx("text", {x:point.x + 6, y:point.y - 5, fill:"#d9f7ff", fontSize:"7", children:player.name})
+            ]}, player.id)
         }), s !== void 0 && g.jsxs("g", {
             transform: `translate(${u.x} ${u.y}) rotate(${-e*180/Math.PI})`,
             children: [g.jsx("circle", {
@@ -29306,6 +29313,7 @@ const b0 = {
         gear: 1,
         boost: 0,
         traffic: [],
+        players: [],
         fps: 0,
         renderScale: 100
     },
@@ -31156,6 +31164,8 @@ function DN(s, t) {
     for (const f of [-1, 1]) {
         const x = dy(f, o, .865, t.paint);
         x.name = "Trueno stamped side with open wheel arches", s.add(x);
+        e(.025,.05,.13,f*.897,.78,-1.72,f < 0 ? t.indicatorLeft : t.indicatorRight,"Repetidor lateral âmbar");
+        e(.018,.025,.22,f*.902,.91,.78,t.silver,"Acabamento lateral polido");
         const _ = [
             [
                 [-2.065, .38],
@@ -31498,6 +31508,13 @@ function createDriverInterior() {
     const driverHead = new ni; driverHead.name="Capacete do piloto"; driverHead.position.set(.43,1.23,.48); driver.add(driverHead);
     const shell=new ce(new lu(.165,16,12),helmet); shell.scale.set(1,1.1,.95); driverHead.add(shell);
     const visorMesh=new ce(new Xe(.24,.085,.025),visor); visorMesh.position.set(0,.025,-.147); driverHead.add(visorMesh);
+    const helmetTrim = new oe({color:"#161e20",roughness:.38,metalness:.18}), helmetStripe = new oe({color:"#bd3036",roughness:.45});
+    const brow = new ce(new Xe(.25,.018,.03),helmetTrim); brow.name="Viseira: acabamento superior"; brow.position.set(0,.078,-.145); driverHead.add(brow);
+    const chin = new ce(new Xe(.20,.052,.042),helmetTrim); chin.name="Queixeira do capacete"; chin.position.set(0,-.085,-.13); driverHead.add(chin);
+    const stripe = new ce(new Xe(.038,.017,.23),helmetStripe); stripe.name="Faixa do capacete"; stripe.position.set(0,.18,0); driverHead.add(stripe);
+    for (const side of [-1,1]) {
+        const shoulder = new ce(new lu(.085,10,8),suit); shoulder.name="Ombreira do piloto"; shoulder.position.set(.43+side*.22,1.02,.52); shoulder.scale.set(1,.8,1.1); driver.add(shoulder);
+    }
     const shiftLever = new ni; shiftLever.name = "Câmbio sequencial"; shiftLever.position.set(.00,.71,.10); group.add(shiftLever);
     const shiftBase=new ce(new Xe(.13,.065,.19),rubber);shiftBase.position.y=.015;shiftLever.add(shiftBase);
     const stick = new ce(new Tn(.014,.020,.25,10), metal); stick.position.y=.16; shiftLever.add(stick);
@@ -31557,7 +31574,7 @@ function createDriverInterior() {
         texture.needsUpdate = !0
     };
     update(0, 950, 1, !0);
-    return {group, wheel, panel, update, hands, pedals, shiftLever, brakeLever, animateDriver, driver, driverHead}
+    return {group, wheel, panel, update, hands, pedals, shiftLever, brakeLever, animateDriver, driver, driverHead, helmetMaterial:helmet}
 }
 
 // Side cladding is a separate paintable surface; black trim stays untouched.
@@ -31565,6 +31582,7 @@ function applyLivery(car, settings) {
     const paint = paintColor(settings.paint), secondary = settings.secondPaint ? paintColor(settings.secondPaint) : Ra.black;
     const style = ["panda","drift"].includes(settings.livery) ? settings.livery : "empty";
     car.body.color.set(paint); car.sidePaint.color.set(style === "panda" ? secondary : paint);
+    car.cabin?.helmetMaterial?.color.set(paint);
     car.sidePaint.emissive.set(style === "panda" ? secondary : paint);
     car.decalGroup.visible = style === "drift";
     const name = validPilotName(settings.pilotName) ? settings.pilotName.trim() : "PILOTO";
@@ -36734,7 +36752,17 @@ class FreeRoamPeers {
         this.engine = engine; this.peers = new Map(); this.closed = false; this.lastSend = 0;
         this.status = document.createElement("div"); this.status.className = "online-status";
         this.status.setAttribute("role", "status"); this.engine.host.appendChild(this.status);
+        this.gameCanvas = this.engine.renderer?.domElement;
+        if (this.gameCanvas) {
+            this.gameCanvas.tabIndex = -1;
+            this.focusCanvasOnPointer = () => this.focusGame();
+            this.gameCanvas.addEventListener("pointerdown", this.focusCanvasOnPointer);
+        }
         this.createChat(); this.setStatus("Conectando ao online…"); this.connect();
+    }
+    focusGame() {
+        if (this.gameCanvas) this.gameCanvas.focus({preventScroll: !0});
+        else this.chatInput?.blur();
     }
     createChat() {
         const panel = document.createElement("details"); panel.className = "online-chat";
@@ -36755,10 +36783,10 @@ class FreeRoamPeers {
             this.lastChatSent = now;
             const name = peerPilotName(this.engine.settings.pilotName);
             this.socket.send(JSON.stringify({type:"chat", name, text}));
-            this.addChatMessage(name, text, !0); input.value = "";
+            this.addChatMessage(name, text, !0); input.value = ""; this.focusGame();
         });
         form.append(input, button); panel.append(summary, log, form); this.engine.host.appendChild(panel);
-        this.chatPanel = panel; this.chatLog = log; this.chatTimes = new Map;
+        this.chatPanel = panel; this.chatLog = log; this.chatInput = input; this.chatTimes = new Map;
     }
     addChatMessage(name, text, mine = !1) {
         const line = document.createElement("div"), author = document.createElement("strong"), body = document.createElement("span");
@@ -36799,7 +36827,7 @@ class FreeRoamPeers {
             let peer = this.peers.get(msg.id);
             if (!peer) {
                 if (this.peers.size >= 15) return;
-                const car = RM("panda", kl, "stock", "low");
+                const car = RM("panda", kl, "stock", this.engine.worldQuality === "high" ? "high" : "low");
                 car.group.position.fromArray(msg.p); car.group.quaternion.fromArray(msg.q);
                 makePeerTransparent(car);
                 const label = peerNameplate(name); car.group.add(label.sprite);
@@ -36809,8 +36837,12 @@ class FreeRoamPeers {
                 this.peers.set(msg.id, peer); this.setStatus(`Online · ${this.peers.size} ${this.peers.size === 1 ? "outro piloto" : "outros pilotos"}`);
             }
             if (peer.name !== name) { peer.name = name; peer.label.setName(name); }
-            const paint = typeof msg.paint === "string" && (Object.prototype.hasOwnProperty.call(Ra, msg.paint) || isCustomColor(msg.paint)) ? msg.paint : "panda";
-            if (peer.paint !== paint) { peer.paint = paint; applyLivery(peer.car, {paint, secondPaint:"black", livery:"empty", pilotName:""}); }
+            const validPaint = value => typeof value === "string" && (Object.prototype.hasOwnProperty.call(Ra, value) || isCustomColor(value));
+            const paint = validPaint(msg.paint) ? msg.paint : "panda", secondPaint = validPaint(msg.secondPaint) ? msg.secondPaint : "black";
+            const livery = ["panda", "drift"].includes(msg.livery) ? msg.livery : "empty";
+            const appearanceKey = JSON.stringify([paint, secondPaint, livery, name]);
+            if (peer.paint !== appearanceKey) { peer.paint = appearanceKey; applyLivery(peer.car, {paint, secondPaint, livery, pilotName:name}); }
+            peer.steer = Number.isFinite(msg.steer) ? Math.max(-.8, Math.min(.8, msg.steer)) : 0;
             peer.position.fromArray(msg.p); peer.quaternion.fromArray(msg.q).normalize(); peer.seen = performance.now();
             peer.yaw = Number.isFinite(msg.yaw) && Math.abs(msg.yaw) < 100000 ? msg.yaw : 0;
             peer.vx = Array.isArray(msg.v) && Number.isFinite(msg.v[0]) && Math.abs(msg.v[0]) <= 100 ? msg.v[0] : 0;
@@ -36829,7 +36861,7 @@ class FreeRoamPeers {
         const socket = this.socket, car = this.engine.car;
         if (socket && socket.readyState === WebSocket.OPEN && now - this.lastSend >= 200 && socket.bufferedAmount < 4096) {
             this.lastSend = now;
-            socket.send(JSON.stringify({type: "state", p: car.group.position.toArray(), q: car.group.quaternion.toArray(), v: [this.engine.vx, this.engine.vz], yaw: this.engine.yaw, name: peerPilotName(this.engine.settings.pilotName), paint: this.engine.settings.paint, lamps: this.engine.lampsOn, brake: !!(this.engine.controls.brake || this.engine.controls.drift)}));
+            socket.send(JSON.stringify({type: "state", p: car.group.position.toArray(), q: car.group.quaternion.toArray(), v: [this.engine.vx, this.engine.vz], yaw: this.engine.yaw, name: peerPilotName(this.engine.settings.pilotName), paint: this.engine.settings.paint, secondPaint: this.engine.settings.secondPaint, livery: this.engine.settings.livery, steer: this.engine.dynamics?.steerAngle || 0, lamps: this.engine.lampsOn, brake: !!(this.engine.controls.brake || this.engine.controls.drift)}));
         }
         const alpha = 1 - Math.exp(-dt * 12);
         for (const [id, peer] of this.peers) {
@@ -36837,7 +36869,15 @@ class FreeRoamPeers {
             if (peer.car.group.position.distanceToSquared(peer.position) > 400) peer.car.group.position.copy(peer.position);
             else peer.car.group.position.lerp(peer.position, alpha);
             peer.car.group.quaternion.slerp(peer.quaternion, alpha);
+            peer.car.updateLamps?.(dt);
+            if (peer.car.wheels) for (let i=0; i<peer.car.wheels.length; i++) {
+                peer.car.wheels[i].rotation.x -= Math.hypot(peer.vx, peer.vz) / Se.wheelRadius * dt;
+                if (i < 2) peer.car.wheelMounts[i].rotation.y = peer.steer;
+            }
         }
+    }
+    markers() {
+        return Array.from(this.peers, ([id, peer]) => ({id, name:peer.name, x:peer.position.x, z:peer.position.z}));
     }
     resolveCollisions() {
         const local = this.engine, now = performance.now();
@@ -36869,7 +36909,73 @@ class FreeRoamPeers {
         this.closed = true; clearTimeout(this.retry);
         if (this.socket) this.socket.close();
         for (const id of this.peers.keys()) this.remove(id);
+        this.gameCanvas?.removeEventListener("pointerdown", this.focusCanvasOnPointer);
         this.status?.remove(); this.chatPanel?.remove();
+    }
+}
+// Animated, instanced city pedestrians. They stay on the pavement and are visual only.
+class CityCrowd {
+    constructor(scene, quality) {
+        this.scene = scene; this.group = new ni; this.group.name = "Pessoas da cidade"; scene.add(this.group);
+        this.count = quality === "high" ? 28 : 16; this.elapsed = 0; this.signName = ""; this.dummy = new wn;
+        this.people = Array.from({length:this.count}, (_, i) => {
+            const idx = i < 12 ? (4 + Math.floor(i / 2) * 5) % nn : Math.floor((i - 12) * nn / Math.max(1, this.count - 12));
+            const point = cn[idx], normal = Zn[idx], tangent = ei[idx], side = i % 2 ? 1 : -1;
+            return {x:point.x + normal.x * side * (Bl + 4.5 + (i % 3) * 1.1), y:point.y + .04,
+                z:point.z + normal.z * side * (Bl + 4.5 + (i % 3) * 1.1), tx:tangent.x, tz:tangent.z,
+                facing:Math.atan2(-normal.x * side, -normal.z * side), phase:i * 1.37, walking:i % 3 === 0, spectator:i % 5 === 1};
+        });
+        const mesh = (geometry, color, count = this.count) => {
+            const material = new oe({color, roughness:.86}), m = new fn(geometry, material, count);
+            m.frustumCulled = !1; this.group.add(m); return m;
+        };
+        this.body = mesh(new Xe(.44,.55,.23), "#ffffff");
+        this.head = mesh(new lu(.16, 10, 8), "#d5a080");
+        this.hair = mesh(new Xe(.29,.075,.28), "#28201c");
+        this.legs = mesh(new Xe(.14,.52,.16), "#303b49", this.count * 2);
+        this.arms = mesh(new Xe(.13,.48,.14), "#d5a080", this.count * 2);
+        this.poles = mesh(new Tn(.018,.018,1.3,5), "#b0a78c", this.people.filter(p => p.spectator).length);
+        const c = document.createElement("canvas"); c.width = 512; c.height = 192; this.signCanvas = c;
+        this.signTexture = new Hn(c); this.signTexture.colorSpace = un;
+        this.signs = new fn(new ci(1.35,.52), new Na({map:this.signTexture, side:Dn, transparent:!0, depthWrite:!1, toneMapped:!1}), this.people.filter(p => p.spectator).length);
+        this.signs.frustumCulled = !1; this.group.add(this.signs);
+        const colors = ["#5b7886", "#c86a49", "#8a6a9c", "#b3a15b", "#638c65"];
+        for (let i=0;i<this.count;i++) this.body.setColorAt(i, new ee(colors[i % colors.length]));
+        this.setSign("PILOTO"); this.update(.2, "PILOTO");
+    }
+    setSign(name) {
+        name = peerPilotName(name).toUpperCase(); if (name === this.signName) return; this.signName = name;
+        const ctx = this.signCanvas.getContext("2d"); ctx.clearRect(0,0,512,192);
+        ctx.fillStyle="#f3e8cb"; ctx.fillRect(0,0,512,192); ctx.fillStyle="#17382c"; ctx.fillRect(8,8,496,176);
+        ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle="#c1f56b"; ctx.font="bold 42px sans-serif"; ctx.fillText("VAI,",256,45);
+        ctx.fillStyle="#ffffff"; ctx.font="bold 77px sans-serif"; ctx.fillText(name,256,115,460); this.signTexture.needsUpdate = !0;
+    }
+    update(dt, name) {
+        this.elapsed += dt;
+        if (this.elapsed < .12) return;
+        this.setSign(name);
+        const time = performance.now() / 1000, d = this.dummy; this.elapsed = 0; let sign = 0;
+        const put = (mesh, index, p, ox, oy, oz, rot=0) => {
+            const c=Math.cos(p.facing), s=Math.sin(p.facing);
+            d.position.set(p.x+ox*c+oz*s, p.y+oy, p.z-ox*s+oz*c); d.rotation.set(rot,p.facing,0); d.scale.set(1,1,1); d.updateMatrix(); mesh.setMatrixAt(index,d.matrix);
+        };
+        for (let i=0;i<this.count;i++) {
+            const p=this.people[i], step=p.walking ? Math.sin(time*2+p.phase) : 0;
+            const walk=p.walking ? Math.sin(time*.45+p.phase)*1.2 : 0;
+            const q={...p,x:p.x+p.tx*walk,z:p.z+p.tz*walk};
+            put(this.body,i,q,0,1.18,0); put(this.head,i,q,0,1.68,0); put(this.hair,i,q,0,1.81,0);
+            for (const side of [-1,1]) {
+                const n=i*2+(side+1)/2; put(this.legs,n,q,side*.12,.56,step*side*.08,step*side*.25);
+                put(this.arms,n,q,side*.29,1.18,0,p.spectator && side===1 ? -1.6 : -step*side*.23);
+            }
+            if (p.spectator) { put(this.poles,sign,q,.38,1.85,0); put(this.signs,sign,q,.38,2.5,0); sign++; }
+        }
+        for (const m of [this.body,this.head,this.hair,this.legs,this.arms,this.poles,this.signs]) m.instanceMatrix.needsUpdate = !0;
+    }
+    dispose() {
+        this.scene.remove(this.group);
+        for (const mesh of [this.body,this.head,this.hair,this.legs,this.arms,this.poles,this.signs]) { mesh.geometry.dispose(); mesh.material.dispose(); }
+        this.signTexture.dispose();
     }
 }
 class _D {
@@ -36885,6 +36991,7 @@ class _D {
     onStats;
     onEarn;
     traffic = null;
+    crowd = null;
     car;
     sun;
     sky;
@@ -36970,7 +37077,7 @@ class _D {
             antialias: e.quality === "high",
             powerPreference: "high-performance",
             stencil: !1
-        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.05, this.renderer.shadowMap.enabled = e.quality === "high", this.renderer.shadowMap.type = El, this.renderer.shadowMap.autoUpdate = !1, this.renderer.shadowMap.needsUpdate = !0, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 3), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 1.4, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = RM(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), applyMechanicalUpgrades(this.car, this.mode === "campaign" ? u : hu), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
+        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.05, this.renderer.shadowMap.enabled = e.quality === "high", this.renderer.shadowMap.type = El, this.renderer.shadowMap.autoUpdate = !1, this.renderer.shadowMap.needsUpdate = !0, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 3), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 1.4, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = RM(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), applyMechanicalUpgrades(this.car, u), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
         for (const T of [-1, 1]) {
             const C = new tT("#ffeccb", 0, 70, .52, .45, 1);
             C.position.set(T * .52, .7, -2.05);
@@ -37017,7 +37124,7 @@ class _D {
         this.settings.sound && this.audio.start()
     }
     setUpgrades(t) {
-        const e = this.mode === "campaign" ? t : hu;
+        const e = t || hu;
         this.dynamics.setUpgrades(e), this.exhaustStage = e.exhaust ?? 0, this.car && applyMechanicalUpgrades(this.car, e)
     }
     setSetup(t) {
@@ -37102,6 +37209,7 @@ class _D {
         t !== this.activeTrackId && (this.multiplayer?.dispose(), this.tireMarks.clear(), this.activeTrackId = t, M0(t), this.kind = Sy[t], this.teardownWorld(), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.weatherSystem.rebuildPuddles(), this.applyTimeOfDay(), this.resetVehicle(!0), this.multiplayer = this.mode === "free" ? new FreeRoamPeers(this) : null)
     }
     teardownWorld() {
+        if (this.crowd) { this.crowd.dispose(); this.crowd = null; }
         if (this.world.dispose(), this.traffic) {
             this.scene.remove(this.traffic.group);
             for (const t of [...this.traffic.group.children]) this.traffic.group.remove(t), t instanceof ce && t.geometry.dispose();
@@ -37109,7 +37217,8 @@ class _D {
         }
     }
     setupTraffic() {
-        this.mode === "campaign" && (this.traffic = new dD, this.scene.add(this.traffic.group))
+        this.mode === "campaign" && (this.traffic = new dD, this.scene.add(this.traffic.group));
+        this.kind === "city" && (this.crowd = new CityCrowd(this.scene, this.worldQuality))
     }
     setTimeOfDay(t) {
         t === "night" !== this.night && (this.night = t === "night", this.applyTimeOfDay())
@@ -37437,14 +37546,14 @@ class _D {
         }
         if (!this.paused && !this.finished) {
             for (this.accumulator += a; this.accumulator >= Tm && !this.finished;) this.updatePhysics(Tm, !1), this.accumulator -= Tm;
-            this.updateVisuals(a), this.updateCamera(a), this.weatherSystem.update(a, this.x, this.y, this.z), this.uiTime += a, this.uiTime > .075 && (this.traffic && (this.stats.traffic = this.traffic.markers()), this.onStats({
+            this.updateVisuals(a), this.updateCamera(a), this.weatherSystem.update(a, this.x, this.y, this.z), this.crowd?.update(a, this.stats.players?.[0]?.name || this.settings.pilotName), this.uiTime += a, this.uiTime > .075 && (this.traffic && (this.stats.traffic = this.traffic.markers()), this.stats.players = this.multiplayer?.markers() || [], this.onStats({
                 ...this.stats
             }), this.uiTime = 0)
         }
         this.multiplayer?.update(t, a), this.audio.update(Math.hypot(this.vx, this.vz), this.controls.throttle, this.stats.drifting, this.settings, this.paused, this.dynamics.rpm, this.exhaustStage, this.stats.driftAngle), this.camera.updateMatrixWorld(), this.smoke.sync(this.camera), this.renderer.render(this.scene, this.camera), this.frame = requestAnimationFrame(this.animate)
     };
     dispose() {
-        this.disposed = !0, this.multiplayer?.dispose(), cancelAnimationFrame(this.frame), this.resizeObserver.disconnect(), this.envLighting.dispose(this.scene), this.smoke.dispose(), this.flames.dispose(), this.sparks.dispose(), this.audio.dispose(), this.sun.shadow.dispose(), CM(this.scene), this.renderer.dispose(), this.renderer.forceContextLoss(), this.renderer.domElement.remove()
+        this.disposed = !0, this.multiplayer?.dispose(), this.crowd?.dispose(), cancelAnimationFrame(this.frame), this.resizeObserver.disconnect(), this.envLighting.dispose(this.scene), this.smoke.dispose(), this.flames.dispose(), this.sparks.dispose(), this.audio.dispose(), this.sun.shadow.dispose(), CM(this.scene), this.renderer.dispose(), this.renderer.forceContextLoss(), this.renderer.domElement.remove()
     }
 }
 const ef = {
@@ -37749,6 +37858,7 @@ function yD({
                     z: a.z,
                     heading: a.heading,
                     traffic: a.traffic,
+                    players: a.players,
                     trackId: h
                 }), g.jsxs("span", {
                     children: [oa[h].label.split(" ")[0], " ", g.jsx("i", {}), " ", G ? "TRÁFEGO LOCAL" : "PISTA LIVRE"]

@@ -48,6 +48,7 @@ assert.equal(socket.sent[1].name,'Takumi'); assert.equal(socket.sent[1].paint,'p
 socket.receive({type:'state',id:'peer-1',name:'Rin',paint:'red',p:[15,0,3],q:[0,0,0,1]});
 assert.equal(scene.children.length,1); assert.equal(peers.peers.get('peer-1').name,'Rin'); assert.equal(ctx.text,'Rin');
 assert.equal(peers.peers.get('peer-1').label.sprite.position.y,3.25);
+assert.deepEqual(JSON.parse(JSON.stringify(peers.markers())),[{id:'peer-1',name:'Rin',x:15,z:3}]);
 assert.equal(cars[1].material.opacity,.48); assert.equal(cars[1].material.transparent,true); assert.equal(cars[1].shadows.group.visible,false); assert.equal(cars[1].paint,'red');
 socket.receive({type:'chat',id:'peer-1',name:'Rin',text:'<img src=x>'}); assert.equal(peers.chatLog.children[0].children[1].textContent,'<img src=x>');
 socket.receive({type:'state',id:'peer-1',name:'Kai',p:[16,0,3],q:[0,0,0,1]}); assert.equal(ctx.text,'Kai');
