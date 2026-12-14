@@ -24,5 +24,9 @@ listener({payload:{type:'state',id:socket.id}}); assert.equal(received.id,'peer'
 listener({payload:{type:'state',id:'old-connection',owner:sent.payload.owner}}); assert.equal(received.id,'peer');
 listener({payload:{type:'state',id:'new-peer',owner:'other-page'}}); assert.equal(received.id,'new-peer');
 socket.send(JSON.stringify({type:'chat',text:'oi'})); assert.equal(sent.payload.type,'chat'); assert.equal(sent.payload.text,'oi');
-socket.close(); socket.close(); assert.equal(closed,1); assert.equal(removed,1); assert.equal(disconnected,1);
+socket.send(JSON.stringify({type:'duel',action:'invite',target:'peer',duelId:'abc'})); assert.equal(sent.payload.type,'duel');
+listener({payload:{type:'duel',id:'peer',target:'another'}}); assert.equal(received.id,'new-peer');
+listener({payload:{type:'duel',id:'peer',target:socket.id}}); assert.equal(received.type,'duel');
+const privateSocket = new window.TougeRealtime('akina','ABCD23'); assert.equal(topic,'touge-free-v1-akina-room-ABCD23'); privateSocket.close();
+socket.close(); socket.close(); assert.equal(closed,1); assert.equal(removed,2); assert.equal(disconnected,2);
 console.log('realtime adapter: ok');
