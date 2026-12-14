@@ -29552,30 +29552,6 @@ const Cr = s => Math.floor(s).toLocaleString("pt-BR"),
         intake: 0,
         camshaft: 0
     }),
-    carList = [
-        {
-            id: "ae86",
-            label: "TOYOTA SPRINTER TRUENO",
-            subtitle: "AE86 1983",
-            price: 0,
-            engine: "2JZ · 3.0 L",
-            power: 128,
-            drivetrain: "RWD",
-            mass: "1120 KG",
-            owned: true
-        },
-        {
-            id: "gtr",
-            label: "NISSAN GT-R",
-            subtitle: "R34 1999",
-            price: 45000,
-            engine: "RB26DETT · 2.6 L BITURBO",
-            power: 280,
-            drivetrain: "AWD",
-            mass: "1540 KG",
-            owned: false
-        }
-    ],
     po = {
         engine: {
             label: "Motor",
