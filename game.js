@@ -29702,6 +29702,8 @@ const fN = () => ({
     ownedLooks: [],
     wheelStyle: "stock",
     ownedWheels: ["stock"],
+    ownedCars: ["ae86"],
+    selectedCar: "ae86",
     missions: {
         "drift-2500": {target: 2500, reward: 1000, completed: !1, claimed: !1, progress: 0},
         "drift-10000": {target: 10000, reward: 5000, completed: !1, claimed: !1, progress: 0},
@@ -29732,6 +29734,9 @@ function pN() {
         const a = Ur.map(l => l.id),
             o = Array.isArray(t.ownedWheels) ? t.ownedWheels.filter(l => a.includes(l)) : [];
         s.ownedWheels = [...new Set(["stock", ...o])], s.wheelStyle = a.includes(t.wheelStyle) ? t.wheelStyle : "stock", s.ownedWheels.includes(s.wheelStyle) || s.ownedWheels.push(s.wheelStyle);
+        const cIds = carList.map(c => c.id), owned = Array.isArray(t.ownedCars) ? t.ownedCars.filter(l => typeof l === "string" && cIds.includes(l)) : [];
+        s.ownedCars = [...new Set(["ae86", ...owned])];
+        s.selectedCar = cIds.includes(t.selectedCar) && s.ownedCars.includes(t.selectedCar) ? t.selectedCar : "ae86";
         for (const l of Ca) {
             const u = s.appearance[l];
             u !== "stock" && !s.ownedLooks.includes(Df(l, u)) && s.ownedLooks.push(Df(l, u))
