@@ -33751,8 +33751,8 @@ function JN() {
                             children: "GARAGEM"
                         })]
                     }), g.jsxs("button", {
-                        "aria-label": "Concessionária", className: `dealership-nav ${o === "dealership" ? "active" : ""}`,
-                        onClick: () => l("dealership"), children: [g.jsx(W1, {className: "mobile-nav-icon", size: 19}), g.jsx("span", {children: "CONCESSIONÁRIA"})]
+                        "aria-label": "Veículos", className: `veiculos-nav ${o === "veiculos" ? "active" : ""}`,
+                        onClick: () => l("veiculos"), children: [g.jsx(W1, {className: "mobile-nav-icon", size: 19}), g.jsx("span", {children: "VEÍCULOS"})]
                     }), g.jsxs("button", {
                         "aria-label": "Recordes",
                         className: o === "records" ? "active" : "",
