@@ -12,8 +12,11 @@ function message(ws) { return new Promise((resolve,reject) => { const timer = se
   await new Promise(resolve => setTimeout(resolve, 50));
   let otherRoomReceived = false; c.on('message', () => { otherRoomReceived = true; });
   const received = message(b);
-  a.send(JSON.stringify({type:'state',p:[1,2,3],q:[0,0,0,1],lamps:true}));
-  const state = await received; assert.equal(state.type,'state'); assert.deepEqual(state.p,[1,2,3]); assert.equal(state.lamps,true);
+  a.send(JSON.stringify({type:'state',p:[1,2,3],q:[0,0,0,1],v:[3,4],yaw:1.2,lamps:true,name:'Rin',paint:'#ff0011'}));
+  const state = await received; assert.equal(state.type,'state'); assert.deepEqual(state.p,[1,2,3]); assert.equal(state.lamps,true); assert.deepEqual(state.v,[3,4]); assert.equal(state.yaw,1.2); assert.equal(state.name,'Rin'); assert.equal(state.paint,'#ff0011');
+  const chatReceived = message(b);
+  a.send(JSON.stringify({type:'chat',name:'Rin',text:'Ola pessoal!'}));
+  const chat = await chatReceived; assert.equal(chat.type,'chat'); assert.equal(chat.name,'Rin'); assert.equal(chat.text,'Ola pessoal!');
   await new Promise(resolve => setTimeout(resolve, 100)); assert.equal(otherRoomReceived,false);
   const late = await open(); const snapshot = message(late); late.send(JSON.stringify({type:'join',track:'akina'})); assert.equal((await snapshot).id,state.id);
   const left = message(b); a.close(); assert.deepEqual(await left,{type:'leave',id:state.id});

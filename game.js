@@ -36672,40 +36672,156 @@ class WeatherSystem {
     }
 }
 
-// Free-roam presence uses a lightweight relay; no account or multiplayer menu is needed.
+// A nameplate is a billboard, so names stay readable from any camera angle.
+function peerNameplate(name) {
+    const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 128;
+    const ctx = canvas.getContext("2d"), texture = new Hn(canvas);
+    texture.colorSpace = un;
+    const sprite = new cA(new lA({map: texture, transparent: !0, depthWrite: !1, toneMapped: !1, fog: !1, sizeAttenuation: !1}));
+    sprite.position.set(0, 3.25, 0); sprite.scale.set(.22, .055, 1); sprite.renderOrder = 10;
+    const setName = value => {
+        ctx.clearRect(0, 0, 512, 128);
+        ctx.fillStyle = "rgba(8, 18, 15, .78)";
+        ctx.fillRect(24, 20, 464, 88);
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "bold 48px Barlow, sans-serif"; ctx.fillStyle = "#ffffff";
+        ctx.fillText(value, 256, 64, 430); texture.needsUpdate = !0;
+    };
+    setName(name); return {sprite, setName};
+}
+function peerPilotName(value) {
+    if (typeof value !== "string") return "Piloto";
+    const name = Array.from(value.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").trim()).slice(0, 10).join("");
+    return name || "Piloto";
+}
+function makePeerTransparent(car) {
+    car.shadows.group.visible = !1;
+    const materials = new Set;
+    car.group.traverse(obj => {
+        obj.castShadow = !1; obj.receiveShadow = !1;
+        if (!obj.isMesh) return;
+        for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
+            if (!material || materials.has(material)) continue;
+            materials.add(material); material.opacity *= .48; material.transparent = !0;
+            material.depthWrite = !1; material.needsUpdate = !0;
+        }
+    });
+}
+// Separating-axis collision between two oriented vehicle rectangles.
+function multiplayerContact(local, remote) {
+    const dx = local.x - remote.x, dz = local.z - remote.z;
+    if (Math.abs(local.y - remote.y) > 2 || dx * dx + dz * dz > 32) return null;
+    const a = local.yaw, b = remote.yaw;
+    const ar = [Math.cos(a), -Math.sin(a)], af = [-Math.sin(a), -Math.cos(a)];
+    const br = [Math.cos(b), -Math.sin(b)], bf = [-Math.sin(b), -Math.cos(b)];
+    let depth = Infinity, nx = 0, nz = 0;
+    for (const axis of [ar, af, br, bf]) {
+        const dot = (v, w) => v[0] * w[0] + v[1] * w[1];
+        const overlap = Se.halfWidth * (Math.abs(dot(ar, axis)) + Math.abs(dot(br, axis))) +
+            Se.halfLength * (Math.abs(dot(af, axis)) + Math.abs(dot(bf, axis))) - Math.abs(dx * axis[0] + dz * axis[1]);
+        if (overlap <= 0) return null;
+        if (overlap < depth) { const side = Math.sign(dx * axis[0] + dz * axis[1]) || 1; depth = overlap; nx = axis[0] * side; nz = axis[1] * side; }
+    }
+    return {depth, nx, nz};
+}
+function cleanChatText(value) {
+    return typeof value === "string" ? Array.from(value.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").trim()).slice(0, 160).join("") : "";
+}
+// Free-roam players exchange transient state, chat and client-side contacts.
+
 class FreeRoamPeers {
     constructor(engine) {
         this.engine = engine; this.peers = new Map(); this.closed = false; this.lastSend = 0;
-        this.connect();
+        this.status = document.createElement("div"); this.status.className = "online-status";
+        this.status.setAttribute("role", "status"); this.engine.host.appendChild(this.status);
+        this.createChat(); this.setStatus("Conectando ao online…"); this.connect();
     }
+    createChat() {
+        const panel = document.createElement("details"); panel.className = "online-chat";
+        panel.open = !window.matchMedia("(max-width: 700px)").matches;
+        const summary = document.createElement("summary"); summary.textContent = "CHAT DA PISTA";
+        const log = document.createElement("div"); log.className = "online-chat-log"; log.setAttribute("role", "log"); log.setAttribute("aria-label", "Mensagens da pista");
+        const form = document.createElement("form"); form.className = "online-chat-form";
+        const input = document.createElement("input"); input.type = "text"; input.maxLength = 160; input.placeholder = "Mensagem…"; input.setAttribute("aria-label", "Mensagem do chat"); input.autocomplete = "off";
+        const button = document.createElement("button"); button.type = "submit"; button.textContent = "ENVIAR";
+        input.addEventListener("focus", () => { this.engine.controls = Nf(); });
+        input.addEventListener("keydown", event => event.stopPropagation()); input.addEventListener("keyup", event => event.stopPropagation());
+        form.addEventListener("submit", event => {
+            event.preventDefault();
+            const text = cleanChatText(input.value), now = performance.now();
+            if (!text) return;
+            if (!this.socket || this.socket.readyState !== WebSocket.OPEN) { this.setStatus("Chat indisponível · sem conexão"); return; }
+            if (now - (this.lastChatSent ?? -Infinity) < 1000) return;
+            this.lastChatSent = now;
+            const name = peerPilotName(this.engine.settings.pilotName);
+            this.socket.send(JSON.stringify({type:"chat", name, text}));
+            this.addChatMessage(name, text, !0); input.value = "";
+        });
+        form.append(input, button); panel.append(summary, log, form); this.engine.host.appendChild(panel);
+        this.chatPanel = panel; this.chatLog = log; this.chatTimes = new Map;
+    }
+    addChatMessage(name, text, mine = !1) {
+        const line = document.createElement("div"), author = document.createElement("strong"), body = document.createElement("span");
+        line.className = mine ? "online-chat-message mine" : "online-chat-message";
+        author.textContent = peerPilotName(name) + ": "; body.textContent = cleanChatText(text);
+        line.append(author, body); this.chatLog.appendChild(line);
+        while (this.chatLog.children.length > 30) this.chatLog.firstChild.remove();
+        this.chatLog.scrollTop = this.chatLog.scrollHeight;
+    }
+    setStatus(text) { if (this.status) this.status.textContent = text; }
     connect() {
-        if (this.closed || (!window.TOUGE_MULTIPLAYER_URL && !(window.TOUGE_SUPABASE && window.TougeRealtime))) return;
+        if (this.closed) return;
+        if (!window.TOUGE_MULTIPLAYER_URL && !(window.TOUGE_SUPABASE && window.TougeRealtime)) { this.setStatus("Online indisponível"); return; }
         let socket;
-        try { socket = window.TOUGE_MULTIPLAYER_URL ? new WebSocket(window.TOUGE_MULTIPLAYER_URL) : new window.TougeRealtime(this.engine.activeTrackId); } catch (_) { return; }
+        try { socket = window.TOUGE_MULTIPLAYER_URL ? new WebSocket(window.TOUGE_MULTIPLAYER_URL) : new window.TougeRealtime(this.engine.activeTrackId); }
+        catch (_) { this.setStatus("Online indisponível · tentando reconectar"); this.retry = setTimeout(() => this.connect(), 3000); return; }
         this.socket = socket;
-        socket.onopen = () => socket.send(JSON.stringify({type: "join", track: this.engine.activeTrackId}));
+        socket.onopen = () => {
+            if (this.closed || this.socket !== socket) return;
+            this.setStatus("Online · 0 outros pilotos");
+            socket.send(JSON.stringify({type: "join", track: this.engine.activeTrackId}));
+        };
         socket.onmessage = event => {
+            if (this.closed || this.socket !== socket) return;
             let msg; try { msg = JSON.parse(event.data); } catch (_) { return; }
-            if (typeof msg.id !== "string" || msg.id.length > 64) return;
-            if (msg.type === "leave") { this.remove(msg.id); return; }
+            if (!msg || typeof msg.id !== "string" || !msg.id || msg.id.length > 64) return;
+            if (msg.type === "leave") { this.remove(msg.id); this.chatTimes.delete(msg.id); return; }
+            if (msg.type === "chat") {
+                const text = cleanChatText(msg.text), now = performance.now();
+                if (text && now - (this.chatTimes.get(msg.id) ?? -Infinity) >= 900) {
+                    if (this.chatTimes.size >= 64 && !this.chatTimes.has(msg.id)) this.chatTimes.delete(this.chatTimes.keys().next().value);
+                    this.chatTimes.set(msg.id, now); this.addChatMessage(msg.name, text);
+                }
+                return;
+            }
             if (msg.type !== "state" || !Array.isArray(msg.p) || msg.p.length !== 3 || !msg.p.every(n => Number.isFinite(n) && Math.abs(n) < 100000) || !Array.isArray(msg.q) || msg.q.length !== 4 || !msg.q.every(n => Number.isFinite(n) && Math.abs(n) <= 1.01) || Math.abs(Math.hypot(...msg.q) - 1) > .05) return;
+            const name = peerPilotName(msg.name);
             let peer = this.peers.get(msg.id);
             if (!peer) {
                 if (this.peers.size >= 15) return;
                 const car = RM("panda", kl, "stock", "low");
                 car.group.position.fromArray(msg.p); car.group.quaternion.fromArray(msg.q);
-                car.group.traverse(obj => { obj.castShadow = false; });
+                makePeerTransparent(car);
+                const label = peerNameplate(name); car.group.add(label.sprite);
                 this.engine.scene.add(car.group);
-                peer = {car, position: new k(), quaternion: car.group.quaternion.clone(), seen: 0};
-                this.peers.set(msg.id, peer);
+                const dx = this.engine.x - msg.p[0], dz = this.engine.z - msg.p[2];
+                peer = {car, label, name, paint: null, position: new k(), quaternion: car.group.quaternion.clone(), seen: 0, yaw: 0, vx: 0, vz: 0, collisionArmed: dx * dx + dz * dz > 30};
+                this.peers.set(msg.id, peer); this.setStatus(`Online · ${this.peers.size} ${this.peers.size === 1 ? "outro piloto" : "outros pilotos"}`);
             }
+            if (peer.name !== name) { peer.name = name; peer.label.setName(name); }
+            const paint = typeof msg.paint === "string" && (Object.prototype.hasOwnProperty.call(Ra, msg.paint) || isCustomColor(msg.paint)) ? msg.paint : "panda";
+            if (peer.paint !== paint) { peer.paint = paint; applyLivery(peer.car, {paint, secondPaint:"black", livery:"empty", pilotName:""}); }
             peer.position.fromArray(msg.p); peer.quaternion.fromArray(msg.q).normalize(); peer.seen = performance.now();
+            peer.yaw = Number.isFinite(msg.yaw) && Math.abs(msg.yaw) < 100000 ? msg.yaw : 0;
+            peer.vx = Array.isArray(msg.v) && Number.isFinite(msg.v[0]) && Math.abs(msg.v[0]) <= 100 ? msg.v[0] : 0;
+            peer.vz = Array.isArray(msg.v) && Number.isFinite(msg.v[1]) && Math.abs(msg.v[1]) <= 100 ? msg.v[1] : 0;
             peer.car.setLamps(msg.lamps === true, this.engine.night);
             peer.car.brakeLight.emissiveIntensity = msg.brake ? 2.7 : .45;
         };
         socket.onclose = () => {
+            if (this.socket !== socket) return;
             for (const id of this.peers.keys()) this.remove(id);
-            if (!this.closed) this.retry = setTimeout(() => this.connect(), 3000);
+            if (!this.closed) { this.setStatus("Online desconectado · reconectando…"); this.retry = setTimeout(() => this.connect(), 3000); }
         };
         socket.onerror = () => socket.close();
     }
@@ -36713,24 +36829,47 @@ class FreeRoamPeers {
         const socket = this.socket, car = this.engine.car;
         if (socket && socket.readyState === WebSocket.OPEN && now - this.lastSend >= 200 && socket.bufferedAmount < 4096) {
             this.lastSend = now;
-            socket.send(JSON.stringify({type: "state", p: car.group.position.toArray(), q: car.group.quaternion.toArray(), lamps: this.engine.lampsOn, brake: !!(this.engine.controls.brake || this.engine.controls.drift)}));
+            socket.send(JSON.stringify({type: "state", p: car.group.position.toArray(), q: car.group.quaternion.toArray(), v: [this.engine.vx, this.engine.vz], yaw: this.engine.yaw, name: peerPilotName(this.engine.settings.pilotName), paint: this.engine.settings.paint, lamps: this.engine.lampsOn, brake: !!(this.engine.controls.brake || this.engine.controls.drift)}));
         }
         const alpha = 1 - Math.exp(-dt * 12);
         for (const [id, peer] of this.peers) {
-            if (now - peer.seen > 10000) { this.remove(id); continue; }
+            if (now - peer.seen > 5000) { this.remove(id); continue; }
             if (peer.car.group.position.distanceToSquared(peer.position) > 400) peer.car.group.position.copy(peer.position);
             else peer.car.group.position.lerp(peer.position, alpha);
             peer.car.group.quaternion.slerp(peer.quaternion, alpha);
         }
     }
+    resolveCollisions() {
+        const local = this.engine, now = performance.now();
+        for (const peer of this.peers.values()) {
+            if (now - peer.seen > 1200) continue;
+            const p = peer.position, dx = local.x - p.x, dz = local.z - p.z;
+            if (!peer.collisionArmed) { if (dx * dx + dz * dz > 30) peer.collisionArmed = !0; else continue; }
+            const contact = multiplayerContact(local, {x:p.x, y:p.y, z:p.z, yaw:peer.yaw});
+            if (!contact) continue;
+            // Both clients resolve their own half of the overlap and equal-mass impulse.
+            const push = Math.min(.12, contact.depth * .5 + .002);
+            local.x += contact.nx * push; local.z += contact.nz * push;
+            const relative = (local.vx - peer.vx) * contact.nx + (local.vz - peer.vz) * contact.nz;
+            if (relative < 0) {
+                const impulse = Math.min(25, -relative * .55);
+                local.vx += impulse * contact.nx; local.vz += impulse * contact.nz;
+                if (impulse > .8 && local.collisionCooldown <= 0) {
+                    local.audio.impact(Mi.clamp(impulse / 10, .12, 1)); local.collisionCooldown = .8;
+                }
+            }
+        }
+    }
     remove(id) {
         const peer = this.peers.get(id); if (!peer) return;
         this.engine.scene.remove(peer.car.group); CM(peer.car.group); this.peers.delete(id);
+        if (!this.closed) this.setStatus(`Online · ${this.peers.size} ${this.peers.size === 1 ? "outro piloto" : "outros pilotos"}`);
     }
     dispose() {
         this.closed = true; clearTimeout(this.retry);
         if (this.socket) this.socket.close();
         for (const id of this.peers.keys()) this.remove(id);
+        this.status?.remove(); this.chatPanel?.remove();
     }
 }
 class _D {
@@ -37080,6 +37219,7 @@ class _D {
         this.vz += (l * d.forwardAcceleration + h * d.rightAcceleration) * t * traction;
         applyWaterResistance(this,t,this.settings.weather);
         this.yaw += d.yawRate * t * (this.airborne ? .15 : 1); this.x += this.vx * t; this.z += this.vz * t; this.distanceTravelled += a * t;
+        this.multiplayer?.resolveCollisions();
         if (this.traffic) {
             this.traffic.step(t, this.x, this.z);
             const C = this.traffic.overlap(this.x, this.y, this.z, this.yaw);
@@ -37395,6 +37535,8 @@ function yD({
             pt = () => {
                 q.clear(), j.controls = Nf(), Y(new Set); drag = null
             };
+        const focusInput = event => { if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) pt(); };
+        window.addEventListener("focusin", focusInput);
         let drag = null;
         const canvas = j.renderer.domElement,
             down = ev => {
@@ -37411,7 +37553,7 @@ function yD({
         canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointermove", move);
         canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end); canvas.addEventListener("lostpointercapture", end);
         return window.addEventListener("keydown", I), window.addEventListener("keyup", $), window.addEventListener("blur", pt), () => {
-            window.removeEventListener("keydown", I), window.removeEventListener("keyup", $), window.removeEventListener("blur", pt), canvas.removeEventListener("pointerdown", down), canvas.removeEventListener("pointermove", move), canvas.removeEventListener("pointerup", end), canvas.removeEventListener("pointercancel", end), canvas.removeEventListener("lostpointercapture", end), j.dispose(), v.current = null
+            window.removeEventListener("keydown", I), window.removeEventListener("keyup", $), window.removeEventListener("blur", pt), window.removeEventListener("focusin", focusInput), canvas.removeEventListener("pointerdown", down), canvas.removeEventListener("pointermove", move), canvas.removeEventListener("pointerup", end), canvas.removeEventListener("pointercancel", end), canvas.removeEventListener("lostpointercapture", end), j.dispose(), v.current = null
         }
     }, [t, v]), Ht.useEffect(() => {
         v.current?.setSettings(s)
