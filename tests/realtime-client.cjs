@@ -21,5 +21,8 @@ socket.send(JSON.stringify({type:'join'})); assert.equal(sent,undefined);
 socket.send(JSON.stringify({type:'state',p:[1,2,3]})); assert.equal(sent.payload.id,socket.id);
 listener({payload:{type:'state',id:'peer',p:[4,5,6]}}); assert.equal(received.id,'peer');
 listener({payload:{type:'state',id:socket.id}}); assert.equal(received.id,'peer');
+listener({payload:{type:'state',id:'old-connection',owner:sent.payload.owner}}); assert.equal(received.id,'peer');
+listener({payload:{type:'state',id:'new-peer',owner:'other-page'}}); assert.equal(received.id,'new-peer');
+socket.send(JSON.stringify({type:'chat',text:'oi'})); assert.equal(sent.payload.type,'chat'); assert.equal(sent.payload.text,'oi');
 socket.close(); socket.close(); assert.equal(closed,1); assert.equal(removed,1); assert.equal(disconnected,1);
 console.log('realtime adapter: ok');

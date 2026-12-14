@@ -37,10 +37,20 @@ wss.on('connection', ws => {
       return;
     }
     const now = Date.now();
+    if (msg.type === 'chat') {
+      if (now - (ws.lastChat || 0) < 900 || typeof msg.text !== 'string') return;
+      const text = Array.from(msg.text.replace(/[\u0000-\u001f\u007f-\u009f]/g, '').trim()).slice(0, 160).join('');
+      if (!text) return;
+      ws.lastChat = now;
+      broadcast(ws.room, {type:'chat', id:ws.id, name:typeof msg.name === 'string' ? msg.name.slice(0, 40) : '', text}, ws);
+      return;
+    }
     if (msg.type !== 'state' || now - (ws.last || 0) < 45) return;
     const p = msg.p, q = msg.q;
     if (!Array.isArray(p) || p.length !== 3 || !p.every(n => Number.isFinite(n) && Math.abs(n) < 100000) || !Array.isArray(q) || q.length !== 4 || !q.every(n => Number.isFinite(n) && Math.abs(n) <= 1.01) || Math.abs(Math.hypot(...q) - 1) > .05) return;
-    ws.last = now; ws.state = {p, q, lamps: msg.lamps === true, brake: msg.brake === true};
+    const v = Array.isArray(msg.v) && msg.v.length === 2 && msg.v.every(n => Number.isFinite(n) && Math.abs(n) <= 100) ? msg.v : [0, 0];
+    const yaw = Number.isFinite(msg.yaw) && Math.abs(msg.yaw) < 100000 ? msg.yaw : 0;
+    ws.last = now; ws.state = {p, q, v, yaw, name: typeof msg.name === 'string' ? msg.name.slice(0, 40) : '', paint: typeof msg.paint === 'string' ? msg.paint.slice(0, 32) : '', lamps: msg.lamps === true, brake: msg.brake === true};
     broadcast(ws.room, {type:'state', id:ws.id, ...ws.state}, ws);
   });
   ws.on('close', () => { if (!ws.room) return; ws.room.delete(ws); broadcast(ws.room, {type:'leave', id:ws.id}); if (!ws.room.size) rooms.delete(ws.track); });

@@ -6,7 +6,9 @@
     "start": "node server.cjs",
     "test:multiplayer": "node tests/multiplayer.cjs",
     "build:multiplayer": "esbuild src/multiplayer-client.js --bundle --minify --format=iife --target=es2020 --outfile=multiplayer-client.js",
-    "test:realtime": "node tests/realtime-client.cjs"
+    "test:realtime": "node tests/realtime-client.cjs",
+    "test:free-roam": "node tests/free-roam.cjs",
+    "test:browser-online": "node tests/browser-online.cjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.12",
