@@ -29561,7 +29561,7 @@ const Cr = s => Math.floor(s).toLocaleString("pt-BR"),
             engine: "2JZ · 3.0 L",
             power: 128,
             drivetrain: "RWD",
-            mass: Cr(Se.mass),
+            mass: "1120 KG",
             builder: RM,
             owned: true
         },
