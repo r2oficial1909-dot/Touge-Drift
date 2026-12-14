@@ -34419,36 +34419,21 @@ function JN() {
             })]
         }), o === "dealership" && g.jsxs(lo, {
             title: "CONCESSIONÁRIA", eyebrow: "NOVO CARRO", onClose: () => l(null),
-            children: [
-                g.jsx("p", {className: "coming-soon-copy", children: "Escolha o seu próximo carro de drift."}),
-                g.jsxs("div", {className: "dealership-cars", children: carList.map(car => {
-                    const owned = x.ownedCars.includes(car.id);
-                    const selected = x.selectedCar === car.id;
-                    const canAfford = x.balance >= car.price;
-                    return g.jsxs("div", {className: "dealership-card", children: [
-                        g.jsxs("div", {className: "dealership-card-info", children: [
-                            g.jsx("strong", {children: car.label}),
-                            g.jsx("span", {children: car.subtitle}),
-                            g.jsxs("div", {className: "dealership-card-specs", children: [
-                                g.jsx("span", {children: car.engine}),
-                                g.jsx("span", {children: car.drivetrain}),
-                                g.jsx("span", {children: car.mass})
-                            ]}),
-                            owned ? g.jsx("span", {className: "dealership-owned", children: "POSSEU"}) : g.jsxs("span", {className: "dealership-price", children: [car.price > 0 ? zn(car.price) + " ¥" : "GRÁTIS"]})
+            children: [g.jsx("p", {className: "coming-soon-copy", children: "Escolha o seu próximo carro de drift."}),
+                g.jsxs("div", {className: "dealership-cars", children: [g.jsxs("div", {className: "dealership-card", children: [
+                    g.jsxs("div", {className: "dealership-card-info", children: [
+                        g.jsx("strong", {children: "NISSAN GT-R"}),
+                        g.jsx("span", {children: "R34 1999"}),
+                        g.jsxs("div", {className: "dealership-card-specs", children: [
+                            g.jsx("span", {children: "RB26DETT · 2.6 L BITURBO"}),
+                            g.jsx("span", {children: "AWD"}),
+                            g.jsx("span", {children: "1540 KG"})
                         ]}),
-                        g.jsx("button", {
-                            className: "primary-button modal-primary",
-                            disabled: selected || (!owned && !canAfford),
-                            onClick: owned ? () => { const next = {...x, selectedCar: car.id}; st(next); yl(fM, next); l(null); } : () => {
-                                const updated = buyCar(x, car.id);
-                                if (updated !== x) { st(updated); yl(fM, updated); }
-                            },
-                            children: selected ? "SELECIONADO" : owned ? "SELECIONAR" : canAfford ? "COMPRAR" : "SALDO INSUFICIENTE"
-                        })
-                    ]}, `dealership-${car.id}`)
-                }})),
-                g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})
-            ]
+                        g.jsxs("span", {className: "dealership-price", children: ["45000 ¥"]})
+                    ]}),
+                    g.jsx("button", {className: "primary-button modal-primary", children: "COMPRAR"})
+                ]}, "dealership-gtr")]}),
+                g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
             title: "MISSÕES", eyebrow: "EM BREVE", onClose: () => { l(null); h("playing") }, className: "missions-modal",
             children: [g.jsx("p", {className: "coming-soon-copy", children: "EM BREVE"}),
