@@ -34419,20 +34419,7 @@ function JN() {
             })]
         }), o === "dealership" && g.jsxs(lo, {
             title: "CONCESSIONÁRIA", eyebrow: "NOVO CARRO", onClose: () => l(null),
-            children: [g.jsx("p", {className: "coming-soon-copy", children: "Escolha o seu próximo carro de drift."}),
-                g.jsxs("div", {className: "dealership-cars", children: [g.jsxs("div", {className: "dealership-card", children: [
-                    g.jsxs("div", {className: "dealership-card-info", children: [
-                        g.jsx("strong", {children: "NISSAN GT-R"}),
-                        g.jsx("span", {children: "R34 1999"}),
-                        g.jsxs("div", {className: "dealership-card-specs", children: [
-                            g.jsx("span", {children: "RB26DETT · 2.6 L BITURBO"}),
-                            g.jsx("span", {children: "AWD"}),
-                            g.jsx("span", {children: "1540 KG"})
-                        ]}),
-                        g.jsxs("span", {className: "dealership-price", children: ["45000 ¥"]})
-                    ]}),
-                    g.jsx("button", {className: "primary-button modal-primary", children: "COMPRAR"})
-                ]}, "dealership-gtr")]}),
+            children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
             title: "MISSÕES", eyebrow: "EM BREVE", onClose: () => { l(null); h("playing") }, className: "missions-modal",
