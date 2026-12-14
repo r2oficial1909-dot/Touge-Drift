@@ -33751,11 +33751,8 @@ function JN() {
                             children: "GARAGEM"
                         })]
                     }), g.jsxs("button", {
-                        "aria-label": "Concessionária", className: `dealership-nav ${o === "dealership" ? "active" : ""}`,
-                        onClick: () => l("dealership"), children: [g.jsx(W1, {className: "mobile-nav-icon", size: 19}), g.jsx("span", {children: "CONCESSIONÁRIA"})]
-                    }), g.jsxs("button", {
-                        "aria-label": "GT-R", className: `${o === "cars" ? "active" : ""}`,
-                        onClick: () => l("cars"), children: [g.jsx(W1, {className: "mobile-nav-icon", size: 19}), g.jsx("span", {children: "GT-R"})]
+                        "aria-label": "Veículos", className: `veiculos-nav ${o === "veiculos" ? "active" : ""}`,
+                        onClick: () => l("veiculos"), children: [g.jsx(W1, {className: "mobile-nav-icon", size: 19}), g.jsx("span", {children: "VEÍCULOS"})]
                     }), g.jsxs("button", {
                         "aria-label": "Recordes",
                         className: o === "records" ? "active" : "",
@@ -34420,27 +34417,46 @@ function JN() {
                     size: 20
                 })]
             })]
-        }), o === "dealership" && g.jsxs(lo, {
-            title: "EM BREVE", eyebrow: "CONCESSIONÁRIA", onClose: () => l(null),
-            children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
-                g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
-        }), o === "cars" && g.jsxs(lo, {
-            title: "CONCESSIONÁRIA", eyebrow: "NOVO CARRO", onClose: () => l(null),
+        }), o === "veiculos" && g.jsxs(lo, {
+            title: "VEÍCULOS", eyebrow: "CONCESSIONÁRIA", onClose: () => l(null),
             children: [
                 g.jsx("p", {className: "coming-soon-copy", children: "Escolha o seu próximo carro de drift."}),
-                g.jsxs("div", {className: "dealership-cars", children: [g.jsxs("div", {className: "dealership-card", children: [
-                    g.jsxs("div", {className: "dealership-card-info", children: [
-                        g.jsx("strong", {children: "NISSAN GT-R"}),
-                        g.jsx("span", {children: "R34 1999"}),
-                        g.jsxs("div", {className: "dealership-card-specs", children: [
-                            g.jsx("span", {children: "RB26DETT · 2.6 L BITURBO"}),
-                            g.jsx("span", {children: "AWD"}),
-                            g.jsx("span", {children: "1540 KG"})
+                g.jsxs("div", {className: "dealership-cars", children: [
+                    g.jsxs("div", {className: "dealership-card", children: [
+                        g.jsxs("div", {className: "dealership-card-info", children: [
+                            g.jsx("strong", {children: "TOYOTA SPRINTER TRUENO"}),
+                            g.jsx("span", {children: "AE86 1983"}),
+                            g.jsxs("div", {className: "dealership-card-specs", children: [
+                                g.jsx("span", {children: "2JZ · 3.0 L"}),
+                                g.jsx("span", {children: "RWD"}),
+                                g.jsx("span", {children: "1120 KG"})
+                            ]}),
+                            g.jsxs("span", {className: "dealership-owned", children: "POSSEU"})
                         ]}),
-                        g.jsxs("span", {className: "dealership-price", children: ["45000 ¥"]})
-                    ]}),
-                    g.jsx("button", {className: "primary-button modal-primary", children: "COMPRAR"})
-                ]}, "dealership-gtr")]}),
+                        g.jsx("button", {className: "primary-button modal-primary", disabled: x.selectedCar === "ae86", onClick: () => { const next = {...x, selectedCar: "ae86"}; st(next); yl(fM, next); l(null); }, children: x.selectedCar === "ae86" ? "SELECIONADO" : "SELECIONAR"})
+                    ]}, "dealership-ae86"),
+                    g.jsxs("div", {className: "dealership-card", children: [
+                        g.jsxs("div", {className: "dealership-card-info", children: [
+                            g.jsx("strong", {children: "NISSAN GT-R"}),
+                            g.jsx("span", {children: "R34 1999"}),
+                            g.jsxs("div", {className: "dealership-card-specs", children: [
+                                g.jsx("span", {children: "RB26DETT · 2.6 L BITURBO"}),
+                                g.jsx("span", {children: "AWD"}),
+                                g.jsx("span", {children: "1540 KG"})
+                            ]}),
+                            x.ownedCars.includes("gtr") ? g.jsx("span", {className: "dealership-owned", children: "POSSEU"}) : g.jsxs("span", {className: "dealership-price", children: ["45000 ¥"]})
+                        ]}),
+                        g.jsx("button", {
+                            className: "primary-button modal-primary",
+                            disabled: x.selectedCar === "gtr" || !x.ownedCars.includes("gtr"),
+                            onClick: x.ownedCars.includes("gtr") ? () => { const next = {...x, selectedCar: "gtr"}; st(next); yl(fM, next); l(null); } : () => {
+                                const updated = buyCar(x, "gtr");
+                                if (updated !== x) { st(updated); yl(fM, updated); }
+                            },
+                            children: x.selectedCar === "gtr" ? "SELECIONADO" : x.ownedCars.includes("gtr") ? "SELECIONAR" : "COMPRAR"
+                        })
+                    ]}, "dealership-gtr")
+                ]}),
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})
             ]
         }), o === "missions" && g.jsxs(lo, {
