@@ -29307,8 +29307,7 @@ const b0 = {
         boost: 0,
         traffic: [],
         fps: 0,
-        renderScale: 100,
-        wallDistance: 999
+        renderScale: 100
     },
     Nf = () => ({
         throttle: !1,
@@ -33990,26 +33989,9 @@ function JN() {
             children: [g.jsx("p", {className: "coming-soon-copy", children: "Novos carros estão a caminho. Fique ligado!"}),
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})]
         }), o === "missions" && g.jsxs(lo, {
-            title: "MISSÕES", eyebrow: "CAMPANHA", onClose: () => { l(null); h("playing") }, className: "missions-modal",
-            children: [g.jsxs("div", {className: "missions-list",
-                children: [g.jsx("div", {className: "mission-item",
-                    children: [g.jsxs("div", {className: "mission-info",
-                        children: [g.jsx("span", {children: "MISSÃO 1 · FÁCIL"}), g.jsx("strong", {children: "FAÇA 2.500 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 1.000"})]}),
-                        g.jsxs("div", {className: "mission-progress",
-                            children: [g.jsx("span", {className: "mission-text", children: "0 / 2.500"})]}),
-                        g.jsx("button", {className: "mission-btn locked", disabled: !0, children: "EM ANDAMENTO"})]}),
-                g.jsx("div", {className: "mission-item",
-                    children: [g.jsxs("div", {className: "mission-info",
-                        children: [g.jsx("span", {children: "MISSÃO 2 · MÉDIO"}), g.jsx("strong", {children: "FAÇA 10.000 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 5.000"})]}),
-                        g.jsxs("div", {className: "mission-progress",
-                            children: [g.jsx("span", {className: "mission-text", children: "0 / 10.000"})]}),
-                        g.jsx("button", {className: "mission-btn locked", disabled: !0, children: "EM ANDAMENTO"})]}),
-                g.jsx("div", {className: "mission-item",
-                    children: [g.jsxs("div", {className: "mission-info",
-                        children: [g.jsx("span", {children: "MISSÃO 3 · DIFÍCIL"}), g.jsx("strong", {children: "FAÇA 50.000 PTS DE DRIFT"}), g.jsx("span", {className: "mission-reward", children: "RECOMPENSA ¥ 10.000"})]}),
-                        g.jsxs("div", {className: "mission-progress",
-                            children: [g.jsx("span", {className: "mission-text", children: "0 / 50.000"})]}),
-                        g.jsx("button", {className: "mission-btn locked", disabled: !0, children: "EM ANDAMENTO"})]})]})]
+            title: "MISSÕES", eyebrow: "EM BREVE", onClose: () => { l(null); h("playing") }, className: "missions-modal",
+            children: [g.jsx("p", {className: "coming-soon-copy", children: "EM BREVE"}),
+                g.jsx("button", {className: "primary-button modal-primary", onClick: () => { l(null); h("playing") }, children: "VOLTAR À PISTA"})]
         }), o === "records" && g.jsxs(lo, {
             title: "CADA CURVA CONTA.",
             eyebrow: "SEUS RECORDES",
@@ -37259,7 +37241,7 @@ class _D {
         const _ = f.point,
             v = Zn[f.index],
             y = (this.x - _.x) * v.x + (this.z - _.z) * v.z;
-        this.collisionCooldown = Math.max(0, this.collisionCooldown - t), this.guardrailSparkCooldown = Math.max(0, this.guardrailSparkCooldown - t), this.resolveGuardrail(v.x, v.z, y), co(this.x, this.z, this.nearestIndex, this.surface), this.stats.wallDistance = 999, stepVehicleGravity(this, this.surface.height, this.vx * this.surface.slopeX + this.vz * this.surface.slopeZ, t);
+        this.collisionCooldown = Math.max(0, this.collisionCooldown - t), this.guardrailSparkCooldown = Math.max(0, this.guardrailSparkCooldown - t), this.resolveGuardrail(v.x, v.z, y), co(this.x, this.z, this.nearestIndex, this.surface), stepVehicleGravity(this, this.surface.height, this.vx * this.surface.slopeX + this.vz * this.surface.slopeZ, t);
         const S = -this.vx * Math.sin(this.yaw) - this.vz * Math.cos(this.yaw),
             A = this.vx * Math.cos(this.yaw) - this.vz * Math.sin(this.yaw),
             b = Math.atan2(Math.abs(A), Math.max(1, Math.abs(S))) * 180 / Math.PI,
@@ -37301,7 +37283,7 @@ class _D {
             _ = Se.halfWidth * Math.abs(f) + Se.halfLength * Math.abs(x),
             v = Math.abs(a) + _ - (Bl + .51);
         const motion = Math.hypot(this.vx, this.vz);
-        if (v >= 0.35 && motion > .05 && this.guardrailSparkCooldown <= 0 && this.y - this.surface.height < 1.1) {
+        if (v >= -.09 && motion > .05 && this.guardrailSparkCooldown <= 0 && this.y - this.surface.height < 1.1) {
             const impact = Math.max(0, this.vx * t + this.vz * e), strength = Mi.clamp((impact + motion * .22) / 12, .16, 1);
             this.sparks.spawn(this.x + t * _, this.y + .45, this.z + e * _, -t, .35, -e, strength);
             this.guardrailSparkCooldown = .055
@@ -37321,7 +37303,7 @@ class _D {
             P = -b * e + T * t,
             E = -M * e - A * t,
             U = Mi.clamp(-P / (1 / Se.mass + E ** 2 / Se.yawInertia), -D * .27, D * .27);
-        this.vx += (-D * t - U * e) / Se.mass, this.vz += (-D * e + U * t) / Se.mass, this.dynamics.impact(-D * R + U * E, f, C), C > .9 && this.collisionCooldown === 0 && (this.audio.impact(Mi.clamp(C / 12, .12, 1)), this.penalizeGuardrail(), this.collisionCooldown = 1)
+        this.vx += (-D * t - U * e) / Se.mass, this.vz += (-D * e + U * t) / Se.mass, this.dynamics.impact(-D * R + U * E, f, C), C > .9 && this.collisionCooldown === 0 && (this.audio.impact(Mi.clamp(C / 12, .12, 1)), this.penalizeGuardrail(), this.collisionCooldown = 1, motion > .05 && (s => { for (let i = 0; i < s; i++) this.sparks.spawn(this.x + t * v + (Math.random() - .5) * .8, this.y + .45, this.z + e * v + (Math.random() - .5) * .8, t, .4, e, Mi.clamp(C / 12, .12, 1)) })(4 + Math.floor(Mi.clamp(C / 12, .12, 1) * 6)))
     }
     penalizeGuardrail() {
         this.penalizeImpact(this.kind === "city" ? "CONTATO NA GUIA! -50% NOS GANHOS" : "CONTATO NO GUARD-RAIL! -50% NOS GANHOS", this.kind === "city" ? "CONTATO NA GUIA" : "CONTATO NO GUARD-RAIL")
@@ -37810,9 +37792,6 @@ function yD({
                 }), G && l.turbo > 0 && g.jsxs("span", {
                     className: "turbo-readout",
                     children: ["TURBO ", a.boost.toFixed(2).replace(".", ","), " BAR"]
-                }), (a.wallDistance||999) < 5 && g.jsxs("div", {
-                    className: "wall-distance",
-                    children: [g.jsx("span", {children: "PAREDE"}), g.jsx("strong", {children: String(Math.round((a.wallDistance||0) * 100)).padStart(3, "0")}), g.jsx("span", {children: "CM"})]
                 })]
             }), !s.mobile && g.jsxs("div", {
                 className: "game-key-hints",
