@@ -29754,6 +29754,18 @@ function pN() {
     return s
 }
 
+function buyCar(s, carId) {
+    const car = carList.find(c => c.id === carId);
+    if (!car || car.owned || s.ownedCars.includes(carId)) return s;
+    if (s.balance < car.price) return s;
+    return {
+        ...s,
+        balance: s.balance - car.price,
+        ownedCars: [...s.ownedCars, carId],
+        selectedCar: carId
+    };
+}
+
 function mN() {
     try {
         return JSON.parse(localStorage.getItem("touge-mode") || "null") === "campaign" ? "campaign" : "free"
@@ -34474,9 +34486,12 @@ function JN() {
                                 g.jsx("span", {children: "AWD"}),
                                 g.jsx("span", {children: "1540 KG"})
                             ]}),
-                            g.jsxs("span", {className: "dealership-price", children: ["45000 ¥"]})
+                            x.ownedCars.includes("gtr") ? g.jsxs("span", {className: "dealership-owned", children: "POSSEU"}) : g.jsxs("span", {className: "dealership-price", children: ["45000 ¥"]})
                         ]}),
-                        g.jsx("button", {className: "primary-button modal-primary", disabled: x.selectedCar === "gtr", onClick: () => { const next = {...x, selectedCar: "gtr"}; st(next); yl(fM, next); l(null); }, children: x.selectedCar === "gtr" ? "SELECIONADO" : "SELECIONAR"})
+                        g.jsx("button", {className: "primary-button modal-primary", disabled: x.selectedCar === "gtr", onClick: () => {
+                            if (x.ownedCars.includes("gtr")) { const next = {...x, selectedCar: "gtr"}; st(next); yl(fM, next); l(null); }
+                            else { const updated = buyCar(x, "gtr"); if (updated !== x) { st(updated); yl(fM, updated); } }
+                        }, children: x.selectedCar === "gtr" ? "SELECIONADO" : x.ownedCars.includes("gtr") ? "SELECIONAR" : "COMPRAR"})
                     ]}, "dealership-gtr")
                 ]}),
                 g.jsx("button", {className: "primary-button modal-primary", onClick: () => l(null), children: "VOLTAR AO MENU"})
