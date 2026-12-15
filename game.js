@@ -34475,7 +34475,7 @@ function JN() {
                             ]}),
                             g.jsxs("span", {className: "dealership-owned", children: "POSSEU"})
                         ]}),
-                        g.jsx("button", {className: "primary-button modal-primary", disabled: x.selectedCar === "ae86", onClick: () => { const next = {...x, selectedCar: "ae86"}; st(next); yl(fM, next); l(null); location.reload(); }, children: x.selectedCar === "ae86" ? "SELECIONADO" : "SELECIONAR"})
+                        g.jsx("button", {className: "primary-button modal-primary", disabled: x.selectedCar === "ae86", onClick: () => { const next = {...x, selectedCar: "ae86"}; st(next); yl(fM, next); l(null); }, children: x.selectedCar === "ae86" ? "SELECIONADO" : "SELECIONAR"})
                     ]}, "dealership-ae86"),
                     g.jsxs("div", {className: "dealership-card", children: [
                         g.jsxs("div", {className: "dealership-card-info", children: [
@@ -34489,8 +34489,8 @@ function JN() {
                             x.ownedCars.includes("gtr") ? g.jsxs("span", {className: "dealership-owned", children: "POSSEU"}) : g.jsxs("span", {className: "dealership-price", children: ["45000 ¥"]})
                         ]}),
                         g.jsx("button", {className: "primary-button modal-primary", disabled: x.selectedCar === "gtr", onClick: () => {
-                            if (x.ownedCars.includes("gtr")) { const next = {...x, selectedCar: "gtr"}; st(next); yl(fM, next); l(null); location.reload(); }
-                            else { const updated = buyCar(x, "gtr"); if (updated !== x) { st(updated); yl(fM, updated); l(null); location.reload(); } }
+                            if (x.ownedCars.includes("gtr")) { const next = {...x, selectedCar: "gtr"}; st(next); yl(fM, next); l(null); }
+                            else { const updated = buyCar(x, "gtr"); if (updated !== x) { st(updated); yl(fM, updated); l(null); } }
                         }, children: x.selectedCar === "gtr" ? "SELECIONADO" : x.ownedCars.includes("gtr") ? "SELECIONAR" : "COMPRAR"})
                     ]}, "dealership-gtr")
                 ]}),
@@ -38301,7 +38301,7 @@ function yD({
         return window.addEventListener("keydown", I), window.addEventListener("keyup", $), window.addEventListener("blur", pt), () => {
             window.removeEventListener("keydown", I), window.removeEventListener("keyup", $), window.removeEventListener("blur", pt), window.removeEventListener("focusin", focusInput), canvas.removeEventListener("pointerdown", down), canvas.removeEventListener("pointermove", move), canvas.removeEventListener("pointerup", end), canvas.removeEventListener("pointercancel", end), canvas.removeEventListener("lostpointercapture", end), j.dispose(), v.current = null
         }
-    }, [t, v]), Ht.useEffect(() => {
+    }, [t, v, s.selectedCar]), Ht.useEffect(() => {
         v.current?.setSettings(s)
     }, [s, v]), Ht.useEffect(() => {
         v.current?.setUpgrades(l)
