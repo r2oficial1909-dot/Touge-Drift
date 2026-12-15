@@ -29225,6 +29225,7 @@ function hM({
     heading: e = 0,
     large: a = !1,
     traffic: o = [],
+    players: players = [],
     trackId: l
 }) {
     const u = Rf(s ?? 0, t ?? 0),
@@ -29271,6 +29272,12 @@ function hM({
                 stroke: "#273423",
                 strokeWidth: "1"
             }, x)
+        }), players.map(player => {
+            const point = Rf(player.x, player.z);
+            return g.jsxs("g", {className:"player-marker", "aria-label": `Piloto ${player.name}`, children:[
+                g.jsx("circle", {cx:point.x, cy:point.y, r:"4", fill:"#76dcff", stroke:"#102934", strokeWidth:"1.5"}),
+                a && g.jsx("text", {x:point.x + 6, y:point.y - 5, fill:"#d9f7ff", fontSize:"7", children:player.name})
+            ]}, player.id)
         }), s !== void 0 && g.jsxs("g", {
             transform: `translate(${u.x} ${u.y}) rotate(${-e*180/Math.PI})`,
             children: [g.jsx("circle", {
@@ -29306,6 +29313,7 @@ const b0 = {
         gear: 1,
         boost: 0,
         traffic: [],
+        players: [],
         fps: 0,
         renderScale: 100
     },
@@ -29411,6 +29419,7 @@ function rN() {
     const s = {
         mobile: window.matchMedia("(pointer: coarse)").matches,
         sound: !0,
+        multiplayerCollisions: !0,
         volume: 45,
         quality: (navigator.hardwareConcurrency || 4) <= 4 ? "auto" : "high",
         sensitivity: 1,
@@ -29430,7 +29439,7 @@ function rN() {
     };
     try {
         const t = JSON.parse(localStorage.getItem("touge-settings") || "{}");
-        for (const e of ["mobile", "sound"]) typeof t[e] == "boolean" && (s[e] = t[e]);
+        for (const e of ["mobile", "sound", "multiplayerCollisions"]) typeof t[e] == "boolean" && (s[e] = t[e]);
         typeof t.volume == "number" && (s.volume = Math.max(0, Math.min(100, t.volume))), typeof t.sensitivity == "number" && (s.sensitivity = Math.max(.6, Math.min(1.5, t.sensitivity))), (t.quality === "low" || t.quality === "auto" || t.quality === "high") && (s.quality = t.quality), ["chase", "close", "cockpit"].includes(t.camera) && (s.camera = t.camera), (Object.hasOwn(Ra, t.paint) || isCustomColor(t.paint)) && (s.paint = t.paint), (Object.hasOwn(HEADLIGHT_COLORS, t.headlight) || isCustomColor(t.headlight)) && (s.headlight = t.headlight), (Object.hasOwn(FLAME_COLORS, t.flameColor) || isCustomColor(t.flameColor)) && (s.flameColor = t.flameColor), typeof t.flameIntensity == "number" && (s.flameIntensity = Math.max(0, Math.min(200, t.flameIntensity))), typeof t.wheelOffset == "number" && (s.wheelOffset = Math.max(-150, Math.min(150, t.wheelOffset))), typeof t.camber == "number" && (s.camber = Math.max(-30, Math.min(30, t.camber))), (t.track === "akina" || t.track === "city") && (s.track = t.track), (t.timeOfDay === "day" || t.timeOfDay === "night") && (s.timeOfDay = t.timeOfDay);
         ["clear", "rain", "snow", "fog"].includes(t.weather) && (s.weather = t.weather);
         (Object.hasOwn(Ra, t.secondPaint) || isCustomColor(t.secondPaint)) && (s.secondPaint = t.secondPaint);
@@ -31185,6 +31194,8 @@ function DN(s, t) {
     for (const f of [-1, 1]) {
         const x = dy(f, o, .865, t.paint);
         x.name = "Trueno stamped side with open wheel arches", s.add(x);
+        e(.025,.05,.13,f*.897,.78,-1.72,f < 0 ? t.indicatorLeft : t.indicatorRight,"Repetidor lateral âmbar");
+        e(.018,.025,.22,f*.902,.91,.78,t.silver,"Acabamento lateral polido");
         const _ = [
             [
                 [-2.065, .38],
@@ -31527,6 +31538,13 @@ function createDriverInterior() {
     const driverHead = new ni; driverHead.name="Capacete do piloto"; driverHead.position.set(.43,1.23,.48); driver.add(driverHead);
     const shell=new ce(new lu(.165,16,12),helmet); shell.scale.set(1,1.1,.95); driverHead.add(shell);
     const visorMesh=new ce(new Xe(.24,.085,.025),visor); visorMesh.position.set(0,.025,-.147); driverHead.add(visorMesh);
+    const helmetTrim = new oe({color:"#161e20",roughness:.38,metalness:.18}), helmetStripe = new oe({color:"#bd3036",roughness:.45});
+    const brow = new ce(new Xe(.25,.018,.03),helmetTrim); brow.name="Viseira: acabamento superior"; brow.position.set(0,.078,-.145); driverHead.add(brow);
+    const chin = new ce(new Xe(.20,.052,.042),helmetTrim); chin.name="Queixeira do capacete"; chin.position.set(0,-.085,-.13); driverHead.add(chin);
+    const stripe = new ce(new Xe(.038,.017,.23),helmetStripe); stripe.name="Faixa do capacete"; stripe.position.set(0,.18,0); driverHead.add(stripe);
+    for (const side of [-1,1]) {
+        const shoulder = new ce(new lu(.085,10,8),suit); shoulder.name="Ombreira do piloto"; shoulder.position.set(.43+side*.22,1.02,.52); shoulder.scale.set(1,.8,1.1); driver.add(shoulder);
+    }
     const shiftLever = new ni; shiftLever.name = "Câmbio sequencial"; shiftLever.position.set(.00,.71,.10); group.add(shiftLever);
     const shiftBase=new ce(new Xe(.13,.065,.19),rubber);shiftBase.position.y=.015;shiftLever.add(shiftBase);
     const stick = new ce(new Tn(.014,.020,.25,10), metal); stick.position.y=.16; shiftLever.add(stick);
@@ -31586,7 +31604,7 @@ function createDriverInterior() {
         texture.needsUpdate = !0
     };
     update(0, 950, 1, !0);
-    return {group, wheel, panel, update, hands, pedals, shiftLever, brakeLever, animateDriver, driver, driverHead}
+    return {group, wheel, panel, update, hands, pedals, shiftLever, brakeLever, animateDriver, driver, driverHead, helmetMaterial:helmet}
 }
 
 // Side cladding is a separate paintable surface; black trim stays untouched.
@@ -31594,6 +31612,7 @@ function applyLivery(car, settings) {
     const paint = paintColor(settings.paint), secondary = settings.secondPaint ? paintColor(settings.secondPaint) : Ra.black;
     const style = ["panda","drift"].includes(settings.livery) ? settings.livery : "empty";
     car.body.color.set(paint); car.sidePaint.color.set(style === "panda" ? secondary : paint);
+    car.cabin?.helmetMaterial?.color.set(paint);
     car.sidePaint.emissive.set(style === "panda" ? secondary : paint);
     car.decalGroup.visible = style === "drift";
     const name = validPilotName(settings.pilotName) ? settings.pilotName.trim() : "PILOTO";
@@ -34037,6 +34056,10 @@ function JN() {
             }) : g.jsxs(g.Fragment, {
                 children: [g.jsxs("div", {className:"settings-section-label", children:[g.jsx(D0,{size:16})," PILOTO"]}),
                 g.jsx(PilotNameForm, {value:s.pilotName, onSave:name => st("pilotName",name)}),
+                g.jsxs("div", {className:"setting-row", children:[
+                    g.jsxs("div", {className:"setting-copy", children:[g.jsx("label", {htmlFor:"multiplayer-collisions", children:"Colisões multiplayer"}), g.jsx("p", {children:"Se você ou o outro piloto desativar, os carros não colidem entre si."})]}),
+                    g.jsx("button", {id:"multiplayer-collisions", type:"button", className:`toggle ${s.multiplayerCollisions!==!1?"on":""}`, role:"switch", "aria-checked":s.multiplayerCollisions!==!1, "aria-label":"Colisões multiplayer", onClick:()=>st("multiplayerCollisions", s.multiplayerCollisions===!1), children:g.jsx("span",{})})
+                ]}),
                 g.jsxs("div", {
                     className: "settings-section-label",
                     children: [g.jsx(X1, {
@@ -35043,7 +35066,7 @@ function eD(s) {
     e.putImageData(a, 0, 0), e.fillStyle = "rgba(24,28,32,0.18)";
     for (const l of [36, 92, 164, 220]) e.fillRect(l - 14, 0, 28, 256);
     const o = new Hn(t);
-    return o.wrapS = o.wrapT = ja, o.colorSpace = un, o
+    return o.wrapS = o.wrapT = ja, o.anisotropy = 4, o.colorSpace = un, o
 }
 
 function xy(s, t, e, a, o, l) {
@@ -35276,8 +35299,10 @@ function rD(s, t, e) {
     A.repeat.set(2, 1);
     const M = new oe({
             map: A,
-            roughness: .42,
-            metalness: .22,
+            roughness: .85,
+            metalness: .02,
+            bumpMap: e === "high" ? A : null,
+            bumpScale: .035,
             color: "#d8d7d0"
         }),
         b = ka(-u, u, .02, M, .35);
@@ -36154,8 +36179,14 @@ function lD(s, t = 55, e = 24) {
         l.data[h] = d, l.data[h + 1] = d + 3, l.data[h + 2] = d + 2, l.data[h + 3] = 255
     }
     o.putImageData(l, 0, 0);
+    // Fine aggregate and soft, low-contrast worn patches instead of flat noise.
+    for (let i = 0; i < 900; i++) {
+        const x = s() * 256, y = s() * 256, size = .4 + s() * 1.5;
+        o.fillStyle = s() > .55 ? "rgba(210,210,195,.14)" : "rgba(15,20,20,.16)";
+        o.fillRect(x, y, size, size);
+    }
     const u = new Hn(a);
-    return u.wrapS = u.wrapT = ja, u.colorSpace = un, u
+    return u.wrapS = u.wrapT = ja, u.anisotropy = 4, u.colorSpace = un, u
 }
 
 function cD(s, t, e) {
@@ -36182,25 +36213,28 @@ function cD(s, t, e) {
     const x = e === "high" ? new oe({
             vertexColors: !0,
             roughness: 1,
-            flatShading: !0
+            flatShading: !1
         }) : new x0({
             vertexColors: !0,
             flatShading: !0
         }),
         _ = new ce(u, x);
     _.name = "Terreno Akina", _.receiveShadow = !0, o.add(_), a.push(u, _.material);
+    const asphaltTexture = lD(t);
     const v = Sl(-9.1, 9.1, -.13, new oe({
             color: "#777d6c",
             roughness: 1,
             side: Dn
         })),
         y = Sl(-Bl, Bl, .02, new oe({
-            map: lD(t),
-            roughness: .95,
+            map: asphaltTexture,
+            bumpMap: e === "high" ? asphaltTexture : null,
+            bumpScale: .035,
+            roughness: .9,
             side: Dn
         }));
     v.name = "Acostamento Akina"; y.name = "Asfalto Akina";
-    o.add(v, y), a.push(v.geometry, y.geometry, v.material, y.material);
+    o.add(v, y), a.push(v.geometry, y.geometry, v.material, y.material, asphaltTexture);
     // Sample the whole width, not just the edges: the dirt and the asphalt then
     // agree in height through the junction instead of interpenetrating/flickering.
     const dirtPositions = [], dirtUV = [], dirtIndices = [], dirtColors = [], columns = 13;
@@ -37094,6 +37128,441 @@ class WeatherSystem {
     }
 }
 
+// A nameplate is a billboard, so names stay readable from any camera angle.
+function peerNameplate(name) {
+    const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 128;
+    const ctx = canvas.getContext("2d"), texture = new Hn(canvas);
+    texture.colorSpace = un;
+    const sprite = new cA(new lA({map: texture, transparent: !0, depthWrite: !1, toneMapped: !1, fog: !1, sizeAttenuation: !0}));
+    sprite.position.set(0, 3.25, 0); sprite.scale.set(3.6, .9, 1); sprite.renderOrder = 10;
+    const setName = value => {
+        ctx.clearRect(0, 0, 512, 128);
+        ctx.fillStyle = "rgba(8, 18, 15, .78)";
+        ctx.fillRect(24, 20, 464, 88);
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "bold 48px Barlow, sans-serif"; ctx.fillStyle = "#ffffff";
+        ctx.fillText(value, 256, 64, 430); texture.needsUpdate = !0;
+    };
+    setName(name); return {sprite, setName};
+}
+function peerPilotName(value) {
+    if (typeof value !== "string") return "Piloto";
+    const name = Array.from(value.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").trim()).slice(0, 10).join("");
+    return name || "Piloto";
+}
+function makePeerTransparent(car) {
+    car.shadows.group.visible = !1;
+    const materials = new Set;
+    car.group.traverse(obj => {
+        obj.castShadow = !1; obj.receiveShadow = !1;
+        if (!obj.isMesh) return;
+        for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
+            if (!material || materials.has(material)) continue;
+            materials.add(material); material.opacity *= .48; material.transparent = !0;
+            material.depthWrite = !1; material.needsUpdate = !0;
+        }
+    });
+}
+// Separating-axis collision between two oriented vehicle rectangles.
+function multiplayerContact(local, remote) {
+    const dx = local.x - remote.x, dz = local.z - remote.z;
+    if (Math.abs(local.y - remote.y) > 2 || dx * dx + dz * dz > 32) return null;
+    const a = local.yaw, b = remote.yaw;
+    const ar = [Math.cos(a), -Math.sin(a)], af = [-Math.sin(a), -Math.cos(a)];
+    const br = [Math.cos(b), -Math.sin(b)], bf = [-Math.sin(b), -Math.cos(b)];
+    let depth = Infinity, nx = 0, nz = 0;
+    for (const axis of [ar, af, br, bf]) {
+        const dot = (v, w) => v[0] * w[0] + v[1] * w[1];
+        const overlap = Se.halfWidth * (Math.abs(dot(ar, axis)) + Math.abs(dot(br, axis))) +
+            Se.halfLength * (Math.abs(dot(af, axis)) + Math.abs(dot(bf, axis))) - Math.abs(dx * axis[0] + dz * axis[1]);
+        if (overlap <= 0) return null;
+        if (overlap < depth) { const side = Math.sign(dx * axis[0] + dz * axis[1]) || 1; depth = overlap; nx = axis[0] * side; nz = axis[1] * side; }
+    }
+    return {depth, nx, nz};
+}
+function cleanChatText(value) {
+    return typeof value === "string" ? Array.from(value.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").trim()).slice(0, 160).join("") : "";
+}
+// Scores are casual and calculated on each client; room codes are not authentication.
+const DUEL_MODES = {sprint:{label:"Sprint",seconds:15}, classic:{label:"Clássico",seconds:30}, endurance:{label:"Resistência",seconds:60}};
+// Free-roam players exchange transient state, chat and client-side contacts.
+
+class FreeRoamPeers {
+    constructor(engine) {
+        this.engine = engine; this.peers = new Map(); this.room = ""; this.duel = null; this.closed = false; this.lastSend = 0; this.predicted = new k;
+        this.status = document.createElement("div"); this.status.className = "online-status";
+        this.status.setAttribute("role", "status"); this.engine.host.appendChild(this.status);
+        this.gameCanvas = this.engine.renderer?.domElement;
+        if (this.gameCanvas) {
+            this.gameCanvas.tabIndex = -1;
+            this.focusCanvasOnPointer = () => this.focusGame();
+            this.gameCanvas.addEventListener("pointerdown", this.focusCanvasOnPointer);
+        }
+        this.createChat(); this.createLobby(); this.setStatus("Conectando ao online…"); this.connect();
+    }
+    focusGame() {
+        if (this.gameCanvas) this.gameCanvas.focus({preventScroll: !0});
+        else this.chatInput?.blur();
+    }
+    createChat() {
+        const panel = document.createElement("details"); panel.className = "online-chat";
+        panel.open = !window.matchMedia("(max-width: 700px), (max-height: 500px)").matches;
+        const summary = document.createElement("summary"); summary.textContent = "CHAT DA PISTA";
+        const log = document.createElement("div"); log.className = "online-chat-log"; log.setAttribute("role", "log"); log.setAttribute("aria-label", "Mensagens da pista");
+        const form = document.createElement("form"); form.className = "online-chat-form";
+        const input = document.createElement("input"); input.type = "text"; input.maxLength = 160; input.placeholder = "Mensagem…"; input.setAttribute("aria-label", "Mensagem do chat"); input.autocomplete = "off";
+        const button = document.createElement("button"); button.type = "submit"; button.textContent = "ENVIAR";
+        input.addEventListener("focus", () => { this.engine.controls = Nf(); });
+        input.addEventListener("keydown", event => event.stopPropagation()); input.addEventListener("keyup", event => event.stopPropagation());
+        form.addEventListener("submit", event => {
+            event.preventDefault();
+            const text = cleanChatText(input.value), now = performance.now();
+            if (!text) return;
+            if (!this.socket || this.socket.readyState !== WebSocket.OPEN) { this.setStatus("Chat indisponível · sem conexão"); return; }
+            if (now - (this.lastChatSent ?? -Infinity) < 1000) return;
+            this.lastChatSent = now;
+            const name = peerPilotName(this.engine.settings.pilotName);
+            this.socket.send(JSON.stringify({type:"chat", name, text}));
+            this.addChatMessage(name, text, !0); input.value = ""; this.focusGame();
+        });
+        form.append(input, button); panel.append(summary, log, form); this.engine.host.appendChild(panel);
+        this.chatPanel = panel; this.chatLog = log; this.chatInput = input; this.chatTimes = new Map;
+    }
+    createLobby() {
+        const panel = document.createElement("details"); panel.className = "online-lobby";
+        const title = document.createElement("summary"); title.textContent = "SALAS E DUELOS";
+        const content = document.createElement("div"); content.className = "online-lobby-content";
+        const roomInfo = document.createElement("div"); roomInfo.setAttribute("role", "status");
+        const roomInput = document.createElement("input"); roomInput.placeholder = "Código da sala"; roomInput.maxLength = 10; roomInput.setAttribute("aria-label", "Código da sala privada");
+        const button = (text, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.addEventListener("click", fn); return b; };
+        const row = document.createElement("div"); row.className = "online-lobby-row";
+        row.append(button("CRIAR", () => {
+            const bytes = new Uint8Array(8); window.crypto.getRandomValues(bytes);
+            this.changeRoom(Array.from(bytes, b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join(""));
+        }), button("ENTRAR", () => {
+            const code = roomInput.value.trim().toUpperCase();
+            if (!/^[A-Z0-9]{6,10}$/.test(code)) { this.lobbyMessage.textContent = "Digite um código de 6 a 10 letras ou números."; return; }
+            this.changeRoom(code);
+        }), button("PÚBLICA", () => this.changeRoom("")));
+        const peerSelect = document.createElement("select"); peerSelect.setAttribute("aria-label", "Piloto para convidar");
+        peerSelect.addEventListener("focus", () => this.refreshLobbyPeers());
+        const mode = document.createElement("select"); mode.setAttribute("aria-label", "Modo do duelo");
+        for (const [value, label] of [["sprint", "Sprint · 15 s por rodada"], ["classic", "Clássico · 30 s por rodada"], ["endurance", "Resistência · 60 s por rodada"]]) {
+            const option = document.createElement("option"); option.value = value; option.textContent = label; mode.appendChild(option);
+        }
+        mode.value = "classic";
+        const duelRow = document.createElement("div"); duelRow.className = "online-lobby-row";
+        const invite = button("CONVIDAR", () => this.inviteDuel(peerSelect.value, mode.value));
+        const accept = button("ACEITAR", () => this.acceptDuel());
+        const decline = button("RECUSAR / SAIR", () => this.cancelDuel(true));
+        duelRow.append(invite, accept, decline);
+        const message = document.createElement("div"); message.className = "online-duel-message"; message.setAttribute("role", "status");
+        const help = document.createElement("small"); help.textContent = "Mesma pista e código para todos; o código não é senha segura. Em duas rodadas, velocidade e ângulo dão pontos. Perseguir de perto e atrás vale mais. Sprint premia velocidade; Resistência premia controle. Resultado casual, calculado pelos jogadores.";
+        for (const input of [roomInput, peerSelect, mode]) {
+            input.addEventListener("focus", () => { this.engine.controls = Nf(); });
+            input.addEventListener("keydown", event => event.stopPropagation()); input.addEventListener("keyup", event => event.stopPropagation());
+        }
+        content.append(roomInfo, roomInput, row, peerSelect, mode, duelRow, message, help); panel.append(title, content); this.engine.host.appendChild(panel);
+        this.lobbyPanel = panel; this.roomInfo = roomInfo; this.roomInput = roomInput; this.peerSelect = peerSelect; this.lobbyMessage = message;
+        this.updateRoomInfo(); this.refreshLobbyPeers();
+    }
+    updateRoomInfo() {
+        this.roomInfo.textContent = this.room ? `Sala privada: ${this.room}` : "Sala pública";
+        this.roomInput.value = this.room;
+    }
+    refreshLobbyPeers() {
+        const selected = this.peerSelect.value; this.peerSelect.textContent = "";
+        const placeholder = document.createElement("option"); placeholder.value = ""; placeholder.textContent = "Escolha um piloto"; this.peerSelect.appendChild(placeholder);
+        for (const [id, peer] of this.peers) { const option = document.createElement("option"); option.value = id; option.textContent = peer.name; this.peerSelect.appendChild(option); }
+        if (this.peers.has(selected)) this.peerSelect.value = selected;
+    }
+    changeRoom(room) {
+        if (room === this.room) return;
+        this.cancelDuel(true); clearTimeout(this.retry); this.room = room; this.updateRoomInfo();
+        const old = this.socket; this.socket = null; if (old) old.close();
+        for (const id of [...this.peers.keys()]) this.remove(id);
+        this.chatTimes.clear(); this.chatLog.textContent = ""; this.refreshLobbyPeers();
+        this.setStatus("Conectando à sala…"); this.connect(); this.focusGame();
+    }
+    duelSend(action, extra = {}) {
+        if (!this.duel || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+        this.socket.send(JSON.stringify({type:"duel", target:this.duel.peer, duelId:this.duel.id, action, ...extra}));
+    }
+    inviteDuel(peer, mode) {
+        if (this.duel) { this.lobbyMessage.textContent = "Encerre o duelo atual primeiro."; return; }
+        if (!this.peers.has(peer) || !this.socket || this.socket.readyState !== WebSocket.OPEN) { this.lobbyMessage.textContent = "Escolha um piloto conectado."; return; }
+        if (!Object.hasOwn(DUEL_MODES, mode)) return;
+        const bytes = new Uint8Array(12); window.crypto.getRandomValues(bytes);
+        this.duel = {id:Array.from(bytes, b => b.toString(16).padStart(2,"0")).join(""), peer, mode, host:true, phase:"invited", expires:Date.now()+30000, score:0};
+        this.lobbyPanel.open = true; this.duelSend("invite", {mode}); this.lobbyMessage.textContent = `Convite enviado para ${this.peers.get(peer).name}.`;
+    }
+    acceptDuel() {
+        if (!this.duel || this.duel.phase !== "incoming") return;
+        this.duel.phase = "accepted"; this.duel.expires = Date.now()+30000; this.duelSend("accept"); this.lobbyMessage.textContent = "Convite aceito. Aguardando início…";
+    }
+    cancelDuel(notify = false) {
+        if (!this.duel) return;
+        if (notify) this.duelSend("cancel");
+        this.duel = null; if (this.lobbyMessage) this.lobbyMessage.textContent = "Duelo encerrado.";
+    }
+    receiveDuel(msg) {
+        if (typeof msg.duelId !== "string" || !/^[a-z0-9-]{1,64}$/i.test(msg.duelId) || !this.peers.has(msg.id)) return;
+        const peer = this.peers.get(msg.id);
+        if (msg.action === "invite") {
+            if (!Object.hasOwn(DUEL_MODES, msg.mode)) return;
+            if (this.duel) return;
+            this.duel = {id:msg.duelId, peer:msg.id, mode:msg.mode, host:false, phase:"incoming", expires:Date.now()+30000, score:0};
+            this.lobbyPanel.open = true; this.lobbyMessage.textContent = `${peer.name} convidou você para ${DUEL_MODES[msg.mode].label}. Aceitar?`; return;
+        }
+        const d = this.duel; if (!d || d.id !== msg.duelId || d.peer !== msg.id) return;
+        if (msg.action === "decline" || msg.action === "cancel") { this.cancelDuel(); this.lobbyMessage.textContent = "O outro piloto encerrou o duelo."; return; }
+        if (msg.action === "accept" && d.host && d.phase === "invited") {
+            d.startAt = Date.now()+4000; d.phase = "running"; this.duelSend("start", {startAt:d.startAt}); return;
+        }
+        if (msg.action === "start" && !d.host && d.phase === "accepted" && Number.isFinite(msg.startAt) && msg.startAt >= Date.now()-5000 && msg.startAt <= Date.now()+15000) {
+            d.startAt = msg.startAt; d.phase = "running"; return;
+        }
+        if (msg.action === "result" && ["running", "finished"].includes(d.phase) && Number.isFinite(msg.score) && msg.score >= 0 && msg.score <= 1000000) d.remoteScore = Math.floor(msg.score);
+    }
+    updateDuel(dt) {
+        const d = this.duel; if (!d) return;
+        const now = Date.now();
+        if (["invited", "incoming", "accepted"].includes(d.phase)) {
+            if (now > d.expires) { this.cancelDuel(true); this.lobbyMessage.textContent = "Convite expirou."; return; }
+            if (now - (d.lastHandshake || 0) >= 1000) {
+                d.lastHandshake = now;
+                if (d.phase === "invited") this.duelSend("invite", {mode:d.mode});
+                if (d.phase === "accepted") this.duelSend("accept");
+            }
+            return;
+        }
+        if (d.host && d.phase === "running" && now < d.startAt && now - (d.lastStart || 0) >= 1000) {
+            d.lastStart = now; this.duelSend("start", {startAt:d.startAt});
+        }
+        const peer = this.peers.get(d.peer);
+        if (!peer) { this.cancelDuel(); this.lobbyMessage.textContent = "Duelo cancelado: piloto desconectado."; return; }
+        const elapsed = (now - d.startAt)/1000, duration = DUEL_MODES[d.mode].seconds;
+        if (elapsed < 0) { this.lobbyMessage.textContent = `Duelo começa em ${Math.ceil(-elapsed)} s`; return; }
+        if (elapsed < duration*2 && d.phase === "running") {
+            const round = elapsed < duration ? 0 : 1, leader = d.host === (round === 0), stats = this.engine.stats || {};
+            if (stats.drifting) {
+                let factor = 1;
+                if (!leader) {
+                    const dx = this.engine.x-peer.position.x, dz = this.engine.z-peer.position.z, distance = Math.hypot(dx,dz);
+                    const behind = dx * -Math.sin(peer.yaw) + dz * -Math.cos(peer.yaw) < 0;
+                    factor = behind && distance >= 3 && distance <= 25 ? 1.5 : .5;
+                }
+                const speed = Math.max(0, stats.speed || 0), angle = Math.max(0, stats.driftAngle || 0);
+                const modeFactor = d.mode === "sprint" ? (speed >= 80 ? 1.5 : .75) : d.mode === "endurance" ? (angle >= 15 && angle <= 45 && speed <= 100 ? 1.3 : .7) : 1;
+                d.score += Math.min(.1, Math.max(0, dt)) * Math.min(120, speed) * Math.min(60, angle) / 60 * factor * modeFactor;
+            }
+            this.lobbyMessage.textContent = `Rodada ${round+1}/2 · ${leader ? "LÍDER" : "PERSEGUIDOR"} · ${Math.ceil(duration-(elapsed%duration))} s · ${Math.floor(d.score)} pts`; return;
+        }
+        if (d.phase === "running") { d.phase = "finished"; d.resultUntil = now+15000; d.lastResult = 0; }
+        if (now-d.lastResult >= 1000 && now < d.resultUntil) { d.lastResult = now; this.duelSend("result", {score:Math.floor(d.score)}); }
+        if (d.remoteScore === undefined) this.lobbyMessage.textContent = `Seu total: ${Math.floor(d.score)} pts · aguardando resultado…`;
+        else this.lobbyMessage.textContent = `Resultado: você ${Math.floor(d.score)} × ${d.remoteScore} ${peer.name} · ${Math.floor(d.score) === d.remoteScore ? "empate" : Math.floor(d.score) > d.remoteScore ? "vitória!" : "derrota"}`;
+        if (now >= d.resultUntil && d.remoteScore === undefined) this.lobbyMessage.textContent = `Seu total: ${Math.floor(d.score)} pts · resultado remoto não recebido.`;
+    }
+    addChatMessage(name, text, mine = !1) {
+        const line = document.createElement("div"), author = document.createElement("strong"), body = document.createElement("span");
+        line.className = mine ? "online-chat-message mine" : "online-chat-message";
+        author.textContent = peerPilotName(name) + ": "; body.textContent = cleanChatText(text);
+        line.append(author, body); this.chatLog.appendChild(line);
+        while (this.chatLog.children.length > 30) this.chatLog.firstChild.remove();
+        this.chatLog.scrollTop = this.chatLog.scrollHeight;
+    }
+    setStatus(text) { if (this.status) this.status.textContent = text; }
+    connect() {
+        if (this.closed) return;
+        if (!window.TOUGE_MULTIPLAYER_URL && !(window.TOUGE_SUPABASE && window.TougeRealtime)) { this.setStatus("Online indisponível"); return; }
+        let socket;
+        try { socket = window.TOUGE_MULTIPLAYER_URL ? new WebSocket(window.TOUGE_MULTIPLAYER_URL) : new window.TougeRealtime(this.engine.activeTrackId, this.room); }
+        catch (_) { this.setStatus("Online indisponível · tentando reconectar"); this.retry = setTimeout(() => this.connect(), 3000); return; }
+        this.socket = socket;
+        socket.onopen = () => {
+            if (this.closed || this.socket !== socket) return;
+            this.setStatus("Online · 0 outros pilotos");
+            socket.send(JSON.stringify({type: "join", track: this.engine.activeTrackId, room:this.room}));
+        };
+        socket.onmessage = event => {
+            if (this.closed || this.socket !== socket) return;
+            let msg; try { msg = JSON.parse(event.data); } catch (_) { return; }
+            if (!msg || typeof msg.id !== "string" || !msg.id || msg.id.length > 64) return;
+            if (msg.type === "leave") { this.remove(msg.id); this.chatTimes.delete(msg.id); return; }
+            if (msg.type === "duel") { this.receiveDuel(msg); return; }
+            if (msg.type === "chat") {
+                const text = cleanChatText(msg.text), now = performance.now();
+                if (text && now - (this.chatTimes.get(msg.id) ?? -Infinity) >= 900) {
+                    if (this.chatTimes.size >= 64 && !this.chatTimes.has(msg.id)) this.chatTimes.delete(this.chatTimes.keys().next().value);
+                    this.chatTimes.set(msg.id, now); this.addChatMessage(msg.name, text);
+                }
+                return;
+            }
+            if (msg.type !== "state" || !Array.isArray(msg.p) || msg.p.length !== 3 || !msg.p.every(n => Number.isFinite(n) && Math.abs(n) < 100000) || !Array.isArray(msg.q) || msg.q.length !== 4 || !msg.q.every(n => Number.isFinite(n) && Math.abs(n) <= 1.01) || Math.abs(Math.hypot(...msg.q) - 1) > .05) return;
+            const name = peerPilotName(msg.name);
+            let peer = this.peers.get(msg.id);
+            if (!peer) {
+                if (this.peers.size >= 15) return;
+                const car = RM("panda", kl, "stock", this.engine.worldQuality === "high" ? "high" : "low");
+                car.group.position.fromArray(msg.p); car.group.quaternion.fromArray(msg.q);
+                makePeerTransparent(car);
+                const label = peerNameplate(name); car.group.add(label.sprite);
+                this.engine.scene.add(car.group);
+                const dx = this.engine.x - msg.p[0], dz = this.engine.z - msg.p[2];
+                peer = {car, label, name, paint: null, position: new k(), quaternion: car.group.quaternion.clone(), seen: 0, yaw: 0, vx: 0, vz: 0, collisionArmed: dx * dx + dz * dz > 30};
+                this.peers.set(msg.id, peer); this.refreshLobbyPeers(); this.setStatus(`Online · ${this.peers.size} ${this.peers.size === 1 ? "outro piloto" : "outros pilotos"}`);
+            }
+            if (peer.name !== name) { peer.name = name; peer.label.setName(name); this.refreshLobbyPeers(); }
+            const validPaint = value => typeof value === "string" && (Object.prototype.hasOwnProperty.call(Ra, value) || isCustomColor(value));
+            const paint = validPaint(msg.paint) ? msg.paint : "panda", secondPaint = validPaint(msg.secondPaint) ? msg.secondPaint : "black";
+            const livery = ["panda", "drift"].includes(msg.livery) ? msg.livery : "empty";
+            const appearanceKey = JSON.stringify([paint, secondPaint, livery, name]);
+            if (peer.paint !== appearanceKey) { peer.paint = appearanceKey; applyLivery(peer.car, {paint, secondPaint, livery, pilotName:name}); }
+            peer.collisions = msg.collisions !== !1;
+            peer.steer = Number.isFinite(msg.steer) ? Math.max(-.8, Math.min(.8, msg.steer)) : 0;
+            peer.position.fromArray(msg.p); peer.quaternion.fromArray(msg.q).normalize(); peer.seen = performance.now();
+            peer.yaw = Number.isFinite(msg.yaw) && Math.abs(msg.yaw) < 100000 ? msg.yaw : 0;
+            peer.vx = Array.isArray(msg.v) && Number.isFinite(msg.v[0]) && Math.abs(msg.v[0]) <= 100 ? msg.v[0] : 0;
+            peer.vz = Array.isArray(msg.v) && Number.isFinite(msg.v[1]) && Math.abs(msg.v[1]) <= 100 ? msg.v[1] : 0;
+            peer.car.setLamps(msg.lamps === true, this.engine.night);
+            peer.car.brakeLight.emissiveIntensity = msg.brake ? 2.7 : .45;
+        };
+        socket.onclose = () => {
+            if (this.socket !== socket) return;
+            this.cancelDuel(); for (const id of this.peers.keys()) this.remove(id);
+            if (!this.closed) { this.setStatus("Online desconectado · reconectando…"); this.retry = setTimeout(() => this.connect(), 3000); }
+        };
+        socket.onerror = () => socket.close();
+    }
+    update(now, dt) {
+        const socket = this.socket, car = this.engine.car;
+        if (socket && socket.readyState === WebSocket.OPEN && now - this.lastSend >= 150 && socket.bufferedAmount < 4096) {
+            this.lastSend = now;
+            socket.send(JSON.stringify({type: "state", p: car.group.position.toArray(), q: car.group.quaternion.toArray(), v: [this.engine.vx, this.engine.vz], yaw: this.engine.yaw, name: peerPilotName(this.engine.settings.pilotName), paint: this.engine.settings.paint, secondPaint: this.engine.settings.secondPaint, livery: this.engine.settings.livery, steer: this.engine.dynamics?.steerAngle || 0, collisions: this.engine.settings.multiplayerCollisions !== !1, lamps: this.engine.lampsOn, brake: !!(this.engine.controls.brake || this.engine.controls.drift)}));
+        }
+        this.updateDuel(dt);
+        const alpha = 1 - Math.exp(-dt * 16);
+        for (const [id, peer] of this.peers) {
+            if (now - peer.seen > 5000) { this.remove(id); continue; }
+            const age = Math.min(.15, Math.max(0, (now - peer.seen) / 1000));
+            this.predicted.set(peer.position.x + Math.max(-3, Math.min(3, peer.vx * age)), peer.position.y, peer.position.z + Math.max(-3, Math.min(3, peer.vz * age)));
+            if (peer.car.group.position.distanceToSquared(this.predicted) > 400) peer.car.group.position.copy(this.predicted);
+            else peer.car.group.position.lerp(this.predicted, alpha);
+            if (this.engine.camera) peer.label.sprite.visible = peer.car.group.position.distanceToSquared(this.engine.camera.position) < 250 * 250;
+            peer.car.group.quaternion.slerp(peer.quaternion, alpha);
+            peer.car.updateLamps?.(dt);
+            if (peer.car.wheels) for (let i=0; i<peer.car.wheels.length; i++) {
+                peer.car.wheels[i].rotation.x -= Math.hypot(peer.vx, peer.vz) / Se.wheelRadius * dt;
+                if (i < 2) peer.car.wheelMounts[i].rotation.y = peer.steer;
+            }
+        }
+    }
+    markers() {
+        return Array.from(this.peers, ([id, peer]) => ({id, name:peer.name, x:peer.position.x, z:peer.position.z}));
+    }
+    resolveCollisions() {
+        const local = this.engine, now = performance.now();
+        if (local.settings.multiplayerCollisions === !1) return;
+        for (const peer of this.peers.values()) {
+            if (peer.collisions === !1 || now - peer.seen > 1200) continue;
+            const p = peer.position, dx = local.x - p.x, dz = local.z - p.z;
+            if (!peer.collisionArmed) { if (dx * dx + dz * dz > 30) peer.collisionArmed = !0; else continue; }
+            const contact = multiplayerContact(local, {x:p.x, y:p.y, z:p.z, yaw:peer.yaw});
+            if (!contact) continue;
+            // Both clients resolve their own half of the overlap and equal-mass impulse.
+            const push = Math.min(.12, contact.depth * .5 + .002);
+            local.x += contact.nx * push; local.z += contact.nz * push;
+            const relative = (local.vx - peer.vx) * contact.nx + (local.vz - peer.vz) * contact.nz;
+            if (relative < 0) {
+                const impulse = Math.min(25, -relative * .55);
+                local.vx += impulse * contact.nx; local.vz += impulse * contact.nz;
+                if (impulse > .8 && local.collisionCooldown <= 0) {
+                    local.audio.impact(Mi.clamp(impulse / 10, .12, 1)); local.collisionCooldown = .8;
+                }
+            }
+        }
+    }
+    remove(id) {
+        const peer = this.peers.get(id); if (!peer) return;
+        this.engine.scene.remove(peer.car.group); CM(peer.car.group); this.peers.delete(id); this.refreshLobbyPeers();
+        if (this.duel?.peer === id) { this.cancelDuel(); this.lobbyMessage.textContent = "Duelo cancelado: piloto desconectado."; }
+        if (!this.closed) this.setStatus(`Online · ${this.peers.size} ${this.peers.size === 1 ? "outro piloto" : "outros pilotos"}`);
+    }
+    dispose() {
+        this.cancelDuel(true); this.closed = true; clearTimeout(this.retry);
+        if (this.socket) this.socket.close();
+        for (const id of this.peers.keys()) this.remove(id);
+        this.gameCanvas?.removeEventListener("pointerdown", this.focusCanvasOnPointer);
+        this.status?.remove(); this.chatPanel?.remove(); this.lobbyPanel?.remove();
+    }
+}
+// Animated, instanced city pedestrians. They stay on the pavement and are visual only.
+class CityCrowd {
+    constructor(scene, quality) {
+        this.scene = scene; this.group = new ni; this.group.name = "Pessoas da cidade"; scene.add(this.group);
+        this.count = quality === "high" ? 28 : 16; this.elapsed = 0; this.signName = ""; this.dummy = new wn;
+        this.people = Array.from({length:this.count}, (_, i) => {
+            const idx = i < 12 ? (4 + Math.floor(i / 2) * 5) % nn : Math.floor((i - 12) * nn / Math.max(1, this.count - 12));
+            const point = cn[idx], normal = Zn[idx], tangent = ei[idx], side = i % 2 ? 1 : -1;
+            return {x:point.x + normal.x * side * (Bl + 4.5 + (i % 3) * 1.1), y:point.y + .04,
+                z:point.z + normal.z * side * (Bl + 4.5 + (i % 3) * 1.1), tx:tangent.x, tz:tangent.z,
+                facing:Math.atan2(-normal.x * side, -normal.z * side), phase:i * 1.37, walking:i % 3 === 0, spectator:i % 5 === 1};
+        });
+        const mesh = (geometry, color, count = this.count) => {
+            const material = new oe({color, roughness:.86}), m = new fn(geometry, material, count);
+            m.frustumCulled = !1; this.group.add(m); return m;
+        };
+        this.body = mesh(new Xe(.44,.55,.23), "#ffffff");
+        this.head = mesh(new lu(.16, 10, 8), "#d5a080");
+        this.hair = mesh(new Xe(.29,.075,.28), "#28201c");
+        this.legs = mesh(new Xe(.14,.52,.16), "#303b49", this.count * 2);
+        this.arms = mesh(new Xe(.13,.48,.14), "#d5a080", this.count * 2);
+        this.poles = mesh(new Tn(.018,.018,1.3,5), "#b0a78c", this.people.filter(p => p.spectator).length);
+        const c = document.createElement("canvas"); c.width = 512; c.height = 192; this.signCanvas = c;
+        this.signTexture = new Hn(c); this.signTexture.colorSpace = un;
+        this.signs = new fn(new ci(1.35,.52), new Na({map:this.signTexture, side:Dn, transparent:!0, depthWrite:!1, toneMapped:!1}), this.people.filter(p => p.spectator).length);
+        this.signs.frustumCulled = !1; this.group.add(this.signs);
+        const colors = ["#5b7886", "#c86a49", "#8a6a9c", "#b3a15b", "#638c65"];
+        for (let i=0;i<this.count;i++) this.body.setColorAt(i, new ee(colors[i % colors.length]));
+        this.setSign("PILOTO"); this.update(.2, "PILOTO");
+    }
+    setSign(name) {
+        name = peerPilotName(name).toUpperCase(); if (name === this.signName) return; this.signName = name;
+        const ctx = this.signCanvas.getContext("2d"); ctx.clearRect(0,0,512,192);
+        ctx.fillStyle="#f3e8cb"; ctx.fillRect(0,0,512,192); ctx.fillStyle="#17382c"; ctx.fillRect(8,8,496,176);
+        ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillStyle="#c1f56b"; ctx.font="bold 42px sans-serif"; ctx.fillText("VAI,",256,45);
+        ctx.fillStyle="#ffffff"; ctx.font="bold 77px sans-serif"; ctx.fillText(name,256,115,460); this.signTexture.needsUpdate = !0;
+    }
+    update(dt, name) {
+        this.elapsed += dt;
+        if (this.elapsed < .12) return;
+        this.setSign(name);
+        const time = performance.now() / 1000, d = this.dummy; this.elapsed = 0; let sign = 0;
+        const put = (mesh, index, p, ox, oy, oz, rot=0) => {
+            const c=Math.cos(p.facing), s=Math.sin(p.facing);
+            d.position.set(p.x+ox*c+oz*s, p.y+oy, p.z-ox*s+oz*c); d.rotation.set(rot,p.facing,0); d.scale.set(1,1,1); d.updateMatrix(); mesh.setMatrixAt(index,d.matrix);
+        };
+        for (let i=0;i<this.count;i++) {
+            const p=this.people[i], step=p.walking ? Math.sin(time*2+p.phase) : 0;
+            const walk=p.walking ? Math.sin(time*.45+p.phase)*1.2 : 0;
+            const cheer = p.spectator ? Math.abs(Math.sin(time*3+p.phase))*.10 : 0;
+            const q={...p,x:p.x+p.tx*walk,y:p.y+cheer,z:p.z+p.tz*walk};
+            put(this.body,i,q,0,1.18,0); put(this.head,i,q,0,1.68,0); put(this.hair,i,q,0,1.81,0);
+            for (const side of [-1,1]) {
+                const n=i*2+(side+1)/2; put(this.legs,n,q,side*.12,.56,step*side*.08,step*side*.25);
+                put(this.arms,n,q,side*.29,1.18,0,p.spectator && side===1 ? -1.35 + Math.sin(time*4+p.phase)*.3 : (p.spectator ? .5*Math.sin(time*3+p.phase) : -step*side*.23));
+            }
+            if (p.spectator) { put(this.poles,sign,q,.38,1.85,0); put(this.signs,sign,q,.38,2.5,0); sign++; }
+        }
+        for (const m of [this.body,this.head,this.hair,this.legs,this.arms,this.poles,this.signs]) m.instanceMatrix.needsUpdate = !0;
+    }
+    dispose() {
+        this.scene.remove(this.group);
+        for (const mesh of [this.body,this.head,this.hair,this.legs,this.arms,this.poles,this.signs]) { mesh.geometry.dispose(); mesh.material.dispose(); }
+        this.signTexture.dispose();
+    }
+}
 class _D {
     renderer;
     scene = new RS;
@@ -37107,6 +37576,7 @@ class _D {
     onStats;
     onEarn;
     traffic = null;
+    crowd = null;
     car;
     sun;
     sky;
@@ -37192,7 +37662,7 @@ class _D {
             antialias: e.quality === "high",
             powerPreference: "high-performance",
             stencil: !1
-        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.05, this.renderer.shadowMap.enabled = e.quality === "high", this.renderer.shadowMap.type = El, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 3), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 1.4, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = ((e.selectedCar === "gtr" ? RM_GTR : RM))(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), applyMechanicalUpgrades(this.car, this.mode === "campaign" ? u : hu), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
+        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.05, this.renderer.shadowMap.enabled = e.quality === "high", this.renderer.shadowMap.type = El, this.renderer.shadowMap.autoUpdate = !1, this.renderer.shadowMap.needsUpdate = !0, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 3), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 1.4, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = ((e.selectedCar === "gtr" ? RM_GTR : RM))(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), applyMechanicalUpgrades(this.car, this.mode === "campaign" ? u : hu), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
         for (const T of [-1, 1]) {
             const C = new tT("#ffeccb", 0, 70, .52, .45, 1);
             C.position.set(T * .52, .7, -2.05);
@@ -37228,7 +37698,7 @@ class _D {
         this.weatherSystem = new WeatherSystem(this.scene, this.car);
         this.setHeadlightColor(e.headlight || "warm"), this.flames.setAppearance(e.flameColor || "orange", e.flameIntensity ?? 100), this.applyTimeOfDay();
         this.tireMarks = new TireMarkSystem(this.scene);
-        this.resetVehicle(!0), this.resizeObserver = new ResizeObserver(() => this.resize()), this.resizeObserver.observe(t), this.resize(), this.frame = requestAnimationFrame(this.animate)
+        this.resetVehicle(!0), this.multiplayer = this.mode === "free" ? new FreeRoamPeers(this) : null, this.resizeObserver = new ResizeObserver(() => this.resize()), this.resizeObserver.observe(t), this.resize(), this.frame = requestAnimationFrame(this.animate)
     }
     resize() {
         const t = this.host.clientWidth,
@@ -37239,7 +37709,7 @@ class _D {
         this.settings.sound && this.audio.start()
     }
     setUpgrades(t) {
-        const e = this.mode === "campaign" ? t : hu;
+        const e = t || hu;
         this.dynamics.setUpgrades(e), this.exhaustStage = e.exhaust ?? 0, this.car && applyMechanicalUpgrades(this.car, e)
     }
     setSetup(t) {
@@ -37321,9 +37791,10 @@ class _D {
         wM(this.car, t)
     }
     setTrack(t) {
-        t !== this.activeTrackId && (this.tireMarks.clear(), this.activeTrackId = t, M0(t), this.kind = Sy[t], this.teardownWorld(), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.weatherSystem.rebuildPuddles(), this.applyTimeOfDay(), this.resetVehicle(!0))
+        t !== this.activeTrackId && (this.multiplayer?.dispose(), this.tireMarks.clear(), this.activeTrackId = t, M0(t), this.kind = Sy[t], this.teardownWorld(), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.weatherSystem.rebuildPuddles(), this.applyTimeOfDay(), this.resetVehicle(!0), this.multiplayer = this.mode === "free" ? new FreeRoamPeers(this) : null)
     }
     teardownWorld() {
+        if (this.crowd) { this.crowd.dispose(); this.crowd = null; }
         if (this.world.dispose(), this.traffic) {
             this.scene.remove(this.traffic.group);
             for (const t of [...this.traffic.group.children]) this.traffic.group.remove(t), t instanceof ce && t.geometry.dispose();
@@ -37331,7 +37802,8 @@ class _D {
         }
     }
     setupTraffic() {
-        this.mode === "campaign" && (this.traffic = new dD, this.scene.add(this.traffic.group))
+        this.mode === "campaign" && (this.traffic = new dD, this.scene.add(this.traffic.group));
+        this.kind === "city" && (this.crowd = new CityCrowd(this.scene, this.worldQuality))
     }
     setTimeOfDay(t) {
         t === "night" !== this.night && (this.night = t === "night", this.applyTimeOfDay())
@@ -37441,6 +37913,7 @@ class _D {
         this.vz += (l * d.forwardAcceleration + h * d.rightAcceleration) * t * traction;
         applyWaterResistance(this,t,this.settings.weather);
         this.yaw += d.yawRate * t * (this.airborne ? .15 : 1); this.x += this.vx * t; this.z += this.vz * t; this.distanceTravelled += a * t;
+        this.multiplayer?.resolveCollisions();
         if (this.traffic) {
             this.traffic.step(t, this.x, this.z);
             const C = this.traffic.overlap(this.x, this.y, this.z, this.yaw);
@@ -37583,7 +38056,7 @@ class _D {
             this.gaugeElapsed = 0
         }
         const S = 44 / Rm;
-        this.sun.target.position.set(Math.round(this.x / S) * S, Math.round(this.y / S) * S, Math.round(this.z / S) * S), this.sun.position.copy(this.sun.target.position).add(wm), this.shadowElapsed += t, (t === 0 || this.shadowElapsed >= 1 / 30) && (o.shadows.update(o.group.quaternion, o.chassis, wm, this.renderer.shadowMap.enabled, this.localGroundHeight), this.shadowElapsed = 0), this.updateLightReflections()
+        this.sun.target.position.set(Math.round(this.x / S) * S, Math.round(this.y / S) * S, Math.round(this.z / S) * S), this.sun.position.copy(this.sun.target.position).add(wm), this.shadowElapsed += t, (t === 0 || this.shadowElapsed >= 1 / 30) && (o.shadows.update(o.group.quaternion, o.chassis, wm, this.renderer.shadowMap.enabled, this.localGroundHeight), this.renderer.shadowMap.needsUpdate = !0, this.shadowElapsed = 0), this.updateLightReflections()
     }
     localGroundHeight = (t, e) => {
         const a = this.x + this.roadRight.x * t + this.roadBack.x * e,
@@ -37652,20 +38125,20 @@ class _D {
         if (this.disposed) return;
         const e = this.lastTime ? (t - this.lastTime) / 1e3 : 1 / 60,
             a = Math.min(e, .1);
-        if (this.lastTime = t, this.fpsElapsed += e, this.fpsFrames++, this.qualityElapsed += e, this.fpsElapsed >= .5 && (this.stats.fps = Math.round(this.fpsFrames / this.fpsElapsed), this.fpsElapsed = 0, this.fpsFrames = 0), this.settings.quality === "auto" && this.qualityElapsed >= 2.5 && !this.paused) {
+        if (this.lastTime = t, this.fpsElapsed += e, this.fpsFrames++, this.qualityElapsed += e, this.fpsElapsed >= .5 && (this.stats.fps = Math.round(this.fpsFrames / this.fpsElapsed), this.fpsElapsed = 0, this.fpsFrames = 0), (this.settings.quality === "auto" || this.settings.quality === "high") && this.qualityElapsed >= 2.5 && !this.paused) {
             const o = this.stats.fps;
-            o > 0 && o < 46 ? this.renderScale = Math.max(.5, this.renderScale - .08) : o >= 57 && (this.renderScale = Math.min(1, this.renderScale + .04)), this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1) * this.renderScale), this.stats.renderScale = Math.round(this.renderScale * 100), this.qualityElapsed = 0
+            o > 0 && o < 46 ? this.renderScale = Math.max(this.settings.quality === "high" ? .7 : .5, this.renderScale - .08) : o >= 57 && (this.renderScale = Math.min(1, this.renderScale + .04)), this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.settings.quality === "high" ? 1.25 : 1) * this.renderScale), this.stats.renderScale = Math.round(this.renderScale * 100), this.qualityElapsed = 0
         }
         if (!this.paused && !this.finished) {
             for (this.accumulator += a; this.accumulator >= Tm && !this.finished;) this.updatePhysics(Tm, !1), this.accumulator -= Tm;
-            this.updateVisuals(a), this.updateCamera(a), this.weatherSystem.update(a, this.x, this.y, this.z), this.uiTime += a, this.uiTime > .075 && (this.traffic && (this.stats.traffic = this.traffic.markers()), this.onStats({
+            this.updateVisuals(a), this.updateCamera(a), this.weatherSystem.update(a, this.x, this.y, this.z), this.crowd?.update(a, this.stats.players?.[0]?.name || this.settings.pilotName), this.uiTime += a, this.uiTime > .075 && (this.traffic && (this.stats.traffic = this.traffic.markers()), this.stats.players = this.multiplayer?.markers() || [], this.onStats({
                 ...this.stats
             }), this.uiTime = 0)
         }
-        this.audio.update(Math.hypot(this.vx, this.vz), this.controls.throttle, this.stats.drifting, this.settings, this.paused, this.dynamics.rpm, this.exhaustStage, this.stats.driftAngle), this.camera.updateMatrixWorld(), this.smoke.sync(this.camera), this.renderer.render(this.scene, this.camera), this.frame = requestAnimationFrame(this.animate)
+        this.multiplayer?.update(t, a), this.audio.update(Math.hypot(this.vx, this.vz), this.controls.throttle, this.stats.drifting, this.settings, this.paused, this.dynamics.rpm, this.exhaustStage, this.stats.driftAngle), this.camera.updateMatrixWorld(), this.smoke.sync(this.camera), this.renderer.render(this.scene, this.camera), this.frame = requestAnimationFrame(this.animate)
     };
     dispose() {
-        this.disposed = !0, cancelAnimationFrame(this.frame), this.resizeObserver.disconnect(), this.envLighting.dispose(this.scene), this.smoke.dispose(), this.flames.dispose(), this.sparks.dispose(), this.audio.dispose(), this.sun.shadow.dispose(), CM(this.scene), this.renderer.dispose(), this.renderer.forceContextLoss(), this.renderer.domElement.remove()
+        this.disposed = !0, this.multiplayer?.dispose(), this.crowd?.dispose(), cancelAnimationFrame(this.frame), this.resizeObserver.disconnect(), this.envLighting.dispose(this.scene), this.smoke.dispose(), this.flames.dispose(), this.sparks.dispose(), this.audio.dispose(), this.sun.shadow.dispose(), CM(this.scene), this.renderer.dispose(), this.renderer.forceContextLoss(), this.renderer.domElement.remove()
     }
 }
 const ef = {
@@ -37756,6 +38229,8 @@ function yD({
             pt = () => {
                 q.clear(), j.controls = Nf(), Y(new Set); drag = null
             };
+        const focusInput = event => { if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) pt(); };
+        window.addEventListener("focusin", focusInput);
         let drag = null;
         const canvas = j.renderer.domElement,
             down = ev => {
@@ -37772,7 +38247,7 @@ function yD({
         canvas.addEventListener("pointerdown", down); canvas.addEventListener("pointermove", move);
         canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end); canvas.addEventListener("lostpointercapture", end);
         return window.addEventListener("keydown", I), window.addEventListener("keyup", $), window.addEventListener("blur", pt), () => {
-            window.removeEventListener("keydown", I), window.removeEventListener("keyup", $), window.removeEventListener("blur", pt), canvas.removeEventListener("pointerdown", down), canvas.removeEventListener("pointermove", move), canvas.removeEventListener("pointerup", end), canvas.removeEventListener("pointercancel", end), canvas.removeEventListener("lostpointercapture", end), j.dispose(), v.current = null
+            window.removeEventListener("keydown", I), window.removeEventListener("keyup", $), window.removeEventListener("blur", pt), window.removeEventListener("focusin", focusInput), canvas.removeEventListener("pointerdown", down), canvas.removeEventListener("pointermove", move), canvas.removeEventListener("pointerup", end), canvas.removeEventListener("pointercancel", end), canvas.removeEventListener("lostpointercapture", end), j.dispose(), v.current = null
         }
     }, [t, v]), Ht.useEffect(() => {
         v.current?.setSettings(s)
@@ -37968,6 +38443,7 @@ function yD({
                     z: a.z,
                     heading: a.heading,
                     traffic: a.traffic,
+                    players: a.players,
                     trackId: h
                 }), g.jsxs("span", {
                     children: [oa[h].label.split(" ")[0], " ", g.jsx("i", {}), " ", G ? "TRÁFEGO LOCAL" : "PISTA LIVRE"]
