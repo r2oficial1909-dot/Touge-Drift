@@ -31448,6 +31448,7 @@ function ON(s, t, e, a) {
 function ag(s, t, r = {}) {
     for (const a of Ca)
         for (const o of cu) s.aero[a][o].visible = t[a] === o;
+    if (s.stockSpoiler) s.stockSpoiler.visible = t.spoiler === "stock";
     const stockBumper = t.frontBumper === "stock";
     if (s.bodyFrontNose) s.bodyFrontNose.visible = stockBumper;
     if (s.bodyFrontGrille) s.bodyFrontGrille.visible = stockBumper;
@@ -31862,7 +31863,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
         }
     const P = new ni,
         E = new ni;
-    P.name = "AE86 road frame", E.name = "Sprung body", o.position.y = -.48, E.position.y = Se.cgHeight, E.add(o), P.add(E), o.traverse(G => {
+    P.name = "AE86 road frame", P.userData.vehicleId = "ae86", E.name = "Sprung body", o.position.y = -.48, E.position.y = Se.cgHeight, E.add(o), P.add(E), o.traverse(G => {
         G instanceof ce && !G.material.transparent && (G.castShadow = !0, G.receiveShadow = !0)
     });
     const U = [],
@@ -32077,7 +32078,7 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
         });
     const {
         popupPods: M,
-        hood: hood
+        hood: hood, stockSpoiler
     } = DN_GTR(o, {
         paint: l,
         sidePaint: u,
@@ -32104,12 +32105,12 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
     for (const G of Ca)
         for (const j of cu) {
             D[G][j].visible = t[G] === j;
-            if (G === "hood") D[G][j].position.set(0,-1.16,.73), hood.add(D[G][j]);
+            if (G === "hood") D[G][j].position.set(0,-1.255,.86), hood.add(D[G][j]);
             else o.add(D[G][j])
         }
     const P = new ni,
         E = new ni;
-    P.name = "GTR road frame", E.name = "Sprung body", o.position.y = -.48, E.position.y = Se.cgHeight, E.add(o), P.add(E), o.traverse(G => {
+    P.name = "GTR road frame", P.userData.vehicleId = "gtr", E.name = "Sprung body", o.position.y = -.48, E.position.y = Se.cgHeight, E.add(o), P.add(E), o.traverse(G => {
         G instanceof ce && !G.material.transparent && (G.castShadow = !0, G.receiveShadow = !0)
     });
     const U = [],
@@ -32122,10 +32123,10 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
             roughness: .34,
             metalness: .62
         });
-    for (const G of [-1.34, 1.34])
+    for (const G of [-1.58, 1.58])
         for (const j of [-1, 1]) {
             const q = new ni;
-            q.position.set(j * Se.track / 2, Se.wheelRadius, G);
+            q.position.set(j * 1.04, Se.wheelRadius, G);
             const st = new ce(new Tn(.185, .185, .035, 14), x);
             st.rotation.z = Math.PI / 2, st.position.x = j * .04;
             const I = new ce(new Xe(.055, .11, .085), _);
@@ -32159,12 +32160,12 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
     const decalGroup = new ni; decalGroup.name="Adesivos de drift";
     for (const side of [-1,1]) {
         const decal = new ce(new ci(1.65,.32),decalMaterial);
-        decal.position.set(side*.895,.86,.04); decal.rotation.y=side*Math.PI/2; decal.renderOrder=3; decalGroup.add(decal)
+        decal.position.set(side*1.055,1.03,.04); decal.rotation.y=side*Math.PI/2; decal.renderOrder=3; decalGroup.add(decal)
     }
     o.add(decalGroup);
     const engine2jz=create2JZ(); o.add(engine2jz.group);
     const exhaustAssembly=new ni; exhaustAssembly.name="Conjunto do escapamento";
-    exhaustAssembly.position.set(.58,.235,2.14);o.add(exhaustAssembly);
+    exhaustAssembly.position.set(.58,.30,2.48);o.add(exhaustAssembly);
     const upgradeExhaust=new ce(new Tn(.075,.075,.34,20,1,!0),engine2jz.parts.materials.exhaust);
     upgradeExhaust.name="Tubo de escape";upgradeExhaust.rotation.x=Math.PI/2;exhaustAssembly.add(upgradeExhaust);
     const exhaustMouth=new ce(new Y0(.067,20),new oe({color:"#101415",roughness:1,side:Dn}));
@@ -32182,7 +32183,7 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
     }
     const V = {
         model: o,
-        cabin, hood, engine2jz, exhaustAssembly, upgradeExhaust, exhaustMouth, upgradeGearbox, exhaustHighlight, tireHighlights, tireUpgradeStripes,
+        cabin, hood, stockSpoiler, engine2jz, exhaustAssembly, upgradeExhaust, exhaustMouth, upgradeGearbox, exhaustHighlight, tireHighlights, tireUpgradeStripes,
         decalGroup, decalCanvas, decalTexture, decalName: null, bodyFrontNose, bodyFrontGrille, bodyFrontBumper,
         group: P,
         chassis: E,
@@ -32213,11 +32214,9 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
         const p=V.lampProgress, light=lampsOn ? Mi.smoothstep(p,.25,.85) : 0;
         V.lampBrightness=light;
         A.emissiveIntensity = light * (isNight ? 3.4 : 1.3);
+        // The R34 has fixed headlights, not the AE86's retractable pods.
         for (const q of M) {
-            q.group.visible=!0; q.group.position.y=.976;
-            q.cap.position.y=.01+.148*p; q.cap.rotation.x=-.17*p;
-            q.housing.position.y=.072-.148*(1-p); q.lens.position.y=.075-.148*(1-p);
-            q.housing.visible=q.lens.visible=p>.02
+            q.group.visible = !0; q.cap.visible = !1; q.housing.visible = !0; q.lens.visible = !0;
         }
         v.emissiveIntensity=isNight ? 1.6 : .5
     };
@@ -32262,7 +32261,7 @@ function DN_GTR(s, t) {
     }
     const l = [{z: -2.43, width: .92, edgeY: 1.123, middleY: 1.147},{z: -1.98, width: .974, edgeY: 1.200, middleY: 1.219},{z: -1.24, width: .989, edgeY: 1.240, middleY: 1.264},{z: -.86, width: .986, edgeY: 1.246, middleY: 1.269}];
     const hood = new ni; hood.name = "Capô articulado GTR"; hood.position.set(0, 1.255, -.86); s.add(hood);
-    const addHoodPanel = points => { const panel = Aa(points, t.paint); panel.position.set(0,-1.255,.73); hood.add(panel) };
+    const addHoodPanel = points => { const panel = Aa(points, t.paint); panel.position.set(0,-1.255,.86); hood.add(panel) };
     for (let f = 0; f < l.length - 1; f++) {
         const x = l[f], _ = l[f + 1];
         addHoodPanel([-x.width, x.edgeY, x.z, 0, x.middleY, x.z, 0, _.middleY, _.z, -_.width, _.edgeY, _.z]);
@@ -32274,13 +32273,13 @@ function DN_GTR(s, t) {
     const u = [];
     for (const f of [-1, 1]) {
         const x = new ni;
-        x.name = f < 0 ? "GTR headlight left" : "GTR headlight right", x.position.set(f * .62, 1.17, -2.30);
-        const _ = new ce(new Xe(.50, .17, .39), t.black);
-        _.position.y = .085;
-        const v = new ce(new Xe(.52, .031, .43), t.paint);
-        v.position.set(0, .041, .018);
-        const y = new ce(new Xe(.45, .13, .019), t.headlight);
-        y.position.set(0, .088, -.206);
+        x.name = f < 0 ? "GTR headlight left" : "GTR headlight right", x.position.set(f * .67, 1.06, -2.48);
+        const _ = new ce(new Xe(.57, .14, .10), t.black);
+        _.position.y = 0;
+        const v = new ce(new Xe(.57, .015, .10), t.paint);
+        v.position.set(0, .07, 0);
+        const y = new ce(new Xe(.47, .09, .018), t.headlight);
+        y.position.set(0, 0, -.056);
         x.add(_, v, y), s.add(x), u.push({group: x, lens: y, housing: _, cap: v})
     }
     e(2.06, .22, .13, 0, .95, -2.42, t.paint, "GTR tapered nose"), e(2.04, .11, .032, 0, .797, -2.58, t.trim, "GTR black grille");
@@ -32291,35 +32290,38 @@ function DN_GTR(s, t) {
     h.position.set(0, .929, -2.59), h.rotation.y = Math.PI, s.add(h), e(2.08, .37, .124, 0, .997, 2.435, t.paint, "GTR complete rear body panel"), e(2.13, .24, .165, 0, .737, 2.423, t.paint, "GTR rear valance");
     for (const f of [-1, 1]) e(.13, .40, .35, f * 1.009, .967, 2.28, t.paint, "GTR rear quarter return");
     e(2.09, .30, .047, 0, 1.019, 2.507, t.trim, "GTR black rear light panel");
-    for (const f of [-1, 1]) {
-        e(.64, .194, .023, f * .653, 1.014, 2.542, t.brake), e(.142, .194, .025, f * .975, 1.014, 2.546, f < 0 ? t.indicatorLeft : t.indicatorRight), e(.13, .169, .028, f * .254, 1.014, 2.548, t.silver), e(.62, .015, .028, f * .653, .974, 2.571, t.trim), e(.62, .015, .028, f * .653, 1.055, 2.571, t.trim),
-        e(.64, .194, .023, f * .653, .832, 2.542, t.brake), e(.142, .194, .025, f * .975, .832, 2.546, f < 0 ? t.indicatorLeft : t.indicatorRight), e(.13, .169, .028, f * .254, .832, 2.548, t.silver)
+    const rearLenses = new ni; rearLenses.name = "GTR lanternas circulares"; s.add(rearLenses);
+    for (const side of [-1, 1]) {
+        for (const x of [.43, .78]) {
+            const rim = new ce(new Tn(.19,.19,.035,24),t.black);
+            rim.name="GTR circular taillight surround"; rim.rotation.x=Math.PI/2; rim.position.set(side*x,1.02,2.55); rearLenses.add(rim);
+            const lens = new ce(new Tn(.145,.145,.04,24),t.brake);
+            lens.name="GTR circular taillight"; lens.rotation.x=Math.PI/2; lens.position.set(side*x,1.02,2.575); rearLenses.add(lens);
+        }
+        e(.13,.12,.03,side*.98,.85,2.55,side<0?t.indicatorLeft:t.indicatorRight,"GTR indicator");
     }
     const d = Mm("NISSAN   GT-R", .97, .136);
     d.position.set(.029, 1.198, 2.514), s.add(d), e(2.15, .15, .20, 0, .558, 2.462, t.twoTone ? t.black : t.paint, "GTR rear bumper"), e(2.04, .031, .19, 0, .454, 2.470, t.trim);
-    const spoilerBase = new ce(new Xe(.14, .04, 1.05), t.paint);
-    spoilerBase.name = "GTR rear spoiler base";
-    spoilerBase.position.set(0, 1.485, 2.38);
-    s.add(spoilerBase);
-    const spoilerWing = new ce(new Xe(1.75, .02, .62), t.paint);
+    const stockSpoiler = new ni; stockSpoiler.name = "GTR spoiler original"; s.add(stockSpoiler);
+    const spoilerWing = new ce(new Xe(1.72, .06, .28), t.paint);
     spoilerWing.name = "GTR rear spoiler wing";
-    spoilerWing.position.set(0, 1.525, 2.44);
-    spoilerWing.rotation.x = -0.15;
-    s.add(spoilerWing);
-    for (const f of [-1, 1]) {
-        const support = new ce(new Xe(.02, .04, .3), t.black);
-        support.name = `GTR spoiler support ${f<0?"left":"right"}`;
-        support.position.set(f * .78, 1.505, 2.40);
-        s.add(support)
+    spoilerWing.position.set(0, 1.53, 2.20);
+    spoilerWing.rotation.x = -.08;
+    stockSpoiler.add(spoilerWing);
+    for (const side of [-1, 1]) {
+        const support = new ce(new Xe(.07, .28, .13), t.black);
+        support.name = `GTR spoiler support ${side<0?"left":"right"}`;
+        support.position.set(side * .69, 1.39, 2.19); stockSpoiler.add(support);
     }
     return {
-        popupPods: u, hood
+        popupPods: u, hood, stockSpoiler
     }
 }
 
 function ag_GTR(s, t, r = {}) {
     for (const a of Ca)
         for (const o of cu) s.aero[a][o].visible = t[a] === o;
+    if (s.stockSpoiler) s.stockSpoiler.visible = t.spoiler === "stock";
     const stockBumper = t.frontBumper === "stock";
     if (s.bodyFrontNose) s.bodyFrontNose.visible = stockBumper;
     if (s.bodyFrontGrille) s.bodyFrontGrille.visible = stockBumper;

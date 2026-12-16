@@ -13,7 +13,8 @@
     "test:vehicles": "node tests/vehicles.cjs",
     "test:realtime-live": "node tests/realtime-live.cjs",
     "test:online-profile": "node tests/online-profile.cjs",
-    "test:browser-supabase-live": "node tests/browser-supabase-live.cjs"
+    "test:browser-supabase-live": "node tests/browser-supabase-live.cjs",
+    "test:menu-layout": "node tests/menu-layout.cjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.12",
