@@ -20,6 +20,10 @@ const server = http.createServer((req,res) => {
 });
 const wss = new WebSocketServer({ server, path: '/multiplayer', maxPayload: 1024 });
 const rooms = new Map();
+function cleanAvatar(data) {
+  const bounds = {skin:5,hair:6,shirt:6,style:4,eyes:3,mouth:3,glasses:2};
+  return Object.fromEntries(Object.entries(bounds).map(([key,max]) => [key, Number.isInteger(data?.[key]) && data[key] >= 0 && data[key] < max ? data[key] : 0]));
+}
 function send(ws, obj) { if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); }
 function broadcast(room, obj, except) { for (const peer of room) if (peer !== except) send(peer, obj); }
 wss.on('connection', ws => {
@@ -62,7 +66,7 @@ wss.on('connection', ws => {
     const v = Array.isArray(msg.v) && msg.v.length === 2 && msg.v.every(n => Number.isFinite(n) && Math.abs(n) <= 100) ? msg.v : [0, 0];
     const yaw = Number.isFinite(msg.yaw) && Math.abs(msg.yaw) < 100000 ? msg.yaw : 0;
     const steer = Number.isFinite(msg.steer) ? Math.max(-.8, Math.min(.8, msg.steer)) : 0;
-    ws.last = now; ws.state = {p, q, v, yaw, steer, model:msg.model === 'gtr' ? 'gtr' : 'ae86', collisions:msg.collisions !== false, secondPaint:typeof msg.secondPaint === 'string' ? msg.secondPaint.slice(0,32) : '', livery:typeof msg.livery === 'string' ? msg.livery.slice(0,16) : '', name: typeof msg.name === 'string' ? msg.name.slice(0, 40) : '', paint: typeof msg.paint === 'string' ? msg.paint.slice(0, 32) : '', lamps: msg.lamps === true, brake: msg.brake === true};
+    ws.last = now; ws.state = {p, q, v, yaw, steer, model:msg.model === 'gtr' ? 'gtr' : 'ae86', avatar:cleanAvatar(msg.avatar), collisions:msg.collisions !== false, secondPaint:typeof msg.secondPaint === 'string' ? msg.secondPaint.slice(0,32) : '', livery:typeof msg.livery === 'string' ? msg.livery.slice(0,16) : '', name: typeof msg.name === 'string' ? msg.name.slice(0, 40) : '', paint: typeof msg.paint === 'string' ? msg.paint.slice(0, 32) : '', lamps: msg.lamps === true, brake: msg.brake === true};
     broadcast(ws.room, {type:'state', id:ws.id, ...ws.state}, ws);
   });
   ws.on('close', () => { if (!ws.room) return; ws.room.delete(ws); broadcast(ws.room, {type:'leave', id:ws.id}); if (!ws.room.size) rooms.delete(ws.roomKey); });
