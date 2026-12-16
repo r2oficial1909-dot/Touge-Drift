@@ -62,7 +62,7 @@ wss.on('connection', ws => {
     const v = Array.isArray(msg.v) && msg.v.length === 2 && msg.v.every(n => Number.isFinite(n) && Math.abs(n) <= 100) ? msg.v : [0, 0];
     const yaw = Number.isFinite(msg.yaw) && Math.abs(msg.yaw) < 100000 ? msg.yaw : 0;
     const steer = Number.isFinite(msg.steer) ? Math.max(-.8, Math.min(.8, msg.steer)) : 0;
-    ws.last = now; ws.state = {p, q, v, yaw, steer, collisions:msg.collisions !== false, secondPaint:typeof msg.secondPaint === 'string' ? msg.secondPaint.slice(0,32) : '', livery:typeof msg.livery === 'string' ? msg.livery.slice(0,16) : '', name: typeof msg.name === 'string' ? msg.name.slice(0, 40) : '', paint: typeof msg.paint === 'string' ? msg.paint.slice(0, 32) : '', lamps: msg.lamps === true, brake: msg.brake === true};
+    ws.last = now; ws.state = {p, q, v, yaw, steer, model:msg.model === 'gtr' ? 'gtr' : 'ae86', collisions:msg.collisions !== false, secondPaint:typeof msg.secondPaint === 'string' ? msg.secondPaint.slice(0,32) : '', livery:typeof msg.livery === 'string' ? msg.livery.slice(0,16) : '', name: typeof msg.name === 'string' ? msg.name.slice(0, 40) : '', paint: typeof msg.paint === 'string' ? msg.paint.slice(0, 32) : '', lamps: msg.lamps === true, brake: msg.brake === true};
     broadcast(ws.room, {type:'state', id:ws.id, ...ws.state}, ws);
   });
   ws.on('close', () => { if (!ws.room) return; ws.room.delete(ws); broadcast(ws.room, {type:'leave', id:ws.id}); if (!ws.room.size) rooms.delete(ws.roomKey); });

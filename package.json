@@ -9,7 +9,8 @@
     "test:realtime": "node tests/realtime-client.cjs",
     "test:free-roam": "node tests/free-roam.cjs",
     "test:browser-online": "node tests/browser-online.cjs",
-    "test:chat-layout": "node tests/chat-layout.cjs"
+    "test:chat-layout": "node tests/chat-layout.cjs",
+    "test:vehicles": "node tests/vehicles.cjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.12",
