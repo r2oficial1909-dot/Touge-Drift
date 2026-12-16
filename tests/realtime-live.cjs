@@ -37,6 +37,11 @@ function waitMessage(socket, type) {
     msg=await received; assert.equal(msg.id,b.id); assert.equal(msg.text,'teste');
     received=waitMessage(b,'duel'); a.send(JSON.stringify({type:'duel',action:'invite',target:b.id,duelId:'test',mode:'sprint'}));
     msg=await received; assert.equal(msg.target,b.id); assert.equal(msg.action,'invite');
-    console.log('live Supabase Realtime: two clients exchanged state, chat and duel');
+    const config=configWindow.TOUGE_SUPABASE, headers={'Content-Type':'application/json',apikey:config.anonKey,Authorization:`Bearer ${config.anonKey}`};
+    const list=await fetch(`${config.url}/rest/v1/rpc/touge_list_records`,{method:'POST',headers,body:JSON.stringify({p_offset:0})});
+    assert.equal(list.ok,true,`ranking query returned ${list.status}`); assert.ok(Array.isArray(await list.json()));
+    const invalid=await fetch(`${config.url}/rest/v1/rpc/touge_submit_record`,{method:'POST',headers,body:JSON.stringify({p_player_id:webcrypto.randomUUID(),p_secret:'invalid',p_name:'Teste',p_score:-1})});
+    assert.equal(invalid.ok,false,'invalid ranking submissions must be rejected');
+    console.log('live Supabase Realtime and ranking API: ok');
   } finally { a.close(); b.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1});
