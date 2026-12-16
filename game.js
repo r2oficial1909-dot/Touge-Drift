@@ -29415,6 +29415,29 @@ function validPilotName(name) {
     return chars.length >= 2 && chars.length <= 10 && !/[\u0000-\u001f\u007f]/.test(name)
 }
 
+const AVATAR_COLORS = {skin:["#f3c9a6","#d79b73","#ae704d","#784932","#4b3028"], hair:["#27211f","#5a3829","#ad7445","#e1c58a","#c55b47","#8d92ad"], shirt:["#83a555","#466e91","#bc5e50","#ad8a53","#705e9d","#ded7bf"]};
+function cleanAvatar(value) {
+    const data = value && typeof value === "object" ? value : {}, bounds = {skin:5,hair:6,shirt:6,style:4,eyes:3,mouth:3,glasses:2};
+    return Object.fromEntries(Object.entries(bounds).map(([key,max])=>[key,Number.isInteger(data[key]) && data[key]>=0 && data[key]<max ? data[key] : 0]));
+}
+function AvatarFace({value, className = ""}) {
+    const a=cleanAvatar(value), hair=AVATAR_COLORS.hair[a.hair], skin=AVATAR_COLORS.skin[a.skin];
+    return g.jsxs("svg", {className:`avatar-face ${className}`, viewBox:"0 0 120 120", role:"img", "aria-label":"Retrato do piloto", children:[
+        g.jsx("circle", {cx:60,cy:60,r:58,fill:"#283f32"}),g.jsx("path", {d:"M18 114 Q25 86 60 86 Q95 86 102 114Z",fill:AVATAR_COLORS.shirt[a.shirt]}),
+        g.jsx("rect", {x:52,y:75,width:16,height:19,rx:6,fill:skin}),
+        a.style === 2 && g.jsx("path", {d:"M25 51 Q23 12 60 10 Q97 12 95 51 L92 86 L76 89 L42 89 L28 86Z",fill:hair}),
+        g.jsx("ellipse", {cx:60,cy:53,rx:30,ry:35,fill:skin}),
+        a.style === 0 ? g.jsx("path", {d:"M30 47 Q28 13 60 15 Q92 14 90 47 Q80 36 72 30 Q54 45 30 47Z",fill:hair}) : a.style === 1 ? g.jsx("path", {d:"M30 45 Q28 12 60 15 Q93 15 91 46 L80 38 L73 48 L63 34 L52 45 L42 35Z",fill:hair}) : a.style === 2 ? g.jsx("path", {d:"M30 45 Q29 14 60 14 Q91 14 90 45 Q76 39 71 29 Q54 41 30 45Z",fill:hair}) : g.jsx("path", {d:"M31 37 Q37 17 60 17 Q83 17 89 37 Q60 29 31 37Z",fill:hair}),
+        a.eyes === 2 ? g.jsxs("g", {stroke:"#292421",strokeWidth:3,fill:"none",strokeLinecap:"round", children:[g.jsx("path", {d:"M40 53 Q45 48 50 53"}),g.jsx("path", {d:"M70 53 Q75 48 80 53"})]}) : g.jsxs("g", {fill:"#292421", children:[g.jsx("ellipse", {cx:45,cy:54,rx:a.eyes===1?4:3,ry:a.eyes===1?5:4}),g.jsx("ellipse", {cx:75,cy:54,rx:a.eyes===1?4:3,ry:a.eyes===1?5:4})]}),
+        g.jsx("path", {d:a.mouth===1?"M51 73 Q60 78 69 73":a.mouth===2?"M54 74 Q60 70 66 74":"M52 72 Q60 79 68 72",fill:"none",stroke:"#754338",strokeWidth:2.5,strokeLinecap:"round"}),
+        a.glasses===1 && g.jsxs("g", {fill:"none",stroke:"#29312c",strokeWidth:3,children:[g.jsx("circle", {cx:45,cy:54,r:10}),g.jsx("circle", {cx:75,cy:54,r:10}),g.jsx("path", {d:"M55 54 H65"})]})
+    ]});
+}
+function AvatarEditor({value,onChange}) {
+    const a=cleanAvatar(value), options=[['skin','Pele',5],['hair','Cor do cabelo',6],['style','Cabelo',4],['eyes','Olhos',3],['mouth','Boca',3],['glasses','Óculos',2],['shirt','Roupa',6]];
+    return g.jsxs("section", {className:"avatar-editor", "aria-label":"Criar personagem", children:[g.jsxs("div", {className:"avatar-preview", children:[g.jsx(AvatarFace, {value:a}),g.jsx("strong", {children:"SEU PERSONAGEM"}),g.jsx("small", {children:"Retrato compartilhado no multiplayer"})]}),g.jsxs("div", {className:"avatar-controls", children:[g.jsx("span", {className:"eyebrow", children:"CRIE SEU PILOTO"}),g.jsx("p", {children:"Escolha rosto, cabelo e roupa para criar seu retrato."}),...options.map(([key,label,count])=>g.jsxs("label", {children:[label,g.jsx("select", {"aria-label":label, value:a[key], onChange:ev=>onChange({...a,[key]:Number(ev.target.value)}), children:Array.from({length:count},(_,i)=>g.jsx("option", {value:i,children:key==='glasses'?(i?'Com óculos':'Sem óculos'):`${label} ${i+1}`},i))})]},key))]})]});
+}
+
 function rN() {
     const s = {
         mobile: window.matchMedia("(pointer: coarse)").matches,
@@ -29428,6 +29451,7 @@ function rN() {
         secondPaint: "black",
         livery: "empty",
         pilotName: "",
+        avatar: cleanAvatar(),
         headlight: "warm",
         flameColor: "orange",
         flameIntensity: 100,
@@ -29444,6 +29468,7 @@ function rN() {
         ["clear", "rain", "snow", "fog"].includes(t.weather) && (s.weather = t.weather);
         (Object.hasOwn(Ra, t.secondPaint) || isCustomColor(t.secondPaint)) && (s.secondPaint = t.secondPaint);
         ["empty", "panda", "drift"].includes(t.livery) && (s.livery = t.livery);
+        s.avatar = cleanAvatar(t.avatar);
         validPilotName(t.pilotName) && (s.pilotName = t.pilotName.trim())
     } catch {}
     return s
@@ -33626,9 +33651,53 @@ function Dealership({career, settings, onSelect, onClose}) {
             g.jsxs("div", {className:"showroom-title", children:[g.jsx("span", {className:"eyebrow", children:car.subtitle}),g.jsx("h3", {children:car.label}),g.jsx("span", {className:"showroom-badge", children:selected ? "SELECIONADO" : owned ? "NA GARAGEM" : zn(car.price)})]}),
             g.jsx("div", {className:"showroom-specs", children:[["MOTOR",car.engine],["TRAÇÃO",car.drivetrain],["POTÊNCIA",`${car.power} CV`],["PESO",car.mass]].map(([name,value])=>g.jsxs("div", {children:[g.jsx("small", {children:name}),g.jsx("strong", {children:value})]},name))})
         ]}),
-        g.jsx("div", {className:"showroom-selector", role:"group", "aria-label":"Modelos de veículos", children:carList.map(c=>g.jsxs("button", {type:"button", className:c.id===preview?"active":"", "aria-pressed":c.id===preview, onClick:()=>{setPreview(c.id);setMessage("")}, children:[g.jsx("small", {children:c.subtitle}),g.jsx("strong", {children:c.label}),g.jsx("span", {children:career.selectedCar===c.id?"SELECIONADO":career.ownedCars.includes(c.id)?"NA GARAGEM":zn(c.price)})]},c.id))}),
+        g.jsx("div", {className:"showroom-selector", role:"group", "aria-label":"Modelos de veículos", children:carList.map(c=>g.jsxs("button", {type:"button", className:c.id===preview?"active":"", "aria-pressed":c.id===preview, onClick:()=>{setPreview(c.id); if (career.ownedCars.includes(c.id) && career.selectedCar !== c.id) {onSelect(c.id);setMessage(`${c.label} selecionado!`)} else setMessage("")}, children:[g.jsx("small", {children:c.subtitle}),g.jsx("strong", {children:c.label}),g.jsx("span", {children:career.selectedCar===c.id?"SELECIONADO":career.ownedCars.includes(c.id)?"NA GARAGEM":zn(c.price)})]},c.id))}),
         g.jsx("p", {className:"showroom-message", role:"status", children:message || (!owned && career.balance < car.price ? "Saldo insuficiente. Ganhe dinheiro na campanha." : "As compras e a seleção são salvas automaticamente.")}),
         g.jsxs("div", {className:"showroom-actions", children:[g.jsx("button", {type:"button", className:"primary-button showroom-buy", disabled:selected || (!owned && career.balance < car.price), onClick:()=>{const ok=onSelect(car.id);setMessage(ok ? `${car.label} ${owned?"selecionado":"comprado e selecionado"}!` : "Não foi possível concluir. Confira seu saldo.")}, children:selected?"SELECIONADO":owned?"SELECIONAR VEÍCULO":`COMPRAR · ${zn(car.price)}`}),g.jsx("button", {type:"button", className:"showroom-close", onClick:onClose, children:"VOLTAR AO MENU"})]})
+    ]});
+}
+
+const ONLINE_RECORD_ID = "touge-online-identity-v1";
+function onlineIdentity() {
+    let identity;
+    try { identity = JSON.parse(localStorage.getItem(ONLINE_RECORD_ID) || "null"); } catch (_) {}
+    if (identity && /^[0-9a-f-]{36}$/.test(identity.id) && /^[0-9a-f]{64}$/.test(identity.secret)) return identity;
+    if (!window.crypto?.getRandomValues || !window.crypto?.randomUUID) throw new Error("Identidade online indisponível neste navegador.");
+    identity = {id:window.crypto.randomUUID(), secret:Array.from(window.crypto.getRandomValues(new Uint8Array(32)), n=>n.toString(16).padStart(2,"0")).join("")};
+    localStorage.setItem(ONLINE_RECORD_ID, JSON.stringify(identity));
+    return identity;
+}
+async function rankingRequest(method, data) {
+    const config = window.TOUGE_SUPABASE;
+    if (!config?.url || !config.anonKey) throw new Error("Ranking online não configurado.");
+    const response = await fetch(`${config.url}/rest/v1/rpc/${method}`, {method:"POST", headers:{"Content-Type":"application/json", apikey:config.anonKey, Authorization:`Bearer ${config.anonKey}`}, body:JSON.stringify(data), signal:AbortSignal.timeout(12000)});
+    if (!response.ok) throw new Error("Não foi possível acessar o ranking online.");
+    return response.status === 204 ? null : response.json();
+}
+async function submitOnlineRecord(name, score) {
+    if (!validPilotName(name)) return;
+    const id = onlineIdentity();
+    return rankingRequest("touge_submit_record", {p_player_id:id.id, p_secret:id.secret, p_name:name.trim(), p_score:Math.max(0,Math.min(100000000,Math.floor(score || 0)))});
+}
+function OnlineLeaderboard({name, best}) {
+    const [rows,setRows] = Ht.useState([]), [offset,setOffset] = Ht.useState(0), [message,setMessage] = Ht.useState("Carregando…"), [version,refresh] = Ht.useState(0);
+    Ht.useEffect(() => {
+        let active = true;
+        (async () => {
+            setMessage("Carregando…");
+            try {
+                if (best > 0 && validPilotName(name)) await submitOnlineRecord(name,best);
+                const data = await rankingRequest("touge_list_records", {p_offset:offset});
+                if (active) {setRows(Array.isArray(data)?data:[]);setMessage("");}
+            } catch (_) { if (active) {setRows([]);setMessage("Ranking indisponível. Confira a conexão e tente novamente.");} }
+        })();
+        return ()=>{active=false};
+    }, [offset,version,name,best]);
+    return g.jsxs("section", {className:"online-ranking", "aria-label":"Ranking online", children:[
+        g.jsxs("div", {className:"online-ranking-heading", children:[g.jsxs("div", {children:[g.jsx("span", {className:"eyebrow", children:"PLACAR GLOBAL"}),g.jsx("h3", {children:"PILOTOS ONLINE"})]}),g.jsx("button", {className:"text-button", onClick:()=>refresh(v=>v+1), children:"ATUALIZAR"})]}),
+        g.jsx("p", {className:"online-ranking-note", children:"Melhor pontuação de campanha enviada por cada dispositivo. Resultados informados pelos jogadores, sem validação antitrapaça."}),
+        message ? g.jsx("p", {role:"status", className:"online-ranking-note", children:message}) : rows.length ? g.jsxs("table", {className:"records-table", children:[g.jsx("thead", {children:g.jsxs("tr", {children:[g.jsx("th", {children:"#"}),g.jsx("th", {children:"PILOTO"}),g.jsx("th", {children:"PONTOS"})]})}),g.jsx("tbody", {children:rows.map((row,index)=>g.jsxs("tr", {children:[g.jsx("td", {children:offset+index+1}),g.jsx("td", {children:row.pilot_name}),g.jsx("td", {children:Cr(row.best_score)})]},offset+index))})]}) : g.jsx("p", {className:"online-ranking-note", children:offset ? "Não há mais pilotos nesta página." : "Ainda não há pilotos registrados."}),
+        g.jsxs("div", {className:"online-ranking-pages", children:[g.jsx("button", {className:"text-button", disabled:offset===0, onClick:()=>setOffset(n=>Math.max(0,n-50)), children:"ANTERIOR"}),g.jsxs("span", {children:["PÁGINA ",Math.floor(offset/50)+1]}),g.jsx("button", {className:"text-button", disabled:rows.length<50, onClick:()=>setOffset(n=>n+50), children:"PRÓXIMA"})]})
     ]});
 }
 
@@ -33679,6 +33748,9 @@ function JN() {
     const [s, t] = Ht.useState(rN), [e, a] = Ht.useState(oN), [o, l] = Ht.useState(null), [u, h] = Ht.useState("menu"), [d, f] = Ht.useState(mN), [x, _] = Ht.useState(pN), [v, y] = Ht.useState(EN), [S, A] = Ht.useState(XN), [M, b] = Ht.useState(!1), [T, C] = Ht.useState("vehicle"), [R, D] = Ht.useState("general"), P = Ht.useRef(x), [E, U] = Ht.useState(0), [H, N] = Ht.useState({
         ...b0
     }), [Y, J] = Ht.useState(null), [rt, V] = Ht.useState(!1), [nt, F] = Ht.useState(""), G = Ht.useRef(null), j = Ht.useRef(!1), q = e.reduce((St, ne) => Math.max(St, ne.score), 0);
+    Ht.useEffect(() => {
+        if ((u === "playing" || q > 0) && validPilotName(s.pilotName)) submitOnlineRecord(s.pilotName, q).catch(()=>{});
+    }, [u, q, s.pilotName]);
     Ht.useEffect(() => {
         const unlock = () => menuMusic.unlock();
         window.addEventListener("pointerdown", unlock, !0); window.addEventListener("keydown", unlock, !0);
@@ -33879,9 +33951,7 @@ function JN() {
                             })]
                         }), g.jsx("span", {
                             className: "pilot-avatar",
-                            children: g.jsx(D0, {
-                                size: 17
-                            })
+                            children: g.jsx(AvatarFace, {value:s.avatar})
                         })]
                     })]
                 })]
@@ -34120,6 +34190,7 @@ function JN() {
             }) : g.jsxs(g.Fragment, {
                 children: [g.jsxs("div", {className:"settings-section-label", children:[g.jsx(D0,{size:16})," PILOTO"]}),
                 g.jsx(PilotNameForm, {value:s.pilotName, onSave:name => st("pilotName",name)}),
+                g.jsx(AvatarEditor, {value:s.avatar, onChange:avatar=>st("avatar",avatar)}),
                 g.jsxs("div", {className:"setting-row", children:[
                     g.jsxs("div", {className:"setting-copy", children:[g.jsx("label", {htmlFor:"multiplayer-collisions", children:"Colisões multiplayer"}), g.jsx("p", {children:"Se você ou o outro piloto desativar, os carros não colidem entre si."})]}),
                     g.jsx("button", {id:"multiplayer-collisions", type:"button", className:`toggle ${s.multiplayerCollisions!==!1?"on":""}`, role:"switch", "aria-checked":s.multiplayerCollisions!==!1, "aria-label":"Colisões multiplayer", onClick:()=>st("multiplayerCollisions", s.multiplayerCollisions===!1), children:g.jsx("span",{})})
@@ -34526,7 +34597,7 @@ function JN() {
                 l(null), V(!1)
             },
             className: "records-modal",
-            children: [g.jsxs("div", {
+            children: [g.jsx(OnlineLeaderboard, {name:s.pilotName, best:q}), g.jsxs("div", {
                 className: "personal-best",
                 children: [g.jsxs("div", {
                     children: [g.jsx("span", {
@@ -37200,19 +37271,31 @@ class WeatherSystem {
 }
 
 // A nameplate is a billboard, so names stay readable from any camera angle.
-function peerNameplate(name) {
+function peerNameplate(name, avatar) {
     const canvas = document.createElement("canvas"); canvas.width = 512; canvas.height = 128;
     const ctx = canvas.getContext("2d"), texture = new Hn(canvas);
     texture.colorSpace = un;
     const sprite = new cA(new lA({map: texture, transparent: !0, depthWrite: !1, toneMapped: !1, fog: !1, sizeAttenuation: !0}));
     sprite.position.set(0, 3.25, 0); sprite.scale.set(3.6, .9, 1); sprite.renderOrder = 10;
-    const setName = value => {
+    const setName = (value, face = avatar) => {
+        const a = cleanAvatar(face);
         ctx.clearRect(0, 0, 512, 128);
         ctx.fillStyle = "rgba(8, 18, 15, .78)";
         ctx.fillRect(24, 20, 464, 88);
+        ctx.fillStyle=AVATAR_COLORS.hair[a.hair];ctx.fillRect(40,30,62,65);
+        ctx.fillStyle=AVATAR_COLORS.skin[a.skin];ctx.fillRect(47,43,48,42);
+        ctx.fillStyle=AVATAR_COLORS.hair[a.hair];
+        if (a.style === 1) {ctx.fillRect(47,40,16,10);ctx.fillRect(70,40,20,7)}
+        else if (a.style === 2) {ctx.fillRect(40,43,7,43);ctx.fillRect(95,43,7,43);ctx.fillRect(47,40,38,7)}
+        else if (a.style === 3) ctx.fillRect(47,40,48,4);
+        else ctx.fillRect(47,40,32,8);
+        ctx.fillStyle="#292421";ctx.fillRect(55,55,7,a.eyes===2?3:6);ctx.fillRect(79,55,7,a.eyes===2?3:6);
+        ctx.fillRect(66,75,a.mouth===1?12:9,2);
+        if (a.glasses) {ctx.fillRect(51,52,15,3);ctx.fillRect(75,52,15,3);ctx.fillRect(66,55,9,3)}
+        ctx.fillStyle=AVATAR_COLORS.shirt[a.shirt];ctx.fillRect(47,86,48,12);
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.font = "bold 48px Barlow, sans-serif"; ctx.fillStyle = "#ffffff";
-        ctx.fillText(value, 256, 64, 430); texture.needsUpdate = !0;
+        ctx.fillText(value, 290, 64, 370); texture.needsUpdate = !0;
     };
     setName(name); return {sprite, setName};
 }
@@ -37328,7 +37411,7 @@ class FreeRoamPeers {
         const decline = button("RECUSAR / SAIR", () => this.cancelDuel(true));
         duelRow.append(invite, accept, decline);
         const message = document.createElement("div"); message.className = "online-duel-message"; message.setAttribute("role", "status");
-        const help = document.createElement("small"); help.textContent = "Mesma pista e código para todos; o código não é senha segura. Em duas rodadas, velocidade e ângulo dão pontos. Perseguir de perto e atrás vale mais. Sprint premia velocidade; Resistência premia controle. Resultado casual, calculado pelos jogadores.";
+        const help = document.createElement("small"); help.textContent = "Use o modo livre, a mesma pista e o mesmo código para todos; o código não é senha segura. Em duas rodadas, velocidade e ângulo dão pontos. Perseguir de perto e atrás vale mais. Sprint premia velocidade; Resistência premia controle. Resultado casual, calculado pelos jogadores.";
         for (const input of [roomInput, peerSelect, mode]) {
             input.addEventListener("focus", () => { this.engine.controls = Nf(); });
             input.addEventListener("keydown", event => event.stopPropagation()); input.addEventListener("keyup", event => event.stopPropagation());
@@ -37453,7 +37536,7 @@ class FreeRoamPeers {
         this.socket = socket;
         socket.onopen = () => {
             if (this.closed || this.socket !== socket) return;
-            this.setStatus("Online · 0 outros pilotos");
+            this.setStatus(`Online · ${this.engine.activeTrackId === "city" ? "Cidade" : "Akina"} · ${this.room ? "sala " + this.room : "sala pública"} · 0 pilotos`);
             socket.send(JSON.stringify({type: "join", track: this.engine.activeTrackId, room:this.room}));
         };
         socket.onmessage = event => {
@@ -37480,13 +37563,14 @@ class FreeRoamPeers {
                 const car = (model === "gtr" ? RM_GTR : RM)("panda", kl, "stock", this.engine.worldQuality === "high" ? "high" : "low");
                 car.group.position.fromArray(msg.p); car.group.quaternion.fromArray(msg.q);
                 makePeerTransparent(car);
-                const label = peerNameplate(name); car.group.add(label.sprite);
+                const label = peerNameplate(name, msg.avatar); car.group.add(label.sprite);
                 this.engine.scene.add(car.group);
                 const dx = this.engine.x - msg.p[0], dz = this.engine.z - msg.p[2];
                 peer = {car, label, name, model, paint: null, position: new k(), quaternion: car.group.quaternion.clone(), seen: 0, yaw: 0, vx: 0, vz: 0, collisionArmed: dx * dx + dz * dz > 30};
                 this.peers.set(msg.id, peer); this.refreshLobbyPeers(); this.setStatus(`Online · ${this.peers.size} ${this.peers.size === 1 ? "outro piloto" : "outros pilotos"}`);
             }
-            if (peer.name !== name) { peer.name = name; peer.label.setName(name); this.refreshLobbyPeers(); }
+            const avatarKey = JSON.stringify(cleanAvatar(msg.avatar));
+            if (peer.name !== name || peer.avatarKey !== avatarKey) { peer.name = name; peer.avatarKey = avatarKey; peer.label.setName(name, msg.avatar); this.refreshLobbyPeers(); }
             const validPaint = value => typeof value === "string" && (Object.prototype.hasOwnProperty.call(Ra, value) || isCustomColor(value));
             const paint = validPaint(msg.paint) ? msg.paint : "panda", secondPaint = validPaint(msg.secondPaint) ? msg.secondPaint : "black";
             const livery = ["panda", "drift"].includes(msg.livery) ? msg.livery : "empty";
@@ -37512,7 +37596,7 @@ class FreeRoamPeers {
         const socket = this.socket, car = this.engine.car;
         if (socket && socket.readyState === WebSocket.OPEN && now - this.lastSend >= 150 && socket.bufferedAmount < 4096) {
             this.lastSend = now;
-            socket.send(JSON.stringify({type: "state", model:this.engine.settings.selectedCar === "gtr" ? "gtr" : "ae86", p: car.group.position.toArray(), q: car.group.quaternion.toArray(), v: [this.engine.vx, this.engine.vz], yaw: this.engine.yaw, name: peerPilotName(this.engine.settings.pilotName), paint: this.engine.settings.paint, secondPaint: this.engine.settings.secondPaint, livery: this.engine.settings.livery, steer: this.engine.dynamics?.steerAngle || 0, collisions: this.engine.settings.multiplayerCollisions !== !1, lamps: this.engine.lampsOn, brake: !!(this.engine.controls.brake || this.engine.controls.drift)}));
+            socket.send(JSON.stringify({type: "state", avatar:cleanAvatar(this.engine.settings.avatar), model:this.engine.settings.selectedCar === "gtr" ? "gtr" : "ae86", p: car.group.position.toArray(), q: car.group.quaternion.toArray(), v: [this.engine.vx, this.engine.vz], yaw: this.engine.yaw, name: peerPilotName(this.engine.settings.pilotName), paint: this.engine.settings.paint, secondPaint: this.engine.settings.secondPaint, livery: this.engine.settings.livery, steer: this.engine.dynamics?.steerAngle || 0, collisions: this.engine.settings.multiplayerCollisions !== !1, lamps: this.engine.lampsOn, brake: !!(this.engine.controls.brake || this.engine.controls.drift)}));
         }
         this.updateDuel(dt);
         const alpha = 1 - Math.exp(-dt * 16);
@@ -38325,21 +38409,21 @@ function yD({
         }
     }, [t, v, selectedCar]), Ht.useEffect(() => {
         v.current?.setSettings(s)
-    }, [s, v]), Ht.useEffect(() => {
+    }, [s, v, selectedCar]), Ht.useEffect(() => {
         v.current?.setUpgrades(l)
-    }, [l, v]), Ht.useEffect(() => {
+    }, [l, v, selectedCar]), Ht.useEffect(() => {
         v.current?.setAppearance(u)
-    }, [u, v]), Ht.useEffect(() => {
+    }, [u, v, selectedCar]), Ht.useEffect(() => {
         v.current?.setWheels(_)
-    }, [_, v]), Ht.useEffect(() => {
+    }, [_, v, selectedCar]), Ht.useEffect(() => {
         v.current?.setTimeOfDay(d)
-    }, [d, v]), Ht.useEffect(() => {
+    }, [d, v, selectedCar]), Ht.useEffect(() => {
         v.current?.setTrack(h)
-    }, [h, v]), Ht.useEffect(() => {
+    }, [h, v, selectedCar]), Ht.useEffect(() => {
         v.current?.setSetup(f)
-    }, [f, v]), Ht.useEffect(() => {
+    }, [f, v, selectedCar]), Ht.useEffect(() => {
         v.current?.setPaused(e), e && (D.current.clear(), Y(new Set))
-    }, [e, v]);
+    }, [e, v, selectedCar]);
     const V = (j, q) => {
             v.current && !e && (v.current.controls[j] = q, q && v.current.activateAudio()), Y(st => {
                 const I = new Set(st);
