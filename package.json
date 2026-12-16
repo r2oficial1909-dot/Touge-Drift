@@ -12,7 +12,8 @@
     "test:chat-layout": "node tests/chat-layout.cjs",
     "test:vehicles": "node tests/vehicles.cjs",
     "test:realtime-live": "node tests/realtime-live.cjs",
-    "test:online-profile": "node tests/online-profile.cjs"
+    "test:online-profile": "node tests/online-profile.cjs",
+    "test:browser-supabase-live": "node tests/browser-supabase-live.cjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.12",
