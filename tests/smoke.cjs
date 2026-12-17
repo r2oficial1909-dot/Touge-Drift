@@ -453,6 +453,8 @@ const fs = require('node:fs');
   assert.deepEqual(customColors, {body:'3178bd', headlight:'3456e1', flame:'ff3399'});
   assert.equal(after.intensity, 1.75);
   await page.keyboard.press('c');
+  await page.waitForFunction(() => window.__engine?.settings.camera === 'top');
+  await page.keyboard.press('c');
   await page.waitForFunction(() => window.__engine?.settings.camera === 'chase' && window.__engine.camera.near === .15 && window.__engine.car.cabin.driverHead.visible);
   for (const mode of ['chase','close']) {
     if (mode === 'close') { await page.keyboard.press('c'); await page.waitForFunction(() => window.__engine?.settings.camera === 'close'); }
