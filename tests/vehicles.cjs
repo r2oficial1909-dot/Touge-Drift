@@ -52,7 +52,7 @@ let browser;
   await page.getByRole('button',{name:'INICIAR MODO LIVRE'}).click();
   await page.waitForFunction(()=>window.__previewModel==='gtr',null,{timeout:60000});
   const roads=await page.evaluate(()=>window.__vehicleTest.getRoads().map(road=>{const p=road[Math.floor(road.length/2)],s=window.__vehicleTest.sample(p.x,p.z);return {length:road.length,height:s.height,slopeX:s.slopeX,slopeZ:s.slopeZ}}));
-  assert.equal(roads.length,5); for(const road of roads){assert.ok(road.length>90);assert.ok(Number.isFinite(road.height)&&Number.isFinite(road.slopeX)&&Number.isFinite(road.slopeZ));}
+  assert.equal(roads.length,6); for(const road of roads){assert.ok(road.length>90);assert.ok(Number.isFinite(road.height)&&Number.isFinite(road.slopeX)&&Number.isFinite(road.slopeZ));}
   const traversal=await page.evaluate(()=>{
     const engine=window.__engineForTest, test=window.__vehicleTest; engine.setPaused(true);
     return test.getRoads().map(road=>{const p=road[Math.floor(road.length*.6)],sample=test.sample(p.x,p.z);engine.x=p.x;engine.z=p.z;engine.y=sample.height;engine.vx=1;engine.vz=1;engine.verticalSpeed=0;engine.airborne=false;for(let i=0;i<20;i++)engine.updatePhysics(1/120,false);return {x:engine.x,z:engine.z,y:engine.y,distance:Math.hypot(engine.x-p.x,engine.z-p.z)}});
@@ -65,7 +65,7 @@ let browser;
     for(const mesh of meshes){const p=mesh.geometry.attributes.position,ix=mesh.geometry.index;for(let i=0;i<ix.count;i++){const k=ix.getX(i);min=Math.min(min,test.nearest(p.getX(k),p.getZ(k)).distance)}triangles+=ix.count/3;}
     return {count:meshes.length,triangles,min,width:test.roadWidth()};
   });
-  assert.equal(roadChecks.count,5);assert.ok(roadChecks.triangles>100);assert.ok(roadChecks.min>=roadChecks.width+.70,JSON.stringify(roadChecks));
+  assert.equal(roadChecks.count,6);assert.ok(roadChecks.triangles>100);assert.ok(roadChecks.min>=roadChecks.width+.70,JSON.stringify(roadChecks));
   const boundary=await page.evaluate(()=>{
     const e=window.__engineForTest,t=window.__vehicleTest, w=t.roadWidth();
     const p=t.sampleBoundary().find(p=>{const d=t.nearestBranch(p.x+p.nx*(w+1),p.z+p.nz*(w+1));return d && d.distance>15});

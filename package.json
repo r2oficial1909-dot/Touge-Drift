@@ -11,6 +11,7 @@
     "test:browser-online": "node tests/browser-online.cjs",
     "test:chat-layout": "node tests/chat-layout.cjs",
     "test:vehicles": "node tests/vehicles.cjs",
+    "test:city-roads": "node tests/city-roads.cjs",
     "test:realtime-live": "node tests/realtime-live.cjs",
     "test:online-profile": "node tests/online-profile.cjs",
     "test:browser-supabase-live": "node tests/browser-supabase-live.cjs",

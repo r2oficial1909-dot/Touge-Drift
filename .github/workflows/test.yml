@@ -25,6 +25,7 @@ jobs:
             echo "Smoke test passed"
             BASE_URL=http://127.0.0.1:8000/project/ npm run test:menu-layout || exit 1
             BASE_URL=http://127.0.0.1:8000/project/ npm run test:vehicles || exit 1
+            BASE_URL=http://127.0.0.1:8000/project/ npm run test:city-roads || exit 1
             BASE_URL=http://127.0.0.1:8000/project/ npm run test:online-profile || exit 1
             npm run test:free-roam || exit 1
             npm run test:multiplayer || exit 1

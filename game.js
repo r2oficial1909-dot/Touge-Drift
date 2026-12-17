@@ -28886,6 +28886,7 @@ let Rl = oa.akina,
     uM = [],
     dirtRoad = [],
     extraDirtRoads = [],
+    interchangeRoad = [],
     openTerrain = !1,
     ig = "",
     Bs = {
@@ -28956,8 +28957,8 @@ function M0(s) {
     if (Rl.scene === "mountain") for (const point of cn) point.y = 36 + (point.y - 36) * .5;
     ei = Rl.scene === "mountain" ? cn.map((point, index) => cn[(index % nn + 1) % nn].clone().sub(cn[(index % nn - 1 + nn) % nn]).normalize()) : cn.map((point, index) => t.getTangentAt(index / nn).normalize());
     Zn = ei.map(e => new k(-e.z, 0, e.x).normalize()), is = Math.round(t.getLength()), Bl = Rl.halfWidth, uM = tN(cn, Zn, Bl), eN(cn), buildDirtRoad();
-    if (openTerrain && Rl.scene === "mountain") {
-        eN([...cn,...dirtRoad,...extraDirtRoads.flat(),{x:-1285,z:-1355},{x:1115,z:1045}]);
+    if (openTerrain) {
+        eN([...cn,...dirtRoad,...extraDirtRoads.flat()]);
         ig=cn.filter((_,i)=>i%4===0).map((point,i)=>{const p=Rf(point.x,point.z);return `${i?"L":"M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`}).join(" ")+" Z";
     }
 }
@@ -28965,7 +28966,25 @@ function M0(s) {
 // Shared, sampled dirt shortcut: terrain, visual mesh and wheel contacts use
 // the same elevation, so the route can actually be driven rather than painted on.
 function buildDirtRoad() {
-    dirtRoad = []; extraDirtRoads = [];
+    dirtRoad = []; extraDirtRoads = []; interchangeRoad = [];
+    const addInterchange = () => {
+        if (!openTerrain) return;
+        const index=Rl.scene === "city" ? 360 : 105, start=cn[index],normal=Zn[index];
+        const center=cn.reduce((a,p)=>({x:a.x+p.x/nn,z:a.z+p.z/nn}),{x:0,z:0});
+        const side=(start.x-center.x)*normal.x+(start.z-center.z)*normal.z >= 0 ? 1 : -1;
+        for(let i=0;i<=100;i++){const t=i/100;interchangeRoad.push({x:start.x+normal.x*side*160*t,z:start.z+normal.z*side*160*t,y:start.y});}
+        extraDirtRoads.push(interchangeRoad);
+    };
+    if (Rl.scene === "city" && openTerrain) {
+        // Branches connect existing avenues at both ends. All use the same
+        // sampled centreline for physics, minimap and rendered asphalt.
+        for (const [from,to,bend] of [[0,600,25],[60,480,-25],[120,300,18],[180,360,-18],[300,480,22],[540,660,-18]]) {
+            const start=cn[from],end=cn[to],dx=end.x-start.x,dz=end.z-start.z,len=Math.hypot(dx,dz),road=[];
+            for(let i=0;i<=128;i++) {const t=i/128,b=Math.sin(Math.PI*t)*bend;road.push({x:start.x+dx*t-dz/len*b,z:start.z+dz*t+dx/len*b,y:0});}
+            if (!dirtRoad.length) dirtRoad=road; else extraDirtRoads.push(road);
+        }
+        addInterchange(); return;
+    }
     if (Rl.scene !== "mountain") return;
     const start = cn[65], end = cn[435], count = 160;
     const dx = end.x - start.x, dz = end.z - start.z, length = Math.hypot(dx, dz), nx = -dz / length, nz = dx / length;
@@ -28987,6 +29006,7 @@ function buildDirtRoad() {
         }
         extraDirtRoads.push(road);
     }
+    addInterchange();
 }
 function dirtContact(x, z) {
     if (!dirtRoad.length) return null;
@@ -29012,7 +29032,7 @@ function pavedSurface(s, t, e, a) {
     return a
 }
 function co(s, t, e, a) {
-    const dirt = Rl.scene === "mountain" ? dirtContact(s, t) : null;
+    const dirt = dirtContact(s, t);
     if ((!dirt || dirt.distance >= 8) && !(openTerrain && Rl.scene === "mountain")) return pavedSurface(s,t,e,a);
     const paved = Xi(s, t);
     pavedSurface(s, t, paved.index, a);
@@ -29281,7 +29301,7 @@ function hM({
             stroke: a ? "#90a290" : "#c1cabc",
             strokeWidth: a ? 3 : 2.6,
             strokeLinejoin: "round"
-        }), l !== "city" && Rl.scene === "mountain" && [dirtRoad,...extraDirtRoads].map((road,index)=>g.jsx("path", {d:road.filter((_,i)=>i%3===0).map((point,i)=>{const p=Rf(point.x,point.z);return `${i?"L":"M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`}).join(" "),fill:"none",stroke:"#dbb77d",strokeWidth:a?2.5:1.8,strokeDasharray:"3 2", "aria-label":`Caminho alternativo ${index+1}`},index)), g.jsx("circle", {
+        }), l === Rl.id && dirtRoad.length > 0 && [dirtRoad,...extraDirtRoads].map((road,index)=>g.jsx("path", {d:road.filter((_,i)=>i%3===0).map((point,i)=>{const p=Rf(point.x,point.z);return `${i?"L":"M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`}).join(" "),fill:"none",stroke:road === interchangeRoad ? "#bdf678" : Rl.scene === "city" ? "#e8e1bc" : "#dbb77d",strokeWidth:a?2.5:1.8,strokeDasharray:"3 2", "aria-label":`Caminho alternativo ${index+1}`},index)), g.jsx("circle", {
             cx: h.x,
             cy: h.y,
             r: "4",
@@ -29491,7 +29511,7 @@ function rN() {
     try {
         const t = JSON.parse(localStorage.getItem("touge-settings") || "{}");
         for (const e of ["mobile", "sound", "multiplayerCollisions"]) typeof t[e] == "boolean" && (s[e] = t[e]);
-        typeof t.volume == "number" && (s.volume = Math.max(0, Math.min(100, t.volume))), typeof t.sensitivity == "number" && (s.sensitivity = Math.max(.6, Math.min(1.5, t.sensitivity))), (t.quality === "low" || t.quality === "auto" || t.quality === "high") && (s.quality = t.quality), ["chase", "close", "cockpit"].includes(t.camera) && (s.camera = t.camera), (Object.hasOwn(Ra, t.paint) || isCustomColor(t.paint)) && (s.paint = t.paint), (Object.hasOwn(HEADLIGHT_COLORS, t.headlight) || isCustomColor(t.headlight)) && (s.headlight = t.headlight), (Object.hasOwn(FLAME_COLORS, t.flameColor) || isCustomColor(t.flameColor)) && (s.flameColor = t.flameColor), typeof t.flameIntensity == "number" && (s.flameIntensity = Math.max(0, Math.min(200, t.flameIntensity))), typeof t.wheelOffset == "number" && (s.wheelOffset = Math.max(-150, Math.min(150, t.wheelOffset))), typeof t.camber == "number" && (s.camber = Math.max(-30, Math.min(30, t.camber))), (t.track === "akina" || t.track === "city") && (s.track = t.track), (t.timeOfDay === "day" || t.timeOfDay === "night") && (s.timeOfDay = t.timeOfDay);
+        typeof t.volume == "number" && (s.volume = Math.max(0, Math.min(100, t.volume))), typeof t.sensitivity == "number" && (s.sensitivity = Math.max(.6, Math.min(1.5, t.sensitivity))), (t.quality === "low" || t.quality === "auto" || t.quality === "high") && (s.quality = t.quality), ["chase", "close", "cockpit", "top"].includes(t.camera) && (s.camera = t.camera), (Object.hasOwn(Ra, t.paint) || isCustomColor(t.paint)) && (s.paint = t.paint), (Object.hasOwn(HEADLIGHT_COLORS, t.headlight) || isCustomColor(t.headlight)) && (s.headlight = t.headlight), (Object.hasOwn(FLAME_COLORS, t.flameColor) || isCustomColor(t.flameColor)) && (s.flameColor = t.flameColor), typeof t.flameIntensity == "number" && (s.flameIntensity = Math.max(0, Math.min(200, t.flameIntensity))), typeof t.wheelOffset == "number" && (s.wheelOffset = Math.max(-150, Math.min(150, t.wheelOffset))), typeof t.camber == "number" && (s.camber = Math.max(-30, Math.min(30, t.camber))), (t.track === "akina" || t.track === "city") && (s.track = t.track), (t.timeOfDay === "day" || t.timeOfDay === "night") && (s.timeOfDay = t.timeOfDay);
         ["clear", "rain", "snow", "fog"].includes(t.weather) && (s.weather = t.weather);
         (Object.hasOwn(Ra, t.secondPaint) || isCustomColor(t.secondPaint)) && (s.secondPaint = t.secondPaint);
         ["empty", "panda", "drift"].includes(t.livery) && (s.livery = t.livery);
@@ -34203,11 +34223,12 @@ function JN() {
                 engineRef: G,
                 onStats: Kt,
                 onEarn: pt,
+                onRegionTransition: track => st("track",track),
                 onPause: () => h("paused"),
                 onBack: jt,
                 onCameraToggle: () => t(St => ({
                     ...St,
-                    camera: St.camera === "chase" ? "close" : St.camera === "close" ? "cockpit" : "chase"
+                    camera: St.camera === "chase" ? "close" : St.camera === "close" ? "cockpit" : St.camera === "cockpit" ? "top" : "chase"
                 }))
             }, E)
         }), welcome && g.jsxs("div", {
@@ -35200,7 +35221,8 @@ function ka(s, t, e, a, o = .5) {
             S = Zn[v];
         if (h.push(y.x + S.x * l, y.y + e, y.z + S.z * l), h.push(y.x + S.x * u, y.y + e, y.z + S.z * u), d.push(0, v * o, 1, v * o), v < nn) {
             const A = v * 2;
-            f.push(A, A + 1, A + 2, A + 1, A + 3, A + 2)
+            const cityJunction = Rl.scene === "city" && openTerrain && Math.min(Math.abs(l),Math.abs(u)) >= Bl && dirtContact(y.x + S.x * (l+u)/2, y.z + S.z * (l+u)/2)?.distance < 9;
+            if (!cityJunction) f.push(A, A + 1, A + 2, A + 1, A + 3, A + 2)
         }
     }
     const x = new Ln;
@@ -35225,7 +35247,8 @@ function gy(s, t, e, a, o, l) {
         if (h.push(0, T, .45, T, 1, T), _ < nn) {
             const C = _ * 3,
                 R = C + 3;
-            s === 1 ? d.push(C, C + 1, R, C + 1, R + 1, R, C + 1, C + 2, R + 1, C + 2, R + 2, R + 1) : d.push(C, R, C + 1, C + 1, R, R + 1, C + 1, R + 1, C + 2, C + 2, R + 1, R + 2)
+            const opening = Rl.scene === "city" && openTerrain && dirtContact(S,A)?.distance < 9;
+            if (!opening) s === 1 ? d.push(C, C + 1, R, C + 1, R + 1, R, C + 1, C + 2, R + 1, C + 2, R + 2, R + 1) : d.push(C, R, C + 1, C + 1, R, R + 1, C + 1, R + 1, C + 2, C + 2, R + 1, R + 2)
         }
     }
     const f = new Ln;
@@ -35471,13 +35494,25 @@ function sD() {
     return s.forEach(a => a.dispose()), e
 }
 
+function addInterchangeSign(group, resources) {
+    if (!interchangeRoad.length) return;
+    const p=interchangeRoad[72],q=interchangeRoad[73],dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
+    const sign=new ni;sign.name="Placa de ligação entre regiões";sign.position.set(p.x+nx*8,p.y+3,p.z+nz*8);sign.rotation.y=Math.atan2(dx,dz);
+    const board=new ce(new Xe(7,1.5,.14),new oe({color:"#183a32",roughness:1}));sign.add(board);
+    const label=Mm(Rl.scene === "mountain" ? "BAY CITY  A FRENTE" : "AKINA PASS  A FRENTE",6.6,1.05);
+    label.position.z=-.09;label.rotation.y=Math.PI;sign.add(label);
+    const post=new ce(new Tn(.12,.12,4.5,8),new oe({color:"#777e78",roughness:1}));post.position.y=-2.6;sign.add(post);
+    group.add(sign); resources.push(board.geometry,board.material,label.geometry,label.material,label.material.map,post.geometry,post.material);
+}
+
 function rD(s, t, e) {
     const a = [],
         o = new ni;
-    o.name = "Bay City", s.add(o);
+    o.name = "Bay City", s.add(o); addInterchangeSign(o,a);
     const l = et => (o.add(et), et),
         u = Bl,
-        h = e === "high" ? 120 : 64,
+        // Geometry remains identical across quality settings so roads and terrain align.
+        h = 120,
         d = new ci(4800, 4800, h, h);
     d.rotateX(-Math.PI / 2), d.translate(-280, 0, -180);
     const f = d.attributes.position,
@@ -35494,15 +35529,7 @@ function rD(s, t, e) {
     }
     d.setAttribute("color", new Kn(x, 3)), d.computeVertexNormals();
     const v = $N(t),
-        y = e === "high" ? new oe({
-            map: v,
-            vertexColors: !0,
-            roughness: .95,
-            metalness: .02
-        }) : new x0({
-            map: v,
-            vertexColors: !0
-        }),
+        y = new oe({map:v,vertexColors:!0,roughness:.95,metalness:.02}),
         S = new ce(d, y);
     S.name = "Terreno cidade"; S.receiveShadow = !0, l(S), a.push(d, y, v);
     const A = eD(t);
@@ -35517,6 +35544,30 @@ function rD(s, t, e) {
         }),
         b = ka(-u, u, .02, M, .35);
     b.name = "Asfalto cidade"; l(b), a.push(b.geometry, M, A);
+    if (openTerrain && dirtRoad.length) {
+      const paint=new oe({color:"#d3b966",roughness:.9,side:Dn,polygonOffset:!0,polygonOffsetFactor:-2}); a.push(paint);
+      for (const [index,road] of [dirtRoad,...extraDirtRoads].entries()) {
+        const positions=[],uv=[],indices=[],cols=5;
+        for (let i=0;i<road.length;i++) {
+            const p=road[i],prev=road[Math.max(0,i-1)],next=road[Math.min(road.length-1,i+1)],dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz);
+            for(let col=0;col<cols;col++){const offset=-5.5+11*col/(cols-1);positions.push(p.x-dz/len*offset,.055,p.z+dx/len*offset);uv.push(col/(cols-1),i*.2)}
+        }
+        const add=(a,b,c)=>{const p=i=>[positions[3*i],positions[3*i+2]],v=[p(a),p(b),p(c)];
+            for(const [x,z] of [...v,[(v[0][0]+v[1][0]+v[2][0])/3,(v[0][1]+v[1][1]+v[2][1])/3]]) if(Xi(x,z).distance < Bl+.3) return;
+            indices.push(a,b,c)};
+        for(let i=0;i<road.length-1;i++) for(let col=0;col<cols-1;col++){const j=i*cols+col;add(j,j+1,j+cols);add(j+1,j+cols+1,j+cols)}
+        const geometry=new Ln;geometry.setAttribute("position",new Ue(positions,3));geometry.setAttribute("uv",new Ue(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();
+        const mesh=new ce(geometry,M);mesh.name=`Avenida alternativa ${index+1}`;mesh.receiveShadow=!0;l(mesh);a.push(geometry);
+        const markings=[],markIndices=[];
+        for(let i=0;i<road.length-1;i++) {
+            if (i%6>=3 || Xi(road[i].x,road[i].z).distance < Bl+2 || Xi(road[i+1].x,road[i+1].z).distance < Bl+2) continue;
+            const p=road[i],q=road[i+1],dx=q.x-p.x,dz=q.z-p.z,len=Math.hypot(dx,dz),nx=-dz/len*.10,nz=dx/len*.10,j=markings.length/3;
+            markings.push(p.x+nx,.075,p.z+nz,p.x-nx,.075,p.z-nz,q.x+nx,.075,q.z+nz,q.x-nx,.075,q.z-nz);markIndices.push(j,j+1,j+2,j+1,j+3,j+2);
+        }
+        const lines=new Ln;lines.setAttribute("position",new Ue(markings,3));lines.setIndex(markIndices);lines.computeVertexNormals();
+        const markingMesh=new ce(lines,paint);markingMesh.name=`Faixas de avenida ${index+1}`;l(markingMesh);a.push(lines);
+      }
+    }
     const T = new oe({
             color: "#c8cbc2",
             roughness: .78
@@ -35830,7 +35881,9 @@ function rD(s, t, e) {
         mt = (et, At) => Math.hypot(et + 275, At + 265) < 92 || Math.hypot(et - 105, At + 210) < 76 || Math.hypot(et + 455, At - 40) < 72,
         Pt = (et, At, Yt, le, re) => {
             if (mt(et, At)) return !1;
-            const ie = Math.hypot(Yt, le),
+            const ie = Math.hypot(Yt, le);
+            if (openTerrain && dirtContact(et,At)?.distance < ie + 16) return !1;
+            const
                 be = Xi(et, At).distance;
             if (be < u + 12.6 + ie || be > 560) return !1;
             const xe = Math.cos(re),
@@ -35863,7 +35916,7 @@ function rD(s, t, e) {
         En = [];
     for (let et = 0; et < X.length; et++) {
         const At = X[et],
-            Yt = e === "high" ? At.maxCount : Math.round(At.maxCount * .48),
+            Yt = e === "high" ? At.maxCount : Math.round(At.maxCount * .8),
             le = xy(At.width, At.height, At.depth, At.colsW, At.colsD, At.rows),
             re = new fn(le, Ft[At.style], Yt);
         re.castShadow = !1, re.receiveShadow = e === "high";
@@ -36206,7 +36259,7 @@ function rD(s, t, e) {
             const re = u + 7.6 + (t() - .5) * 1.4,
                 ie = At.x + Yt.x * le * re,
                 be = At.z + Yt.z * le * re;
-            if (Xi(ie, be).distance < u + 6.3) continue;
+            if (Xi(ie, be).distance < u + 6.3 || openTerrain && dirtContact(ie,be)?.distance < 12) continue;
             const xe = .86 + t() * .38;
             N.position.set(ie, 1.55 * xe, be), N.rotation.set(0, t() * 6.28, 0), N.scale.setScalar(xe), N.updateMatrix(), Ks.setMatrixAt(Wn, N.matrix), N.position.y = 4.15 * xe, N.updateMatrix(), Fn.setMatrixAt(Wn, N.matrix);
             const De = et % 36 === 0 ? ms[Wn % ms.length] : ma[Wn % ma.length];
@@ -36217,7 +36270,7 @@ function rD(s, t, e) {
         const At = t() * 1400 - 960,
             Yt = t() * 1400 - 900,
             le = Xi(At, Yt);
-        if (le.distance < u + 13.5 || le.distance > 460 || xt.some(Ye => (Ye.x - At) ** 2 + (Ye.z - Yt) ** 2 < (Ye.r + 3.5) ** 2)) continue;
+        if (le.distance < u + 13.5 || le.distance > 460 || openTerrain && dirtContact(At,Yt)?.distance < 12 || xt.some(Ye => (Ye.x - At) ** 2 + (Ye.z - Yt) ** 2 < (Ye.r + 3.5) ** 2)) continue;
         const re = fo(At, Yt, le),
             ie = .9 + t() * .55;
         N.position.set(At, re + 1.55 * ie, Yt), N.rotation.set(0, t() * 6.28, 0), N.scale.setScalar(ie), N.updateMatrix(), Ks.setMatrixAt(Wn, N.matrix), N.position.y = re + 4.15 * ie, N.updateMatrix(), Fn.setMatrixAt(Wn, N.matrix);
@@ -36402,9 +36455,9 @@ function lD(s, t = 55, e = 24) {
 function cD(s, t, e) {
     const a = [],
         o = new ni;
-    o.name = "Akina Pass", s.add(o);
+    o.name = "Akina Pass", s.add(o); addInterchangeSign(o,a);
     const terrainSize = openTerrain ? 2400 : 1500,
-        l = openTerrain ? (e === "high" ? 180 : 120) : (e === "high" ? 128 : 72),
+        l = openTerrain ? 180 : 128,
         u = new ci(terrainSize, terrainSize, l, l);
     u.rotateX(-Math.PI / 2), u.translate(-85, 0, -155);
     const h = u.attributes.position,
@@ -36421,14 +36474,7 @@ function cD(s, t, e) {
         f.setHSL(kt, .25 + t() * .13, .19 + t() * .055 + Math.max(0, ne - 150) * 6e-4).convertSRGBToLinear(), d.push(f.r, f.g, f.b)
     }
     u.setAttribute("color", new Ue(d, 3)), u.computeVertexNormals();
-    const x = e === "high" ? new oe({
-            vertexColors: !0,
-            roughness: 1,
-            flatShading: !1
-        }) : new x0({
-            vertexColors: !0,
-            flatShading: !0
-        }),
+    const x = new oe({vertexColors: !0, roughness: 1, flatShading: !1}),
         _ = new ce(u, x);
     _.name = "Terreno Akina", _.receiveShadow = !0, o.add(_), a.push(u, _.material);
     const asphaltTexture = lD(t);
@@ -36499,7 +36545,7 @@ function cD(s, t, e) {
         }
         for(let i=0;i<road.length-1;i++) for(let col=0;col<cols-1;col++) {const j=i*cols+col;addDirtTriangle(indices,positions,j,j+1,j+cols);addDirtTriangle(indices,positions,j+1,j+cols+1,j+cols)}
         const geometry=new Ln;geometry.setAttribute("position",new Ue(positions,3));geometry.setAttribute("uv",new Ue(uv,2));geometry.setAttribute("color",new Ue(colors,4));geometry.setIndex(indices);geometry.computeVertexNormals();
-        const material=new oe({color:roadIndex%2 ? "#987754" : "#ad8d60",roughness:1,side:Dn,vertexColors:!0,transparent:!0,depthWrite:!1,polygonOffset:!0,polygonOffsetFactor:-1});
+        const material=new oe({color:road === interchangeRoad ? "#454c4a" : roadIndex%2 ? "#987754" : "#ad8d60",roughness:1,side:Dn,vertexColors:!0,transparent:!0,depthWrite:!1,polygonOffset:!0,polygonOffsetFactor:-1});
         const mesh=new ce(geometry,material);mesh.name=`Caminho alternativo ${roadIndex+1}`;mesh.receiveShadow=!0;o.add(mesh);a.push(geometry,material);
     }
     const S = new oe({
@@ -36605,24 +36651,17 @@ function cD(s, t, e) {
         o.add(house)
     }
     a.push(walls,roof,windowMat,wallGeo,roofGeo,doorGeo,windowGeo);
-    const H = e === "high" ? 2200 : 800,
+    const H = e === "high" ? 2200 : 1600,
         N = new Tn(.18, .33, 5, 5),
         Y = new oe({
             color: "#524e3d",
             roughness: 1
         }),
         J = new fn(N, Y, H),
-        rt = e === "high" ? new oe({
-            color: "#69866b",
-            roughness: 1,
-            flatShading: !0
-        }) : new x0({
-            color: "#69866b",
-            flatShading: !0
-        }),
+        rt = new oe({color: "#69866b", roughness: 1, flatShading: !0}),
         V = new zf(3.6, 8, 7),
         nt = Array.from({
-            length: e === "high" ? 3 : 1
+            length: 3
         }, () => new fn(V, rt, H));
     for (let jt = 0; jt < H;) {
         let Kt, we;
@@ -36650,7 +36689,7 @@ function cD(s, t, e) {
             roughness: 1,
             flatShading: !0
         }),
-        j = e === "high" ? 180 : 80,
+        j = e === "high" ? 180 : 130,
         q = new fn(F, G, j);
     for (let jt = 0; jt < j; jt++) {
         const Kt = Math.floor(t() * nn),
@@ -38050,7 +38089,19 @@ class _D {
         wM(this.car, t)
     }
     setTrack(t) {
-        t !== this.activeTrackId && (this.multiplayer?.dispose(), this.tireMarks.clear(), this.activeTrackId = t, M0(t), this.kind = Sy[t], this.teardownWorld(), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.weatherSystem.rebuildPuddles(), this.applyTimeOfDay(), this.resetVehicle(!0), this.multiplayer = this.mode === "free" ? new FreeRoamPeers(this) : null)
+        if (t === this.activeTrackId) return;
+        const travel = this.pendingRegion === t, room = this.multiplayer?.room || "";
+        this.pendingRegion = null;
+        this.multiplayer?.dispose(); this.tireMarks.clear(); this.activeTrackId=t; M0(t); this.kind=Sy[t]; this.teardownWorld();
+        this.world=Em(this.scene,this.worldQuality,this.kind);this.setupTraffic();this.weatherSystem.rebuildPuddles();this.applyTimeOfDay();this.resetVehicle(!0);
+        if (travel && interchangeRoad.length) {
+            const p=interchangeRoad[92],next=interchangeRoad[88],dx=next.x-p.x,dz=next.z-p.z,len=Math.hypot(dx,dz);
+            this.x=p.x;this.z=p.z;this.nearestIndex=Xi(p.x,p.z).index;co(p.x,p.z,this.nearestIndex,this.surface);this.y=this.surface.height;
+            this.yaw=Math.atan2(-dx,-dz);this.vx=dx/len*3;this.vz=dz/len*3;this.updateCar(0);this.updateCamera(1,!0);
+            this.stats.message=t === "city" ? "BEM-VINDO A BAY CITY" : "BEM-VINDO A AKINA";this.messageTime=4;
+        }
+        this.multiplayer=this.mode === "free" ? new FreeRoamPeers(this) : null;
+        if (room && this.multiplayer) this.multiplayer.changeRoom(room);
     }
     teardownWorld() {
         if (this.crowd) { this.crowd.dispose(); this.crowd = null; }
@@ -38088,7 +38139,11 @@ class _D {
             camber: t.camber || 0
         }, ag(this.car, this.appearance, this.stance), this.setHeadlightColor(t.headlight || "warm"), this.flames.setAppearance(t.flameColor || "orange", t.flameIntensity ?? 100);
         const e = t.quality === "high" ? "high" : "low";
-        e !== this.worldQuality && (this.worldQuality = e, this.teardownWorld(), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.applyTimeOfDay(), this.resetVehicle(!0), this.flames.setPerformance(this.worldQuality === "high")), this.renderScale = t.quality === "high" ? 1 : t.quality === "low" ? .65 : this.renderScale, this.renderer.setPixelRatio(Math.min(devicePixelRatio, t.quality === "high" ? 1.25 : 1) * this.renderScale), this.stats.renderScale = Math.round(this.renderScale * 100);
+        if (e !== this.worldQuality) {
+            this.worldQuality=e;this.teardownWorld();this.world=Em(this.scene,this.worldQuality,this.kind);this.setupTraffic();this.weatherSystem.rebuildPuddles();this.applyTimeOfDay();
+            this.nearestIndex=Xi(this.x,this.z).index;co(this.x,this.z,this.nearestIndex,this.surface);this.updateCar(0);this.updateCamera(1,!0);this.flames.setPerformance(e === "high");
+        }
+        this.renderScale = t.quality === "high" ? 1 : t.quality === "low" ? .65 : this.renderScale, this.renderer.setPixelRatio(Math.min(devicePixelRatio, t.quality === "high" ? 1.25 : 1) * this.renderScale), this.stats.renderScale = Math.round(this.renderScale * 100);
         if (oldWeather !== t.weather) this.applyTimeOfDay();
         const a = t.quality === "high";
         a !== this.renderer.shadowMap.enabled && (this.renderer.shadowMap.enabled = a, this.renderer.shadowMap.needsUpdate = !0, this.scene.traverse(o => {
@@ -38173,6 +38228,13 @@ class _D {
         applyWaterResistance(this,t,this.settings.weather);
         this.yaw += d.yawRate * t * (this.airborne ? .15 : 1); this.x += this.vx * t; this.z += this.vz * t; this.distanceTravelled += a * t;
         this.multiplayer?.resolveCollisions();
+        if (this.mode === "free" && !this.pendingRegion && this.onRegionTransition && interchangeRoad.length) {
+            const end=interchangeRoad[100], prev=interchangeRoad[98], dx=end.x-prev.x,dz=end.z-prev.z,len=Math.hypot(dx,dz);
+            if (Math.hypot(this.x-end.x,this.z-end.z)<7 && (this.vx*dx+this.vz*dz)/len>1) {
+                this.pendingRegion=this.activeTrackId === "city" ? "akina" : "city";
+                this.stats.message="CARREGANDO OUTRA REGIÃO…"; this.messageTime=4; this.onRegionTransition(this.pendingRegion);
+            }
+        }
         if (this.traffic) {
             this.traffic.step(t, this.x, this.z);
             const C = this.traffic.overlap(this.x, this.y, this.z, this.yaw);
@@ -38187,7 +38249,7 @@ class _D {
                 this.collisionCooldown <= 0 && (this.audio.impact(Mi.clamp(Math.abs(R) / 12, .12, 1)), this.penalizeImpact("CONTATO NO TRÁFEGO! -50% NOS GANHOS", "CONTATO NO TRÁFEGO"), this.sparks.spawn(this.x - C.nx * 1.4, this.y + .5, this.z - C.nz * 1.4, C.nx, .35, C.nz, Mi.clamp(Math.abs(R) / 9, .1, 1))), this.traffic.cars[C.car].speed *= .85, this.collisionCooldown = 1.1
             }
         }
-        const dirt = this.kind === "mountain" ? dirtContact(this.x, this.z) : null,
+        const dirt = dirtContact(this.x, this.z),
             f = dirt && dirt.distance < 8 ? Xi(this.x, this.z) : Xi(this.x, this.z, this.nearestIndex),
             x = this.nearestIndex;
         this.nearestIndex = f.index, x > nn - 15 && f.index < 15 && this.distanceTravelled > 200 && this.stats.lap++;
@@ -38210,10 +38272,11 @@ class _D {
         if (this.stats.multiplier > previousMultiplier) this.audio.multiplier(this.stats.multiplier)
     }
     resolveGuardrail(t, e, a) {
-        if (this.kind === "mountain") {
+        if (this.kind === "mountain" || (this.kind === "city" && openTerrain)) {
             const dirt = dirtContact(this.x, this.z), paved = Xi(this.x, this.z), normal = Zn[paved.index],
                 lateral = (this.x-paved.point.x)*normal.x + (this.z-paved.point.z)*normal.z, side = Math.sign(lateral) || 1,
-                edge = dirtContact(paved.point.x + normal.x*7.65*side, paved.point.z + normal.z*7.65*side),
+                edgeOffset = Bl + .65,
+                edge = dirtContact(paved.point.x + normal.x*edgeOffset*side, paved.point.z + normal.z*edgeOffset*side),
                 inOpening = dirt && dirt.distance < 10 && edge && edge.distance <= 7.5;
             if (inOpening || dirt && dirt.distance < 8 && paved.distance > Bl - 1) {
                 if (dirt.distance > 5.5 && paved.distance > Bl + 2) {
@@ -38349,6 +38412,18 @@ class _D {
         }
         this.car.cabin.driverHead.visible = !0;
         this.car.cabin.driverHead.rotation.set(0, 0, 0);
+        if (this.settings.camera === "top") {
+            const direction = this.yaw + this.cameraOrbitYaw;
+            this.desiredCamera.set(this.x, this.y + 24, this.z);
+            this.lookTarget.set(this.x, this.y, this.z);
+            this.camera.position.copy(this.desiredCamera);
+            this.camera.up.set(-Math.sin(direction), 0, -Math.cos(direction));
+            this.camera.lookAt(this.lookTarget);
+            this.camera.near = .15;
+            this.camera.fov = Mi.damp(this.camera.fov, 52, 6, t);
+            this.camera.updateProjectionMatrix(); this.envLighting.follow(this.camera.position); this.world.updateFocus?.(this.x, this.z);
+            return;
+        }
         this.camera.up.set(0, 1, 0);
         if (this.camera.near !== .15) this.camera.near = .15, this.camera.updateProjectionMatrix();
         const a = Math.hypot(this.vx, this.vz),
@@ -38435,7 +38510,8 @@ function yD({
     onEarn: S,
     onPause: A,
     onBack: M,
-    onCameraToggle: b
+    onCameraToggle: b,
+    onRegionTransition: onRegionTransition
 }) {
     const T = Ht.useRef(null),
         C = Ht.useRef({
@@ -38446,7 +38522,7 @@ function yD({
     C.current = {
         onStats: y,
         onEarn: S,
-        onCameraToggle: b
+        onCameraToggle: b, onRegionTransition
     };
     const R = Ht.useRef(e);
     R.current = e;
@@ -38465,7 +38541,7 @@ function yD({
         if (!T.current) return;
         let j;
         try {
-            j = new _D(T.current, {...s, selectedCar, missions: s.missions || {}}, t, W => C.current.onStats(W), W => C.current.onEarn(W), l, u, h, d, zr, _), v.current = j, E(!0)
+            j = new _D(T.current, {...s, selectedCar, missions: s.missions || {}}, t, W => C.current.onStats(W), W => C.current.onEarn(W), l, u, h, d, zr, _), j.onRegionTransition = track => C.current.onRegionTransition?.(track), v.current = j, E(!0)
         } catch (W) {
             console.error("Unable to initialize 3D renderer:", W), H(!0);
             return
