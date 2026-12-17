@@ -26,6 +26,10 @@ jobs:
             BASE_URL=http://127.0.0.1:8000/project/ npm run test:menu-layout || exit 1
             BASE_URL=http://127.0.0.1:8000/project/ npm run test:vehicles || exit 1
             BASE_URL=http://127.0.0.1:8000/project/ npm run test:online-profile || exit 1
+            npm run test:free-roam || exit 1
+            npm run test:multiplayer || exit 1
+            PORT=8014 node server.cjs &
+            BASE_URL=http://127.0.0.1:8014/ npm run test:browser-online || exit 1
             npm run test:realtime-live || exit 1
             BASE_URL=http://127.0.0.1:8000/project/ npm run test:browser-supabase-live || exit 1
           else

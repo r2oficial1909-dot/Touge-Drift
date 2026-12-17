@@ -38,6 +38,8 @@ Os upgrades comprados no modo carreira também são aplicados no modo livre, inc
 
 ## Exploração e rankings
 
-No modo livre de Akina, o terreno explorável foi ampliado para aproximadamente 2,4 km por 2,4 km e os caminhos adicionais aparecem no minimapa. Há limites nas bordas do terreno; o mapa da cidade continua sendo outro cenário, não está conectado à montanha. Em salas privadas, use **COPIAR CÓDIGO** e combine a mesma pista. Os duelos de ângulo e velocidade são desafios casuais, não corridas classificatórias seguras.
+Em Akina, os caminhos adicionais aparecem no minimapa e são acessíveis pelas aberturas; fora dessas entradas, as barreiras limitam o veículo à estrada. A cidade continua sendo outro cenário e ainda não está conectada à montanha. Em salas privadas, use **COPIAR CÓDIGO** e combine a mesma pista. Os duelos de ângulo e velocidade são desafios casuais, não corridas classificatórias seguras.
 
 Em **Recordes**, o filtro separa Akina e Bay City. O placar global anterior continua disponível porque os recordes antigos não guardavam a pista e não podem ser atribuídos corretamente. Uma partida de campanha precisa estar online ao iniciar e terminar para entrar no ranking da pista; o resultado informa se o envio falhou, enquanto os ganhos locais continuam salvos. O servidor registra o início, impede reutilizar uma partida concluída e rejeita pontuações acima de um teto baseado no tempo. **Isso não é antitrapaça completo:** o jogo ainda informa a pontuação, e um cliente modificado pode enviar resultados falsos dentro do limite. Competição confiável exigiria simulação ou validação autoritativa no servidor, autenticação e operação de um serviço adequado.
+
+A câmera interna acompanha a orientação da cabeça do piloto ao olhar para os lados; quando conectado, outros jogadores recebem essa orientação. O veículo remoto permanece semitransparente, com opacidade maior para ser mais visível.
