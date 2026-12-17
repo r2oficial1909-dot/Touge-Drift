@@ -1,14 +1,19 @@
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
 let browser;
 (async()=>{
   browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox']});
-  const page=await browser.newPage({viewport:{width:1280,height:800}}), errors=[], submissions=[];
+  const page=await browser.newPage({viewport:{width:1280,height:800}}), errors=[], submissions=[], requests=[];
   page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/game.js',route=>route.fulfill({contentType:'text/javascript',body:fs.readFileSync('game.js','utf8')+`\nconst originalFinish=_D.prototype.finishSession; _D.prototype.finishSession=function(){const stats=originalFinish.call(this);return {...stats,score:1200,elapsed:30}};`}));
   await page.addInitScript(()=>{if(sessionStorage.getItem('seed'))return;sessionStorage.setItem('seed','1');localStorage.setItem('touge-mode-chosen-v1','yes');localStorage.setItem('touge-settings',JSON.stringify({pilotName:'Takumi',sound:false}));localStorage.setItem('touge-records',JSON.stringify([{id:'old',score:1234,duration:120,maxMultiplier:2,date:'2026-01-01T00:00:00Z',mode:'campaign'}]));});
   await page.route('**/rest/v1/rpc/**',async route=>{
     const request=route.request(), headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST, OPTIONS'};
     if(request.method()==='OPTIONS') return route.fulfill({status:204,headers});
+    requests.push({url:request.url(),data:request.postDataJSON()});
+    if(request.url().endsWith('/touge_start_track_run')) return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify('0b3d2f46-2eca-4eb3-ac76-2237d3a501aa')});
+    if(request.url().endsWith('/touge_finish_track_run')) return route.fulfill({status:200,headers,contentType:'application/json',body:'null'});
     if(request.url().endsWith('/touge_submit_record')) {submissions.push(request.postDataJSON());return route.fulfill({status:200,headers,contentType:'application/json',body:'null'});}
     return route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify([{pilot_name:'Rin',best_score:9000,updated_at:'2026-01-01T00:00:00Z'},{pilot_name:'Takumi',best_score:1234,updated_at:'2026-01-01T00:00:00Z'}])});
   });
@@ -28,6 +33,23 @@ let browser;
   await ranking.getByText('Rin').waitFor();
   assert.match(await ranking.innerText(),/9\.000/);
   assert.ok(submissions.some(x=>x.p_name==='Takumi'&&x.p_score===1234));
+  await ranking.getByLabel('Pista do ranking').selectOption('city');
+  await page.waitForTimeout(150);
+  assert.ok(requests.some(x=>x.url.endsWith('/touge_list_track_records')&&x.data.p_track==='city'));
+  await ranking.getByLabel('Pista do ranking').selectOption('akina');
+  await page.waitForTimeout(150);
+  assert.ok(requests.some(x=>x.url.endsWith('/touge_list_track_records')&&x.data.p_track==='akina'));
+  // A real session starts a server run and submits to that track at the end.
+  await page.getByRole('dialog',{name:'CADA CURVA CONTA.'}).getByRole('button',{name:'Fechar'}).click();
+  await page.getByRole('button',{name:'Modo 2: Campanha'}).click();
+  await page.getByRole('button',{name:'INICIAR CAMPANHA',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('.in-game canvas'),null,{timeout:60000});
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:/ENCERRAR E GUARDAR GANHOS/}).click();
+  await page.getByText('Pontuação enviada ao ranking da pista.').waitFor({timeout:20000});
+  const start=requests.find(x=>x.url.endsWith('/touge_start_track_run'));
+  const finish=requests.find(x=>x.url.endsWith('/touge_finish_track_run'));
+  assert.equal(start.data.p_track,'akina');assert.equal(finish.data.p_score,1200);assert.equal(finish.data.p_player_id,start.data.p_player_id);
   assert.deepEqual(errors,[]);
   console.log('character editor and online leaderboard: ok');
   await browser.close();
