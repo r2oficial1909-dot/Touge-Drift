@@ -6,7 +6,7 @@ let browser;
   browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const page=await browser.newPage({viewport:{width:1280,height:800}}), errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.route('**/game.js', route=>route.fulfill({contentType:'text/javascript',body:fs.readFileSync('game.js','utf8').replace('v.current = j, E(!0)','v.current = window.__engineForTest = j, E(!0)')+`\nwindow.__vehicleTest={RM,RM_GTR,ag,kl, Engine:_D, getRoads:()=>[dirtRoad,...extraDirtRoads], sample:(x,z)=>{const near=Xi(x,z);return co(x,z,near.index,S0())}}; const originalAE=RM, originalGT=RM_GTR; RM=(...args)=>{window.__previewModel='ae86';return window.__previewCar=originalAE(...args)}; RM_GTR=(...args)=>{window.__previewModel='gtr';return window.__previewCar=originalGT(...args)};`}));
+  await page.route('**/game.js', route=>route.fulfill({contentType:'text/javascript',body:fs.readFileSync('game.js','utf8').replace('v.current = j, E(!0)','v.current = window.__engineForTest = j, E(!0)')+`\nwindow.__vehicleTest={RM,RM_GTR,ag,kl, Engine:_D, nearest:Xi, roadWidth:()=>Bl, sampleBoundary:()=>cn.map((p,i)=>({x:p.x,z:p.z,nx:Zn[i].x,nz:Zn[i].z})), nearestBranch:dirtContact, getRoads:()=>[dirtRoad,...extraDirtRoads], sample:(x,z)=>{const near=Xi(x,z);return co(x,z,near.index,S0())}}; const originalAE=RM, originalGT=RM_GTR; RM=(...args)=>{window.__previewModel='ae86';return window.__previewCar=originalAE(...args)}; RM_GTR=(...args)=>{window.__previewModel='gtr';return window.__previewCar=originalGT(...args)};`}));
   await page.addInitScript(()=>{if(sessionStorage.getItem('seeded')) return;sessionStorage.setItem('seeded','yes');localStorage.setItem('touge-mode-chosen-v1','yes');localStorage.setItem('touge-settings',JSON.stringify({pilotName:'Takumi',sound:false}));localStorage.setItem('touge-career-v1',JSON.stringify({balance:100000,earned:100000}));});
   await page.goto(process.env.BASE_URL || 'http://127.0.0.1:8012/',{waitUntil:'domcontentloaded'});
   await page.getByRole('button',{name:'Veículos',exact:true}).click();
@@ -58,8 +58,24 @@ let browser;
     return test.getRoads().map(road=>{const p=road[Math.floor(road.length*.6)],sample=test.sample(p.x,p.z);engine.x=p.x;engine.z=p.z;engine.y=sample.height;engine.vx=1;engine.vz=1;engine.verticalSpeed=0;engine.airborne=false;for(let i=0;i<20;i++)engine.updatePhysics(1/120,false);return {x:engine.x,z:engine.z,y:engine.y,distance:Math.hypot(engine.x-p.x,engine.z-p.z)}});
   });
   for(const pos of traversal) assert.ok(Number.isFinite(pos.x)&&Number.isFinite(pos.y)&&pos.distance<10,JSON.stringify(pos));
-  const edge=await page.evaluate(()=>{const car={mode:'free',kind:'mountain',x:5000,z:-5000,vx:15,vz:-20};window.__vehicleTest.Engine.prototype.resolveGuardrail.call(car,0,0,0);return car});
-  assert.deepEqual({x:edge.x,z:edge.z,vx:edge.vx,vz:edge.vz},{x:1105,z:-1345,vx:0,vz:0});
+  const roadChecks=await page.evaluate(()=>{
+    const engine=window.__engineForTest, test=window.__vehicleTest, meshes=[];
+    engine.scene.traverse(n=>{if(n.name==='Estrada de terra Akina'||n.name.startsWith('Caminho alternativo '))meshes.push(n)});
+    let min=Infinity,triangles=0;
+    for(const mesh of meshes){const p=mesh.geometry.attributes.position,ix=mesh.geometry.index;for(let i=0;i<ix.count;i++){const k=ix.getX(i);min=Math.min(min,test.nearest(p.getX(k),p.getZ(k)).distance)}triangles+=ix.count/3;}
+    return {count:meshes.length,triangles,min,width:test.roadWidth()};
+  });
+  assert.equal(roadChecks.count,5);assert.ok(roadChecks.triangles>100);assert.ok(roadChecks.min>=roadChecks.width+.70,JSON.stringify(roadChecks));
+  const boundary=await page.evaluate(()=>{
+    const e=window.__engineForTest,t=window.__vehicleTest, w=t.roadWidth();
+    const p=t.sampleBoundary().find(p=>{const d=t.nearestBranch(p.x+p.nx*(w+1),p.z+p.nz*(w+1));return d && d.distance>15});
+    e.x=p.x+p.nx*(w+4);e.z=p.z+p.nz*(w+4);e.vx=e.vz=0;e.yaw=0;
+    const before=Math.hypot(e.x-p.x,e.z-p.z); e.resolveGuardrail(p.nx,p.nz,w+4);
+    return {before,after:Math.hypot(e.x-p.x,e.z-p.z)};
+  });
+  assert.ok(boundary.after<boundary.before,JSON.stringify(boundary));
+  const head=await page.evaluate(()=>{const e=window.__engineForTest;e.settings.camera='cockpit';e.cameraOrbitYaw=.6;e.cameraOrbitPitch=.2;e.updateCamera(.016,true);return {x:e.car.cabin.driverHead.rotation.x,y:e.car.cabin.driverHead.rotation.y,hidden:!e.car.cabin.driverHead.visible}});
+  assert.equal(head.x,.2);assert.ok(Math.abs(head.y+.6)<.001);assert.equal(head.hidden,true);
   assert.deepEqual(errors,[]);
   console.log('vehicle showroom, purchases, preview, selected game model and layout: ok');
   await browser.close();

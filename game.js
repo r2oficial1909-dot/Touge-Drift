@@ -32329,7 +32329,7 @@ function DN_GTR(s, t) {
     const h = Mm("GT-R", .59, .12, "#e8ece6");
     h.position.set(0, .929, -2.59), h.rotation.y = Math.PI, s.add(h), e(2.08, .37, .124, 0, .997, 2.435, t.paint, "GTR complete rear body panel"), e(2.13, .24, .165, 0, .737, 2.423, t.paint, "GTR rear valance");
     for (const f of [-1, 1]) e(.13, .40, .35, f * 1.009, .967, 2.28, t.paint, "GTR rear quarter return");
-    e(2.09, .30, .047, 0, 1.019, 2.507, t.trim, "GTR black rear light panel");
+    e(2.09, .30, .047, 0, 1.019, 2.507, t.paint, "GTR body coloured rear light panel");
     const rearLenses = new ni; rearLenses.name = "GTR lanternas circulares"; s.add(rearLenses);
     for (const side of [-1, 1]) {
         for (const x of [.43, .78]) {
@@ -32343,15 +32343,15 @@ function DN_GTR(s, t) {
     const d = Mm("NISSAN   GT-R", .97, .136);
     d.position.set(.029, 1.198, 2.514), s.add(d), e(2.15, .15, .20, 0, .558, 2.462, t.twoTone ? t.black : t.paint, "GTR rear bumper"), e(2.04, .031, .19, 0, .454, 2.470, t.trim);
     const stockSpoiler = new ni; stockSpoiler.name = "GTR spoiler original"; s.add(stockSpoiler);
-    const spoilerWing = new ce(new Xe(1.72, .06, .28), t.paint);
+    const spoilerWing = new ce(new Xe(1.90, .075, .33), t.paint);
     spoilerWing.name = "GTR rear spoiler wing";
-    spoilerWing.position.set(0, 1.53, 2.20);
+    spoilerWing.position.set(0, 1.70, 2.20);
     spoilerWing.rotation.x = -.08;
     stockSpoiler.add(spoilerWing);
     for (const side of [-1, 1]) {
-        const support = new ce(new Xe(.07, .28, .13), t.black);
+        const support = new ce(new Xe(.10, .44, .16), t.paint);
         support.name = `GTR spoiler support ${side<0?"left":"right"}`;
-        support.position.set(side * .69, 1.39, 2.19); stockSpoiler.add(support);
+        support.position.set(side * .78, 1.47, 2.19); stockSpoiler.add(support);
     }
     return {
         popupPods: u, hood, stockSpoiler
@@ -36449,6 +36449,14 @@ function cD(s, t, e) {
     // Sample the whole width, not just the edges: the dirt and the asphalt then
     // agree in height through the junction instead of interpenetrating/flickering.
     const dirtPositions = [], dirtUV = [], dirtIndices = [], dirtColors = [], columns = 13;
+    // Never draw dirt triangles over the paved lane. Test vertices, edges and
+    // centroid: alpha interpolation alone lets long triangles cover asphalt.
+    const addDirtTriangle = (indices, positions, ia, ib, ic) => {
+        const p = i => ({x:positions[i*3],z:positions[i*3+2]}), a=p(ia),b=p(ib),c=p(ic);
+        for (const [x,z] of [[a.x,a.z],[b.x,b.z],[c.x,c.z],[(a.x+b.x)/2,(a.z+b.z)/2],[(b.x+c.x)/2,(b.z+c.z)/2],[(c.x+a.x)/2,(c.z+a.z)/2],[(a.x+b.x+c.x)/3,(a.z+b.z+c.z)/3]])
+            if (Xi(x,z).distance < Bl + .75) return;
+        indices.push(ia,ib,ic);
+    };
     for (let i = 0; i < dirtRoad.length; i++) {
         const p = dirtRoad[i], prev = dirtRoad[Math.max(0,i-1)], next = dirtRoad[Math.min(dirtRoad.length-1,i+1)],
             dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz),nx=-dz/len,nz=dx/len;
@@ -36457,9 +36465,9 @@ function cD(s, t, e) {
                 height=co(x,z,nearest.index,S0()).height, alpha=Mi.smoothstep(nearest.distance,5.5,8.5);
             dirtPositions.push(x,height+.016,z); dirtUV.push(col/(columns-1),i*.32); dirtColors.push(1,1,1,alpha)
         }
-        if (i<dirtRoad.length-1) for (let col=0;col<columns-1;col++) {
-            const j=i*columns+col; dirtIndices.push(j,j+1,j+columns,j+1,j+columns+1,j+columns)
-        }
+    }
+    for(let i=0;i<dirtRoad.length-1;i++) for(let col=0;col<columns-1;col++) {
+        const j=i*columns+col; addDirtTriangle(dirtIndices,dirtPositions,j,j+1,j+columns); addDirtTriangle(dirtIndices,dirtPositions,j+1,j+columns+1,j+columns)
     }
     const shoulderPositions = [], shoulderIndices = [];
     for (let i = 0; i < dirtRoad.length; i++) {
@@ -36488,8 +36496,8 @@ function cD(s, t, e) {
                 positions.push(x,co(x,z,near.index,S0()).height+.025,z);uv.push(col/(cols-1),i*.24);
                 colors.push(1,1,1,Mi.smoothstep(near.distance,5.5,8.5));
             }
-            if(i<road.length-1) for(let col=0;col<cols-1;col++) {const j=i*cols+col;indices.push(j,j+1,j+cols,j+1,j+cols+1,j+cols)}
         }
+        for(let i=0;i<road.length-1;i++) for(let col=0;col<cols-1;col++) {const j=i*cols+col;addDirtTriangle(indices,positions,j,j+1,j+cols);addDirtTriangle(indices,positions,j+1,j+cols+1,j+cols)}
         const geometry=new Ln;geometry.setAttribute("position",new Ue(positions,3));geometry.setAttribute("uv",new Ue(uv,2));geometry.setAttribute("color",new Ue(colors,4));geometry.setIndex(indices);geometry.computeVertexNormals();
         const material=new oe({color:roadIndex%2 ? "#987754" : "#ad8d60",roughness:1,side:Dn,vertexColors:!0,transparent:!0,depthWrite:!1,polygonOffset:!0,polygonOffsetFactor:-1});
         const mesh=new ce(geometry,material);mesh.name=`Caminho alternativo ${roadIndex+1}`;mesh.receiveShadow=!0;o.add(mesh);a.push(geometry,material);
@@ -37396,7 +37404,7 @@ function makePeerTransparent(car) {
         if (!obj.isMesh) return;
         for (const material of Array.isArray(obj.material) ? obj.material : [obj.material]) {
             if (!material || materials.has(material)) continue;
-            materials.add(material); material.opacity *= .48; material.transparent = !0;
+            materials.add(material); material.opacity *= .78; material.transparent = !0;
             material.depthWrite = !1; material.needsUpdate = !0;
         }
     });
@@ -37668,6 +37676,10 @@ class FreeRoamPeers {
             if (peer.paint !== appearanceKey) { peer.paint = appearanceKey; applyLivery(peer.car, {paint, secondPaint, livery, pilotName:name, avatar:msg.avatar}); }
             peer.collisions = msg.collisions !== !1;
             peer.steer = Number.isFinite(msg.steer) ? Math.max(-.8, Math.min(.8, msg.steer)) : 0;
+            if (peer.car.cabin?.driverHead) {
+                const yaw=Number.isFinite(msg.lookYaw)?Mi.clamp(msg.lookYaw,-Math.PI,Math.PI):0, pitch=Number.isFinite(msg.lookPitch)?Mi.clamp(msg.lookPitch,-.5,.85):0;
+                peer.car.cabin.driverHead.rotation.set(pitch,-yaw,0,"YXZ");
+            }
             peer.position.fromArray(msg.p); peer.quaternion.fromArray(msg.q).normalize(); peer.seen = performance.now();
             peer.yaw = Number.isFinite(msg.yaw) && Math.abs(msg.yaw) < 100000 ? msg.yaw : 0;
             peer.vx = Array.isArray(msg.v) && Number.isFinite(msg.v[0]) && Math.abs(msg.v[0]) <= 100 ? msg.v[0] : 0;
@@ -37686,7 +37698,7 @@ class FreeRoamPeers {
         const socket = this.socket, car = this.engine.car;
         if (socket && socket.readyState === WebSocket.OPEN && now - this.lastSend >= 150 && socket.bufferedAmount < 4096) {
             this.lastSend = now;
-            socket.send(JSON.stringify({type: "state", avatar:cleanAvatar(this.engine.settings.avatar), model:this.engine.settings.selectedCar === "gtr" ? "gtr" : "ae86", p: car.group.position.toArray(), q: car.group.quaternion.toArray(), v: [this.engine.vx, this.engine.vz], yaw: this.engine.yaw, name: peerPilotName(this.engine.settings.pilotName), paint: this.engine.settings.paint, secondPaint: this.engine.settings.secondPaint, livery: this.engine.settings.livery, steer: this.engine.dynamics?.steerAngle || 0, collisions: this.engine.settings.multiplayerCollisions !== !1, lamps: this.engine.lampsOn, brake: !!(this.engine.controls.brake || this.engine.controls.drift)}));
+            socket.send(JSON.stringify({type: "state", avatar:cleanAvatar(this.engine.settings.avatar), model:this.engine.settings.selectedCar === "gtr" ? "gtr" : "ae86", p: car.group.position.toArray(), q: car.group.quaternion.toArray(), v: [this.engine.vx, this.engine.vz], yaw: this.engine.yaw, name: peerPilotName(this.engine.settings.pilotName), paint: this.engine.settings.paint, secondPaint: this.engine.settings.secondPaint, livery: this.engine.settings.livery, steer: this.engine.dynamics?.steerAngle || 0, lookYaw:this.engine.settings.camera === "cockpit" ? Math.atan2(Math.sin(this.engine.cameraOrbitYaw+this.engine.cockpitDriftLook),Math.cos(this.engine.cameraOrbitYaw+this.engine.cockpitDriftLook)) : 0, lookPitch:this.engine.settings.camera === "cockpit" ? this.engine.cameraOrbitPitch : 0, collisions: this.engine.settings.multiplayerCollisions !== !1, lamps: this.engine.lampsOn, brake: !!(this.engine.controls.brake || this.engine.controls.drift)}));
         }
         this.updateDuel(dt);
         const alpha = 1 - Math.exp(-dt * 16);
@@ -38198,13 +38210,6 @@ class _D {
         if (this.stats.multiplier > previousMultiplier) this.audio.multiplier(this.stats.multiplier)
     }
     resolveGuardrail(t, e, a) {
-        if (this.mode === "free" && this.kind === "mountain") {
-            // Keep the car on the generated terrain, not on the paved road.
-            const x=Mi.clamp(this.x,-1275,1105), z=Mi.clamp(this.z,-1345,1035);
-            if (x !== this.x) this.vx=0;
-            if (z !== this.z) this.vz=0;
-            this.x=x; this.z=z; return;
-        }
         if (this.kind === "mountain") {
             const dirt = dirtContact(this.x, this.z), paved = Xi(this.x, this.z), normal = Zn[paved.index],
                 lateral = (this.x-paved.point.x)*normal.x + (this.z-paved.point.z)*normal.z, side = Math.sign(lateral) || 1,
@@ -38332,6 +38337,7 @@ class _D {
                 slip = forward > 0 ? Mi.clamp(Math.atan2(lateral, forward) * .7, -.65, .65) * blend : 0;
             this.cockpitDriftLook = e ? slip : Mi.damp(this.cockpitDriftLook, slip, 4.5, t);
             const lookYaw = this.cockpitDriftLook + this.cameraOrbitYaw, lookPitch = this.cameraOrbitPitch;
+            this.car.cabin.driverHead.rotation.set(lookPitch, -lookYaw, 0, "YXZ");
             this.lookTarget.set(.43 + Math.sin(lookYaw) * Math.cos(lookPitch) * 10,
                 1.12 + Math.sin(lookPitch) * 10, .45 - Math.cos(lookYaw) * Math.cos(lookPitch) * 10).applyMatrix4(this.car.model.matrixWorld);
             this.camera.position.copy(this.desiredCamera), this.camera.up.set(0, 1, 0).transformDirection(this.car.model.matrixWorld), this.camera.lookAt(this.lookTarget);
@@ -38342,6 +38348,7 @@ class _D {
             return
         }
         this.car.cabin.driverHead.visible = !0;
+        this.car.cabin.driverHead.rotation.set(0, 0, 0);
         this.camera.up.set(0, 1, 0);
         if (this.camera.near !== .15) this.camera.near = .15, this.camera.updateProjectionMatrix();
         const a = Math.hypot(this.vx, this.vz),
