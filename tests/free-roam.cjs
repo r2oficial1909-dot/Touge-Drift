@@ -61,6 +61,16 @@ const peer = peers.peers.get('peer-1'); peer.position.fromArray([11.5,0,2]); pee
 engine.vx=8; const before=engine.x; engine.settings.multiplayerCollisions=false; peers.resolveCollisions(); assert.equal(engine.x,before); engine.settings.multiplayerCollisions=true; peer.collisions=false; peers.resolveCollisions(); assert.equal(engine.x,before); peer.collisions=true; peers.resolveCollisions(); assert.ok(engine.x < before); assert.ok(engine.vx < 8);
 time=7001; peers.update(time,.016); assert.equal(scene.children.length,0); assert.equal(disposed,1);
 socket.receive({type:'state',id:'peer-2',p:[2,0,3],q:[0,0,0,1]}); socket.receive({type:'leave',id:'peer-2'}); assert.equal(scene.children.length,0);
+// The new casual modes award speed without drift, and angle only during drift.
+const contender={position:new Vector().fromArray([0,0,0]),yaw:0,name:'Rin'};
+peers.peers.set('duelist',contender); engine.stats={speed:90,driftAngle:40,drifting:false};
+for (const mode of ['speed','angle']) {
+  peers.duel={peer:'duelist',mode,host:true,phase:'running',startAt:Date.now()-1000,score:0};
+  peers.updateDuel(.1);
+  assert.equal(peers.duel.score,mode==='speed'?3:0);
+  if(mode==='angle') {engine.stats.drifting=true; peers.updateDuel(.1); assert.equal(peers.duel.score,4);}
+}
+peers.duel=null; peers.peers.delete('duelist');
 peers.dispose(); assert.equal(host.children[0].removed,true);
 socket.receive({type:'state',id:'late',p:[2,0,3],q:[0,0,0,1]}); assert.equal(scene.children.length,0);
 console.log('free roam replicas: ok');

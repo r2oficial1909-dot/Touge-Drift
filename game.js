@@ -28885,6 +28885,8 @@ let Rl = oa.akina,
     Bl = 7,
     uM = [],
     dirtRoad = [],
+    extraDirtRoads = [],
+    openTerrain = !1,
     ig = "",
     Bs = {
         minX: -1,
@@ -28959,7 +28961,7 @@ function M0(s) {
 // Shared, sampled dirt shortcut: terrain, visual mesh and wheel contacts use
 // the same elevation, so the route can actually be driven rather than painted on.
 function buildDirtRoad() {
-    dirtRoad = [];
+    dirtRoad = []; extraDirtRoads = [];
     if (Rl.scene !== "mountain") return;
     const start = cn[65], end = cn[435], count = 160;
     const dx = end.x - start.x, dz = end.z - start.z, length = Math.hypot(dx, dz), nx = -dz / length, nz = dx / length;
@@ -28971,12 +28973,22 @@ function buildDirtRoad() {
             y = Mi.lerp(paved.point.y, baseHeight, Mi.smoothstep(paved.distance, 7, 32));
         dirtRoad.push({x, z, y})
     }
+    // Additional branching routes share the road-height/contact machinery.
+    for (const [from,to,bend] of [[140,330,-55],[500,715,65]]) {
+        const start=cn[from], end=cn[to], dx=end.x-start.x, dz=end.z-start.z, len=Math.hypot(dx,dz), road=[];
+        for (let i=0;i<=96;i++) {
+            const t=i/96, curve=Math.sin(Math.PI*t)*bend, x=start.x+dx*t-dz/len*curve, z=start.z+dz*t+dx/len*curve;
+            const paved=Xi(x,z), height=start.y+(end.y-start.y)*t+Math.sin(Math.PI*t)*Math.sin(t*6*Math.PI)*.5;
+            road.push({x,z,y:Mi.lerp(paved.point.y,height,Mi.smoothstep(paved.distance,7,32))});
+        }
+        extraDirtRoads.push(road);
+    }
 }
 function dirtContact(x, z) {
     if (!dirtRoad.length) return null;
     let best = null, bestSq = Infinity;
-    for (let i = 0; i < dirtRoad.length - 1; i++) {
-        const a = dirtRoad[i], b = dirtRoad[i + 1], dx = b.x - a.x, dz = b.z - a.z, len2 = dx * dx + dz * dz;
+    for (const road of [dirtRoad, ...extraDirtRoads]) for (let i = 0; i < road.length - 1; i++) {
+        const a = road[i], b = road[i + 1], dx = b.x - a.x, dz = b.z - a.z, len2 = dx * dx + dz * dz;
         const u = Math.max(0, Math.min(1, ((x-a.x)*dx + (z-a.z)*dz) / len2)), px = a.x + dx*u, pz = a.z + dz*u, d2 = (x-px)**2 + (z-pz)**2;
         if (d2 < bestSq) { bestSq = d2; best = {x:px, z:pz, height:a.y + (b.y-a.y)*u, slopeX:(b.y-a.y)*dx/len2, slopeZ:(b.y-a.y)*dz/len2} }
     }
@@ -28997,9 +29009,19 @@ function pavedSurface(s, t, e, a) {
 }
 function co(s, t, e, a) {
     const dirt = Rl.scene === "mountain" ? dirtContact(s, t) : null;
-    if (!dirt || dirt.distance >= 8) return pavedSurface(s, t, e, a);
     const paved = Xi(s, t);
     pavedSurface(s, t, paved.index, a);
+    if (openTerrain && Rl.scene === "mountain" && paved.distance > Bl + 2) {
+        // Blend continuously from the paved shoulder to the visible terrain.
+        const baseHeight = (x, z) => {
+            const near = Xi(x, z), surface = pavedSurface(x, z, near.index, S0());
+            return Mi.lerp(surface.height, fo(x, z, near) + .05, Mi.smoothstep(near.distance, Bl + 2, Bl + 30));
+        };
+        a.height = baseHeight(s, t);
+        a.slopeX = baseHeight(s + .5, t) - baseHeight(s - .5, t);
+        a.slopeZ = baseHeight(s, t + .5) - baseHeight(s, t - .5);
+    }
+    if (!dirt || dirt.distance >= 8) return a;
     const along = Mi.smoothstep(paved.distance, 5.5, 11.5), across = 1 - Mi.smoothstep(dirt.distance, 6, 8),
         weight = along * across, heightDifference = dirt.height + .04 - a.height;
     if (weight > 0) {
@@ -29254,7 +29276,7 @@ function hM({
             stroke: a ? "#90a290" : "#c1cabc",
             strokeWidth: a ? 3 : 2.6,
             strokeLinejoin: "round"
-        }), g.jsx("circle", {
+        }), l !== "city" && Rl.scene === "mountain" && [dirtRoad,...extraDirtRoads].map((road,index)=>g.jsx("path", {d:road.filter((_,i)=>i%3===0).map((point,i)=>{const p=Rf(point.x,point.z);return `${i?"L":"M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`}).join(" "),fill:"none",stroke:"#dbb77d",strokeWidth:a?2.5:1.8,strokeDasharray:"3 2", "aria-label":`Caminho alternativo ${index+1}`},index)), g.jsx("circle", {
             cx: h.x,
             cy: h.y,
             r: "4",
@@ -30915,6 +30937,7 @@ class TM {
     throttleOpening = 0;
     catchAssist = 0;
     rearGrip = 1.22;
+    vehicleModel = "ae86";
     frontCornerForce = 0;
     rearCornerForce = 0;
     constructor() {
@@ -30968,7 +30991,7 @@ class TM {
         const st = Math.abs(this.loads[0] - this.loads[1]) / Math.max(1, H),
             I = Math.abs(this.loads[2] - this.loads[3]) / Math.max(1, N),
             $ = H * 1.18 * nt * (1 - .16 * st) * surfaceGrip,
-            pt = N * this.rearGrip * F * (1 - .16 * I) * surfaceGrip;
+            pt = N * this.rearGrip * F * (1 - .16 * I) * surfaceGrip * (this.vehicleModel === "gtr" ? 1.12 : 1);
         let W = 0,
             dt = 0;
         if (e.brake) a > .3 || e.throttle ? (dt = 1, this.reverseDelay = .2) : this.reverseDelay > 0 ? (dt = 1, this.reverseDelay -= t) : W = -3300 * Nn(1 + a / 6.5, 0, 1);
@@ -30978,6 +31001,7 @@ class TM {
                 const yn = yM(this.tune, v) * (1 + .4 * this.boost),
                     We = 47 * f / 7200 + this.tune.transmission * 2.2 + this.tune.engine * .9 + this.tune.turbo * .8;
                 W = Math.min(6600 * yn, Se.wheelPower * yn / Math.max(7, a)) * this.throttleOpening * (1 + .035 * this.tune.transmission) * (e.clutch ? 0 : 1) * Nn((We - a) / 4, 0, 1) * (this.shiftRemaining > 0 ? .45 : 1);
+                if (this.vehicleModel === "gtr") W *= 1.28;
                 const Fe = Nn((Math.abs(M) - .34) / .42, 0, 1);
                 W *= 1 - (.48 + .085 * this.tune.tires) * this.catchAssist * Fe, W *= 1 - .17 * Nn((Math.abs(M) - .42) / .42, 0, 1) * (1 - this.handbrake), W *= 1 - .56 * Nn((Math.abs(M) - .82) / .38, 0, 1) * (1 - this.handbrake)
             } const bt = Math.tanh(a * 3),
@@ -31583,6 +31607,16 @@ function createDriverInterior() {
     for (const side of [-1,1]) {
         const shoulder = new ce(new lu(.085,10,8),suit); shoulder.name="Ombreira do piloto"; shoulder.position.set(.43+side*.22,1.02,.52); shoulder.scale.set(1,.8,1.1); driver.add(shoulder);
     }
+    const character = new ni; character.name = "Personagem do piloto"; driverHead.add(character);
+    const faceMaterial = new oe({color:AVATAR_COLORS.skin[0], roughness:.85}), hairMaterial = new oe({color:AVATAR_COLORS.hair[0], roughness:.9});
+    const face = new ce(new lu(.14,16,12),faceMaterial); face.scale.set(1,1.14,.9); character.add(face);
+    const hairMesh = new ce(new lu(.145,16,12,0,Math.PI*2,0,Math.PI*.48),hairMaterial); hairMesh.position.y=.035; character.add(hairMesh);
+    const eyeMat = new oe({color:"#241b19"});
+    for (const side of [-1,1]) {const eye=new ce(new lu(.015,8,6),eyeMat);eye.position.set(side*.052,.025,-.124);character.add(eye);}
+    const glasses = new ni; character.add(glasses);
+    for (const side of [-1,1]) {const rim=new ce(new Tf(.037,.006,5,16),eyeMat);rim.position.set(side*.052,.025,-.132);glasses.add(rim)}
+    const setAvatar = value => {const a=cleanAvatar(value);faceMaterial.color.set(AVATAR_COLORS.skin[a.skin]);hairMaterial.color.set(AVATAR_COLORS.hair[a.hair]);suit.color.set(AVATAR_COLORS.shirt[a.shirt]);skin.color.set(AVATAR_COLORS.skin[a.skin]);hairMesh.scale.set(1, a.style===2 ? 1.35 : a.style===3 ? .65 : 1, 1);glasses.visible=!!a.glasses;};
+    shell.visible=visorMesh.visible=brow.visible=chin.visible=stripe.visible=!1; setAvatar();
     const shiftLever = new ni; shiftLever.name = "Câmbio sequencial"; shiftLever.position.set(.00,.71,.10); group.add(shiftLever);
     const shiftBase=new ce(new Xe(.13,.065,.19),rubber);shiftBase.position.y=.015;shiftLever.add(shiftBase);
     const stick = new ce(new Tn(.014,.020,.25,10), metal); stick.position.y=.16; shiftLever.add(stick);
@@ -31642,7 +31676,7 @@ function createDriverInterior() {
         texture.needsUpdate = !0
     };
     update(0, 950, 1, !0);
-    return {group, wheel, panel, update, hands, pedals, shiftLever, brakeLever, animateDriver, driver, driverHead, helmetMaterial:helmet}
+    return {group, wheel, panel, update, hands, pedals, shiftLever, brakeLever, animateDriver, driver, driverHead, helmetMaterial:helmet, setAvatar}
 }
 
 // Side cladding is a separate paintable surface; black trim stays untouched.
@@ -31651,6 +31685,7 @@ function applyLivery(car, settings) {
     const style = ["panda","drift"].includes(settings.livery) ? settings.livery : "empty";
     car.body.color.set(paint); car.sidePaint.color.set(style === "panda" ? secondary : paint);
     car.cabin?.helmetMaterial?.color.set(paint);
+    car.cabin?.setAvatar?.(settings.avatar);
     car.sidePaint.emissive.set(style === "panda" ? secondary : paint);
     car.decalGroup.visible = style === "drift";
     const name = validPilotName(settings.pilotName) ? settings.pilotName.trim() : "PILOTO";
@@ -32110,7 +32145,7 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
         }
     const P = new ni,
         E = new ni;
-    P.name = "GTR road frame", P.userData.vehicleId = "gtr", E.name = "Sprung body", o.position.y = -.48, E.position.y = Se.cgHeight, E.add(o), P.add(E), o.traverse(G => {
+    P.name = "GTR road frame", P.userData.vehicleId = "gtr", E.name = "Sprung body", o.position.y = -.48, E.position.y = Se.cgHeight, o.scale.set(.9,.94,.9), E.add(o), P.add(E), o.traverse(G => {
         G instanceof ce && !G.material.transparent && (G.castShadow = !0, G.receiveShadow = !0)
     });
     const U = [],
@@ -32123,10 +32158,10 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
             roughness: .34,
             metalness: .62
         });
-    for (const G of [-1.58, 1.58])
+    for (const G of [-1.422, 1.422])
         for (const j of [-1, 1]) {
             const q = new ni;
-            q.position.set(j * 1.04, Se.wheelRadius, G);
+            q.position.set(j * .936, Se.wheelRadius, G);
             const st = new ce(new Tn(.185, .185, .035, 14), x);
             st.rotation.z = Math.PI / 2, st.position.x = j * .04;
             const I = new ce(new Xe(.055, .11, .085), _);
@@ -32517,7 +32552,7 @@ function DM({
             d(!0);
             return
         }
-        v.setPixelRatio(Math.min(devicePixelRatio, 1.6)), v.shadowMap.enabled = !0, v.shadowMap.type = El, v.shadowMap.autoUpdate = !1, v.shadowMap.needsUpdate = !0, v.toneMapping = Of, v.toneMappingExposure = 1.26, u.current = v;
+        v.setPixelRatio(Math.min(devicePixelRatio, (navigator.hardwareConcurrency || 4) <= 4 ? 1 : 1.4)), v.shadowMap.enabled = !0, v.shadowMap.type = El, v.shadowMap.autoUpdate = !1, v.shadowMap.needsUpdate = !0, v.toneMapping = Of, v.toneMappingExposure = 1.26, u.current = v;
         const y = new RS,
             S = new Wi(35, 1, .1, 100),
             A = new NM;
@@ -32602,7 +32637,7 @@ function DM({
         }
     }, [model]), Ht.useEffect(() => {
         l.current && applyLivery(l.current, {...liverySettings, paint:s})
-    }, [model, s, liverySettings.livery, liverySettings.secondPaint, liverySettings.pilotName]), Ht.useEffect(() => {
+    }, [model, s, liverySettings.livery, liverySettings.secondPaint, liverySettings.pilotName, liverySettings.avatar]), Ht.useEffect(() => {
         l.current && (ag(l.current, t, stance), wM(l.current, e), l.current.headlight.color.set(headlightColor(headlight).lens), l.current.headlight.emissive.set(headlightColor(headlight).emissive), u.current && (u.current.shadowMap.needsUpdate = !0))
     }, [model, t, e, stance.offset, stance.camber, headlight]), Ht.useEffect(() => {
         l.current && applyMechanicalUpgrades(l.current, upgrades, focus)
@@ -33647,7 +33682,7 @@ function Dealership({career, settings, onSelect, onClose}) {
     const [preview, setPreview] = Ht.useState(career.selectedCar), [message, setMessage] = Ht.useState("");
     const car = carList.find(c => c.id === preview) || carList[0], owned = career.ownedCars.includes(car.id), selected = career.selectedCar === car.id;
     return g.jsxs("div", {className:"showroom", children:[
-        g.jsxs("div", {className:"showroom-top", children:[g.jsxs("div", {children:[g.jsx("span", {className:"eyebrow", children:"ESCOLHA SEU PRÓXIMO CARRO"}),g.jsx("p", {children:"Veja os modelos em 3D. A ficha é de referência; a física é compartilhada entre os carros."})]}),g.jsxs("div", {className:"showroom-balance", children:[g.jsx("small", {children:"CARTEIRA"}),g.jsx("strong", {"data-testid":"showroom-balance", children:zn(career.balance)})]})]}),
+        g.jsxs("div", {className:"showroom-top", children:[g.jsxs("div", {children:[g.jsx("span", {className:"eyebrow", children:"ESCOLHA SEU PRÓXIMO CARRO"}),g.jsx("p", {children:"Veja os modelos em 3D. A ficha é de referência; cada carro tem acerto de direção próprio."})]}),g.jsxs("div", {className:"showroom-balance", children:[g.jsx("small", {children:"CARTEIRA"}),g.jsx("strong", {"data-testid":"showroom-balance", children:zn(career.balance)})]})]}),
         g.jsxs("div", {className:"showroom-stage", children:[
             g.jsx("div", {className:"showroom-preview-motion", children:g.jsx(Ht.Suspense, {fallback:g.jsx("div", {className:"garage-preview preview-loading", children:"PREPARANDO PRÉVIA..."}), children:g.jsx(KN, {model:car.id, paint:settings.paint, appearance:career.appearance, wheelStyle:career.wheelStyle, stance:{offset:settings.wheelOffset,camber:settings.camber}, headlight:settings.headlight, liverySettings:settings, upgrades:career.upgrades})})}, car.id + "-" + career.selectedCar),
             g.jsxs("div", {className:"showroom-title", children:[g.jsx("span", {className:"eyebrow", children:car.subtitle}),g.jsx("h3", {children:car.label}),g.jsx("span", {className:"showroom-badge", children:selected ? "SELECIONADO" : owned ? "NA GARAGEM" : zn(car.price)})]}),
@@ -35078,7 +35113,7 @@ class QN {
     update(speed, throttle, drifting, settings, paused, rpm, exhaust = 0, angle = 0) {
         if (!this.context || !this.oscillator || !this.master) return;
         const now = this.context.currentTime, volume = settings.sound && !paused ? settings.volume / 100 : 0,
-            rev = rpm === void 0 ? 950 + speed * 80 : rpm, slip = Mi.clamp(angle / 40, 0, 1);
+            rev = (rpm === void 0 ? 950 + speed * 80 : rpm) * (settings.selectedCar === "gtr" ? .88 : 1), slip = Mi.clamp(angle / 40, 0, 1);
         this.active = volume > 0 && !paused;
         this.master.gain.setTargetAtTime(volume, now, .06);
         this.oscillator.frequency.setTargetAtTime(24 + rev / 65, now, .1); this.harmonic.frequency.setTargetAtTime(48 + rev / 33, now, .1);
@@ -36412,6 +36447,20 @@ function cD(s, t, e) {
     dirtGeometry.setAttribute("position", new Ue(dirtPositions,3)); dirtGeometry.setAttribute("uv", new Ue(dirtUV,2)); dirtGeometry.setAttribute("color", new Ue(dirtColors,4)); dirtGeometry.setIndex(dirtIndices); dirtGeometry.computeVertexNormals();
     const dirtTexture = lD(t, 110, 45), dirtMaterial = new oe({map:dirtTexture, color:"#ac794d", roughness:1, side:Dn, vertexColors:!0, transparent:!0, depthWrite:!1, polygonOffset:!0, polygonOffsetFactor:-1});
     const dirtMesh = new ce(dirtGeometry,dirtMaterial); dirtMesh.name = "Estrada de terra Akina"; dirtMesh.receiveShadow = !0; o.add(dirtMesh); a.push(dirtGeometry,dirtMaterial,dirtTexture);
+    for (const [roadIndex,road] of extraDirtRoads.entries()) {
+        const positions=[], uv=[], indices=[];
+        for (let i=0;i<road.length;i++) {
+            const p=road[i], prev=road[Math.max(0,i-1)], next=road[Math.min(road.length-1,i+1)], dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz);
+            for (const side of [-1,1]) {
+                const x=p.x-side*dz/len*5.5,z=p.z+side*dx/len*5.5,near=Xi(x,z);
+                positions.push(x,co(x,z,near.index,S0()).height+.025,z);uv.push((side+1)/2,i*.24);
+            }
+            if(i<road.length-1) {const j=i*2;indices.push(j,j+1,j+2,j+1,j+3,j+2)}
+        }
+        const geometry=new Ln;geometry.setAttribute("position",new Ue(positions,3));geometry.setAttribute("uv",new Ue(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();
+        const material=new oe({color:roadIndex ? "#987754" : "#ad8d60",roughness:1,side:Dn});
+        const mesh=new ce(geometry,material);mesh.name=`Caminho alternativo ${roadIndex+1}`;mesh.receiveShadow=!0;o.add(mesh);a.push(geometry,material);
+    }
     const S = new oe({
             color: "#c8d1bd",
             roughness: .85,
@@ -37340,7 +37389,7 @@ function cleanChatText(value) {
     return typeof value === "string" ? Array.from(value.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").trim()).slice(0, 160).join("") : "";
 }
 // Scores are casual and calculated on each client; room codes are not authentication.
-const DUEL_MODES = {sprint:{label:"Sprint",seconds:15}, classic:{label:"Clássico",seconds:30}, endurance:{label:"Resistência",seconds:60}};
+const DUEL_MODES = {sprint:{label:"Sprint",seconds:15}, classic:{label:"Clássico",seconds:30}, endurance:{label:"Resistência",seconds:60}, angle:{label:"Ângulo",seconds:30}, speed:{label:"Velocidade",seconds:30}};
 // Free-roam players exchange transient state, chat and client-side contacts.
 
 class FreeRoamPeers {
@@ -37400,10 +37449,15 @@ class FreeRoamPeers {
             if (!/^[A-Z0-9]{6,10}$/.test(code)) { this.lobbyMessage.textContent = "Digite um código de 6 a 10 letras ou números."; return; }
             this.changeRoom(code);
         }), button("PÚBLICA", () => this.changeRoom("")));
+        const copy = button("COPIAR CÓDIGO", async () => {
+            if (!this.room) { this.lobbyMessage.textContent = "Crie ou entre em uma sala privada primeiro."; return; }
+            try { await navigator.clipboard.writeText(this.room); this.lobbyMessage.textContent = `Código ${this.room} copiado. Compartilhe e escolha a mesma pista.`; }
+            catch (_) { this.roomInput.value = this.room; this.roomInput.select(); this.lobbyMessage.textContent = "Selecione e copie o código acima."; }
+        });
         const peerSelect = document.createElement("select"); peerSelect.setAttribute("aria-label", "Piloto para convidar");
         peerSelect.addEventListener("focus", () => this.refreshLobbyPeers());
         const mode = document.createElement("select"); mode.setAttribute("aria-label", "Modo do duelo");
-        for (const [value, label] of [["sprint", "Sprint · 15 s por rodada"], ["classic", "Clássico · 30 s por rodada"], ["endurance", "Resistência · 60 s por rodada"]]) {
+        for (const [value, label] of [["sprint", "Sprint · 15 s por rodada"], ["classic", "Clássico · 30 s por rodada"], ["endurance", "Resistência · 60 s por rodada"], ["angle", "Ângulo · drift controlado"], ["speed", "Velocidade · média em 30 s"]]) {
             const option = document.createElement("option"); option.value = value; option.textContent = label; mode.appendChild(option);
         }
         mode.value = "classic";
@@ -37418,7 +37472,7 @@ class FreeRoamPeers {
             input.addEventListener("focus", () => { this.engine.controls = Nf(); });
             input.addEventListener("keydown", event => event.stopPropagation()); input.addEventListener("keyup", event => event.stopPropagation());
         }
-        content.append(roomInfo, roomInput, row, peerSelect, mode, duelRow, message, help); panel.append(title, content); this.engine.host.appendChild(panel);
+        content.append(roomInfo, roomInput, row, copy, peerSelect, mode, duelRow, message, help); panel.append(title, content); this.engine.host.appendChild(panel);
         this.lobbyPanel = panel; this.roomInfo = roomInfo; this.roomInput = roomInput; this.peerSelect = peerSelect; this.lobbyMessage = message;
         this.updateRoomInfo(); this.refreshLobbyPeers();
     }
@@ -37501,7 +37555,7 @@ class FreeRoamPeers {
         if (elapsed < 0) { this.lobbyMessage.textContent = `Duelo começa em ${Math.ceil(-elapsed)} s`; return; }
         if (elapsed < duration*2 && d.phase === "running") {
             const round = elapsed < duration ? 0 : 1, leader = d.host === (round === 0), stats = this.engine.stats || {};
-            if (stats.drifting) {
+            if (stats.drifting || d.mode === "speed") {
                 let factor = 1;
                 if (!leader) {
                     const dx = this.engine.x-peer.position.x, dz = this.engine.z-peer.position.z, distance = Math.hypot(dx,dz);
@@ -37510,7 +37564,8 @@ class FreeRoamPeers {
                 }
                 const speed = Math.max(0, stats.speed || 0), angle = Math.max(0, stats.driftAngle || 0);
                 const modeFactor = d.mode === "sprint" ? (speed >= 80 ? 1.5 : .75) : d.mode === "endurance" ? (angle >= 15 && angle <= 45 && speed <= 100 ? 1.3 : .7) : 1;
-                d.score += Math.min(.1, Math.max(0, dt)) * Math.min(120, speed) * Math.min(60, angle) / 60 * factor * modeFactor;
+                const points = d.mode === "speed" ? Math.min(180,speed) / 3 : d.mode === "angle" ? Math.min(60,angle) * (speed >= 25 ? 1 : 0) : Math.min(120, speed) * Math.min(60, angle) / 60 * factor * modeFactor;
+                d.score += Math.min(.1, Math.max(0, dt)) * points;
             }
             this.lobbyMessage.textContent = `Rodada ${round+1}/2 · ${leader ? "LÍDER" : "PERSEGUIDOR"} · ${Math.ceil(duration-(elapsed%duration))} s · ${Math.floor(d.score)} pts`; return;
         }
@@ -37576,8 +37631,8 @@ class FreeRoamPeers {
             const validPaint = value => typeof value === "string" && (Object.prototype.hasOwnProperty.call(Ra, value) || isCustomColor(value));
             const paint = validPaint(msg.paint) ? msg.paint : "panda", secondPaint = validPaint(msg.secondPaint) ? msg.secondPaint : "black";
             const livery = ["panda", "drift"].includes(msg.livery) ? msg.livery : "empty";
-            const appearanceKey = JSON.stringify([paint, secondPaint, livery, name]);
-            if (peer.paint !== appearanceKey) { peer.paint = appearanceKey; applyLivery(peer.car, {paint, secondPaint, livery, pilotName:name}); }
+            const appearanceKey = JSON.stringify([paint, secondPaint, livery, name, avatarKey]);
+            if (peer.paint !== appearanceKey) { peer.paint = appearanceKey; applyLivery(peer.car, {paint, secondPaint, livery, pilotName:name, avatar:msg.avatar}); }
             peer.collisions = msg.collisions !== !1;
             peer.steer = Number.isFinite(msg.steer) ? Math.max(-.8, Math.min(.8, msg.steer)) : 0;
             peer.position.fromArray(msg.p); peer.quaternion.fromArray(msg.q).normalize(); peer.seen = performance.now();
@@ -37814,10 +37869,10 @@ class _D {
     gaugeElapsed = 0;
     worldQuality = "high";
     constructor(t, e, a, o, l = () => {}, u = hu, h = kl, d = "akina", f = "day", x = zr, _ = "stock") {
-        this.host = t, this.settings = e, this.mode = a, this.onStats = o, this.onEarn = l, this.appearance = h, this.stance = {
+        openTerrain = a === "free"; this.host = t, this.settings = e, this.mode = a, this.onStats = o, this.onEarn = l, this.appearance = h, this.stance = {
             offset: e.wheelOffset || 0,
             camber: e.camber || 0
-        }, this.setUpgrades(u), this.dynamics.setSetup(x), M0(d), this.activeTrackId = d, this.kind = Sy[d], this.night = f === "night", this.worldQuality = e.quality === "high" ? "high" : "low", this.renderScale = e.quality === "high" ? 1 : e.quality === "low" ? .65 : .72, this.renderer = new cM({
+        }, this.setUpgrades(u), this.dynamics.vehicleModel = e.selectedCar === "gtr" ? "gtr" : "ae86", this.dynamics.setSetup(x), M0(d), this.activeTrackId = d, this.kind = Sy[d], this.night = f === "night", this.worldQuality = e.quality === "high" ? "high" : "low", this.renderScale = e.quality === "high" ? 1 : e.quality === "low" ? .65 : .72, this.renderer = new cM({
             antialias: e.quality === "high",
             powerPreference: "high-performance",
             stencil: !1
@@ -38110,6 +38165,7 @@ class _D {
         if (this.stats.multiplier > previousMultiplier) this.audio.multiplier(this.stats.multiplier)
     }
     resolveGuardrail(t, e, a) {
+        if (this.mode === "free" && this.kind === "mountain") return;
         if (this.kind === "mountain") {
             const dirt = dirtContact(this.x, this.z), paved = Xi(this.x, this.z), normal = Zn[paved.index],
                 lateral = (this.x-paved.point.x)*normal.x + (this.z-paved.point.z)*normal.z, side = Math.sign(lateral) || 1,
