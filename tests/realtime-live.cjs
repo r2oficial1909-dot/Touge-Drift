@@ -42,6 +42,12 @@ function waitMessage(socket, type) {
     assert.equal(list.ok,true,`ranking query returned ${list.status}`); assert.ok(Array.isArray(await list.json()));
     const invalid=await fetch(`${config.url}/rest/v1/rpc/touge_submit_record`,{method:'POST',headers,body:JSON.stringify({p_player_id:webcrypto.randomUUID(),p_secret:'invalid',p_name:'Teste',p_score:-1})});
     assert.equal(invalid.ok,false,'invalid ranking submissions must be rejected');
+    const trackList=await fetch(`${config.url}/rest/v1/rpc/touge_list_track_records`,{method:'POST',headers,body:JSON.stringify({p_track:'akina',p_offset:0})});
+    assert.equal(trackList.ok,true,`track ranking query returned ${trackList.status}`); assert.ok(Array.isArray(await trackList.json()));
+    const badRun=await fetch(`${config.url}/rest/v1/rpc/touge_start_track_run`,{method:'POST',headers,body:JSON.stringify({p_player_id:webcrypto.randomUUID(),p_secret:'bad',p_track:'akina'})});
+    assert.equal(badRun.ok,false,'invalid run identity must be rejected');
+    const fakeFinish=await fetch(`${config.url}/rest/v1/rpc/touge_finish_track_run`,{method:'POST',headers,body:JSON.stringify({p_run_id:webcrypto.randomUUID(),p_player_id:webcrypto.randomUUID(),p_secret:'a'.repeat(64),p_name:'Teste',p_score:100})});
+    assert.equal(fakeFinish.ok,false,'a nonexistent run cannot post a track score');
     console.log('live Supabase Realtime and ranking API: ok');
   } finally { a.close(); b.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1});

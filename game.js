@@ -28955,7 +28955,11 @@ function M0(s) {
     cn = t.getSpacedPoints(nn);
     if (Rl.scene === "mountain") for (const point of cn) point.y = 36 + (point.y - 36) * .5;
     ei = Rl.scene === "mountain" ? cn.map((point, index) => cn[(index % nn + 1) % nn].clone().sub(cn[(index % nn - 1 + nn) % nn]).normalize()) : cn.map((point, index) => t.getTangentAt(index / nn).normalize());
-    Zn = ei.map(e => new k(-e.z, 0, e.x).normalize()), is = Math.round(t.getLength()), Bl = Rl.halfWidth, uM = tN(cn, Zn, Bl), eN(cn), buildDirtRoad()
+    Zn = ei.map(e => new k(-e.z, 0, e.x).normalize()), is = Math.round(t.getLength()), Bl = Rl.halfWidth, uM = tN(cn, Zn, Bl), eN(cn), buildDirtRoad();
+    if (openTerrain && Rl.scene === "mountain") {
+        eN([...cn,...dirtRoad,...extraDirtRoads.flat(),{x:-1285,z:-1355},{x:1115,z:1045}]);
+        ig=cn.filter((_,i)=>i%4===0).map((point,i)=>{const p=Rf(point.x,point.z);return `${i?"L":"M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`}).join(" ")+" Z";
+    }
 }
 
 // Shared, sampled dirt shortcut: terrain, visual mesh and wheel contacts use
@@ -28974,7 +28978,7 @@ function buildDirtRoad() {
         dirtRoad.push({x, z, y})
     }
     // Additional branching routes share the road-height/contact machinery.
-    for (const [from,to,bend] of [[140,330,-55],[500,715,65]]) {
+    for (const [from,to,bend] of [[140,330,-55],[500,715,65],[30,500,180],[230,670,-180]]) {
         const start=cn[from], end=cn[to], dx=end.x-start.x, dz=end.z-start.z, len=Math.hypot(dx,dz), road=[];
         for (let i=0;i<=96;i++) {
             const t=i/96, curve=Math.sin(Math.PI*t)*bend, x=start.x+dx*t-dz/len*curve, z=start.z+dz*t+dx/len*curve;
@@ -29009,6 +29013,7 @@ function pavedSurface(s, t, e, a) {
 }
 function co(s, t, e, a) {
     const dirt = Rl.scene === "mountain" ? dirtContact(s, t) : null;
+    if ((!dirt || dirt.distance >= 8) && !(openTerrain && Rl.scene === "mountain")) return pavedSurface(s,t,e,a);
     const paved = Xi(s, t);
     pavedSurface(s, t, paved.index, a);
     if (openTerrain && Rl.scene === "mountain" && paved.distance > Bl + 2) {
@@ -33716,23 +33721,25 @@ async function submitOnlineRecord(name, score) {
     const id = onlineIdentity();
     return rankingRequest("touge_submit_record", {p_player_id:id.id, p_secret:id.secret, p_name:name.trim(), p_score:Math.max(0,Math.min(100000000,Math.floor(score || 0)))});
 }
-function OnlineLeaderboard({name, best}) {
+function OnlineLeaderboard({name, best, initialTrack}) {
+    const [track,setTrack] = Ht.useState(initialTrack === "city" ? "city" : "akina");
     const [rows,setRows] = Ht.useState([]), [offset,setOffset] = Ht.useState(0), [message,setMessage] = Ht.useState("Carregando…"), [version,refresh] = Ht.useState(0);
     Ht.useEffect(() => {
         let active = true;
         (async () => {
             setMessage("Carregando…");
             try {
-                if (best > 0 && validPilotName(name)) await submitOnlineRecord(name,best);
-                const data = await rankingRequest("touge_list_records", {p_offset:offset});
+                if (track === "global" && best > 0 && validPilotName(name)) await submitOnlineRecord(name,best);
+                const data = track === "global" ? await rankingRequest("touge_list_records", {p_offset:offset}) : await rankingRequest("touge_list_track_records", {p_track:track,p_offset:offset});
                 if (active) {setRows(Array.isArray(data)?data:[]);setMessage("");}
             } catch (_) { if (active) {setRows([]);setMessage("Ranking indisponível. Confira a conexão e tente novamente.");} }
         })();
         return ()=>{active=false};
-    }, [offset,version,name,best]);
+    }, [offset,version,name,best,track]);
     return g.jsxs("section", {className:"online-ranking", "aria-label":"Ranking online", children:[
-        g.jsxs("div", {className:"online-ranking-heading", children:[g.jsxs("div", {children:[g.jsx("span", {className:"eyebrow", children:"PLACAR GLOBAL"}),g.jsx("h3", {children:"PILOTOS ONLINE"})]}),g.jsx("button", {className:"text-button", onClick:()=>refresh(v=>v+1), children:"ATUALIZAR"})]}),
-        g.jsx("p", {className:"online-ranking-note", children:"Melhor pontuação de campanha enviada por cada dispositivo. Resultados informados pelos jogadores, sem validação antitrapaça."}),
+        g.jsxs("div", {className:"online-ranking-heading", children:[g.jsxs("div", {children:[g.jsx("span", {className:"eyebrow", children:track === "global" ? "PLACAR GLOBAL ANTERIOR" : "PLACAR POR PISTA"}),g.jsx("h3", {children:"PILOTOS ONLINE"})]}),g.jsx("button", {className:"text-button", onClick:()=>refresh(v=>v+1), children:"ATUALIZAR"})]}),
+        g.jsxs("label", {className:"online-ranking-note", children:["Pista ",g.jsxs("select", {"aria-label":"Pista do ranking",value:track,onChange:e=>{setTrack(e.target.value);setOffset(0)},children:[g.jsx("option",{value:"global",children:"Global anterior"}),g.jsx("option",{value:"akina",children:"Akina Pass"}),g.jsx("option",{value:"city",children:"Bay City"})]})]}),
+        g.jsx("p", {className:"online-ranking-note", children:track === "global" ? "Recordes anteriores sem pista identificada. Pontuações informadas pelos jogadores, sem proteção antitrapaça." : "Campanha por pista: o servidor limita a pontuação pelo tempo da partida. Resultados ainda são informados pelo jogador e podem ser manipulados."}),
         message ? g.jsx("p", {role:"status", className:"online-ranking-note", children:message}) : rows.length ? g.jsxs("table", {className:"records-table", children:[g.jsx("thead", {children:g.jsxs("tr", {children:[g.jsx("th", {children:"#"}),g.jsx("th", {children:"PILOTO"}),g.jsx("th", {children:"PONTOS"})]})}),g.jsx("tbody", {children:rows.map((row,index)=>g.jsxs("tr", {children:[g.jsx("td", {children:offset+index+1}),g.jsx("td", {children:row.pilot_name}),g.jsx("td", {children:Cr(row.best_score)})]},offset+index))})]}) : g.jsx("p", {className:"online-ranking-note", children:offset ? "Não há mais pilotos nesta página." : "Ainda não há pilotos registrados."}),
         g.jsxs("div", {className:"online-ranking-pages", children:[g.jsx("button", {className:"text-button", disabled:offset===0, onClick:()=>setOffset(n=>Math.max(0,n-50)), children:"ANTERIOR"}),g.jsxs("span", {children:["PÁGINA ",Math.floor(offset/50)+1]}),g.jsx("button", {className:"text-button", disabled:rows.length<50, onClick:()=>setOffset(n=>n+50), children:"PRÓXIMA"})]})
     ]});
@@ -33780,6 +33787,8 @@ class MenuMusic {
 const menuMusic = new MenuMusic;
 
 function JN() {
+    const trackRun = Ht.useRef(null), trackAttempt = Ht.useRef(0);
+    const [rankingStatus,setRankingStatus] = Ht.useState("");
     const [welcome, setWelcome] = Ht.useState(() => { try { return localStorage.getItem("touge-mode-chosen-v1") !== "yes" } catch { return !0 } });
     const [askName, setAskName] = Ht.useState(() => !validPilotName(rN().pilotName));
     const [s, t] = Ht.useState(rN), [e, a] = Ht.useState(oN), [o, l] = Ht.useState(null), [u, h] = Ht.useState("menu"), [d, f] = Ht.useState(mN), [x, _] = Ht.useState(pN), [v, y] = Ht.useState(EN), [S, A] = Ht.useState(XN), [M, b] = Ht.useState(!1), [T, C] = Ht.useState("vehicle"), [R, D] = Ht.useState("general"), P = Ht.useRef(x), [E, U] = Ht.useState(0), [H, N] = Ht.useState({
@@ -33864,6 +33873,14 @@ function JN() {
             C(St), l("garage")
         },
         Ce = St => {
+            trackRun.current = null; trackAttempt.current++; setRankingStatus("");
+            if (St === "campaign" && validPilotName(s.pilotName)) {
+                try {
+                    const identity = onlineIdentity(), track = s.track;
+                    const promise = rankingRequest("touge_start_track_run", {p_player_id:identity.id,p_secret:identity.secret,p_track:track}).catch(()=>null);
+                    trackRun.current = {identity,track,promise};
+                } catch (_) {}
+            }
             f(St), l(null), N({
                 ...b0
             }), U(ne => ne + 1), j.current = !1, h("playing")
@@ -33878,10 +33895,24 @@ function JN() {
                 maxMultiplier: St.maxMultiplier,
                 duration: St.elapsed,
                 date: new Date().toISOString(),
-                mode: d
+                mode: d,
+                track: s.track
             };
+            const run = trackRun.current; trackRun.current = null;
+            if (d === "campaign" && ne.score > 0) {
+                const attempt = trackAttempt.current;
+                if (!run || run.track !== s.track) setRankingStatus("Ranking por pista indisponível para esta sessão.");
+                else {
+                    setRankingStatus("Enviando ao ranking da pista…");
+                    run.promise.then(id => {
+                        if (!id) throw new Error("Sessão online indisponível");
+                        return rankingRequest("touge_finish_track_run", {p_run_id:id,p_player_id:run.identity.id,p_secret:run.identity.secret,p_name:s.pilotName.trim(),p_score:ne.score});
+                    }).then(()=>{if(trackAttempt.current === attempt) setRankingStatus("Pontuação enviada ao ranking da pista.")})
+                      .catch(()=>{if(trackAttempt.current === attempt) setRankingStatus("Não foi possível enviar ao ranking da pista. Seus ganhos locais foram salvos.")});
+                }
+            }
             J(ne), N(St), h("results"), l(null), d === "campaign" && a(kt => [...kt, ne].sort((Ae, _e) => _e.score - Ae.score).slice(0, 20))
-        }, [d]),
+        }, [d,s.track,s.pilotName]),
         jt = () => {
             l(null), h("menu")
         },
@@ -34634,7 +34665,7 @@ function JN() {
                 l(null), V(!1)
             },
             className: "records-modal",
-            children: [g.jsx(OnlineLeaderboard, {name:s.pilotName, best:q}), g.jsxs("div", {
+            children: [g.jsx(OnlineLeaderboard, {name:s.pilotName, best:q, initialTrack:s.track}), g.jsxs("div", {
                 className: "personal-best",
                 children: [g.jsxs("div", {
                     children: [g.jsx("span", {
@@ -35041,8 +35072,8 @@ function JN() {
                     className: "result-saved",
                     children: [g.jsx(la, {
                         size: 14
-                    }), " Ganhos depositados e recorde salvo."]
-                })]
+                    }), " Ganhos depositados e recorde salvo localmente."]
+                }), rankingStatus && g.jsx("p", {className:"result-saved",role:"status",children:rankingStatus})]
             }), g.jsxs("button", {
                 className: "primary-button modal-primary",
                 onClick: qt,
@@ -36372,8 +36403,9 @@ function cD(s, t, e) {
     const a = [],
         o = new ni;
     o.name = "Akina Pass", s.add(o);
-    const l = e === "high" ? 128 : 72,
-        u = new ci(1500, 1500, l, l);
+    const terrainSize = openTerrain ? 2400 : 1500,
+        l = openTerrain ? (e === "high" ? 180 : 120) : (e === "high" ? 128 : 72),
+        u = new ci(terrainSize, terrainSize, l, l);
     u.rotateX(-Math.PI / 2), u.translate(-85, 0, -155);
     const h = u.attributes.position,
         d = [],
@@ -36448,17 +36480,18 @@ function cD(s, t, e) {
     const dirtTexture = lD(t, 110, 45), dirtMaterial = new oe({map:dirtTexture, color:"#ac794d", roughness:1, side:Dn, vertexColors:!0, transparent:!0, depthWrite:!1, polygonOffset:!0, polygonOffsetFactor:-1});
     const dirtMesh = new ce(dirtGeometry,dirtMaterial); dirtMesh.name = "Estrada de terra Akina"; dirtMesh.receiveShadow = !0; o.add(dirtMesh); a.push(dirtGeometry,dirtMaterial,dirtTexture);
     for (const [roadIndex,road] of extraDirtRoads.entries()) {
-        const positions=[], uv=[], indices=[];
+        const positions=[], uv=[], colors=[], indices=[], cols=9;
         for (let i=0;i<road.length;i++) {
             const p=road[i], prev=road[Math.max(0,i-1)], next=road[Math.min(road.length-1,i+1)], dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz);
-            for (const side of [-1,1]) {
-                const x=p.x-side*dz/len*5.5,z=p.z+side*dx/len*5.5,near=Xi(x,z);
-                positions.push(x,co(x,z,near.index,S0()).height+.025,z);uv.push((side+1)/2,i*.24);
+            for (let col=0;col<cols;col++) {
+                const offset=-5.5+11*col/(cols-1),x=p.x-dz/len*offset,z=p.z+dx/len*offset,near=Xi(x,z);
+                positions.push(x,co(x,z,near.index,S0()).height+.025,z);uv.push(col/(cols-1),i*.24);
+                colors.push(1,1,1,Mi.smoothstep(near.distance,5.5,8.5));
             }
-            if(i<road.length-1) {const j=i*2;indices.push(j,j+1,j+2,j+1,j+3,j+2)}
+            if(i<road.length-1) for(let col=0;col<cols-1;col++) {const j=i*cols+col;indices.push(j,j+1,j+cols,j+1,j+cols+1,j+cols)}
         }
-        const geometry=new Ln;geometry.setAttribute("position",new Ue(positions,3));geometry.setAttribute("uv",new Ue(uv,2));geometry.setIndex(indices);geometry.computeVertexNormals();
-        const material=new oe({color:roadIndex ? "#987754" : "#ad8d60",roughness:1,side:Dn});
+        const geometry=new Ln;geometry.setAttribute("position",new Ue(positions,3));geometry.setAttribute("uv",new Ue(uv,2));geometry.setAttribute("color",new Ue(colors,4));geometry.setIndex(indices);geometry.computeVertexNormals();
+        const material=new oe({color:roadIndex%2 ? "#987754" : "#ad8d60",roughness:1,side:Dn,vertexColors:!0,transparent:!0,depthWrite:!1,polygonOffset:!0,polygonOffsetFactor:-1});
         const mesh=new ce(geometry,material);mesh.name=`Caminho alternativo ${roadIndex+1}`;mesh.receiveShadow=!0;o.add(mesh);a.push(geometry,material);
     }
     const S = new oe({
@@ -38165,7 +38198,13 @@ class _D {
         if (this.stats.multiplier > previousMultiplier) this.audio.multiplier(this.stats.multiplier)
     }
     resolveGuardrail(t, e, a) {
-        if (this.mode === "free" && this.kind === "mountain") return;
+        if (this.mode === "free" && this.kind === "mountain") {
+            // Keep the car on the generated terrain, not on the paved road.
+            const x=Mi.clamp(this.x,-1275,1105), z=Mi.clamp(this.z,-1345,1035);
+            if (x !== this.x) this.vx=0;
+            if (z !== this.z) this.vz=0;
+            this.x=x; this.z=z; return;
+        }
         if (this.kind === "mountain") {
             const dirt = dirtContact(this.x, this.z), paved = Xi(this.x, this.z), normal = Zn[paved.index],
                 lateral = (this.x-paved.point.x)*normal.x + (this.z-paved.point.z)*normal.z, side = Math.sign(lateral) || 1,
