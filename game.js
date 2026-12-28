@@ -32654,7 +32654,7 @@ function DM({
             d(!0);
             return
         }
-        v.setPixelRatio(Math.min(devicePixelRatio, (navigator.hardwareConcurrency || 4) <= 4 ? 1 : 1.4)), v.shadowMap.enabled = !0, v.shadowMap.type = El, v.shadowMap.autoUpdate = !1, v.shadowMap.needsUpdate = !0, v.toneMapping = Of, v.toneMappingExposure = 1.26, u.current = v;
+        v.setPixelRatio(Math.min(devicePixelRatio, (navigator.hardwareConcurrency || 4) <= 4 ? 1 : 1.4)), v.shadowMap.enabled = !0, v.shadowMap.type = El, v.shadowMap.autoUpdate = !1, v.shadowMap.needsUpdate = !0, v.toneMapping = Of, v.toneMappingExposure = 1.4, u.current = v;
         const y = new RS,
             S = new Wi(35, 1, .1, 100),
             A = new NM;
@@ -36730,18 +36730,52 @@ function cD(s, t, e) {
         o.add(house)
     }
     a.push(walls,roof,windowMat,wallGeo,roofGeo,doorGeo,windowGeo);
+    // Parte A + C: árvores diversificadas (4 tipos) + streaming por célula (carrega só o perto da câmera)
     const H = e === "high" ? 2200 : 1600,
-        N = new Tn(.18, .33, 5, 5),
-        Y = new oe({
-            color: "#524e3d",
-            roughness: 1
-        }),
-        J = new fn(N, Y, H),
-        rt = new oe({color: "#69866b", roughness: 1, flatShading: !0}),
-        V = new zf(3.6, 8, 7),
-        nt = Array.from({
-            length: 3
-        }, () => new fn(V, rt, H));
+        cellSize = 150,
+        loadRadius = 340,
+        trunkGeoRound = new Tn(.18, .33, 5, 5),
+        trunkMatRound = new oe({color: "#524e3d", roughness: 1}),
+        trunkGeoThin = new Tn(.10, .20, 6, 4),
+        trunkMatThin = new oe({color: "#3e2f23", roughness: 1}),
+        trunkGeoShort = new Tn(.22, .22, 3, 5),
+        trunkMatShort = new oe({color: "#4a3a2e", roughness: 1}),
+        trunkGeoPalm = new Tn(.06, .06, 8, 4),
+        trunkMatPalm = new oe({color: "#3d352c", roughness: 1}),
+        leafGeoRound = new zf(3.6, 8, 7),
+        leafMatRound = new oe({color: "#69866b", roughness: 1, flatShading: !0}),
+        leafGeoCone = new zf(2.2, 9, 5),
+        leafMatCone = new oe({color: "#4a7c59", roughness: 1, flatShading: !0}),
+        leafGeoSmall = new zf(1.8, 6, 6),
+        leafMatSmall = new oe({color: "#8fb07a", roughness: 1, flatShading: !0}),
+        leafGeoPalm = new Xe(.5, .12, 2.4),
+        leafMatPalm = new oe({color: "#5c8a3d", roughness: 1, flatShading: !0}),
+        trunkGeos = [trunkGeoRound, trunkGeoThin, trunkGeoShort, trunkGeoPalm],
+        trunkMats = [trunkMatRound, trunkMatThin, trunkMatShort, trunkMatPalm],
+        leafSets = [
+            [leafGeoRound, leafMatRound],
+            [leafGeoCone, leafMatCone],
+            [leafGeoSmall, leafMatSmall]
+        ],
+        cellData = new Map(),
+        activeCells = new Set();
+    const cellKey = (x, z) => `${Math.floor(x / cellSize)},${Math.floor(z / cellSize)}`;
+    const ensureCell = (key) => {
+        let c = cellData.get(key);
+        if (!c) {
+            c = {
+                key,
+                trunks: [[], [], [], []],
+                leaves: [[[], [], []], [[], [], []], [[], [], []]],
+                palms: [],
+                meshes: null,
+                added: !1
+            };
+            cellData.set(key, c);
+        }
+        return c;
+    };
+    const dummyM = new an();
     for (let jt = 0; jt < H;) {
         let Kt, we;
         if (t() < .72) {
@@ -36754,14 +36788,131 @@ function cD(s, t, e) {
         const St = Xi(Kt, we);
         if (St.distance < 12 || St.distance > 420 || dirtContact(Kt, we).distance < 11 || cabinSites.some(site => (Kt-site.x)**2+(we-site.z)**2 < 100)) continue;
         const ne = fo(Kt, we, St),
-            kt = .75 + t() * 1.15;
-        E.position.set(Kt, ne + 2 * kt, we), E.scale.setScalar(kt), E.rotation.set(0, t() * Math.PI * 2, 0), E.updateMatrix(), J.setMatrixAt(jt, E.matrix);
-        const Ae = new ee().setHSL(.32 + t() * .055, .18 + t() * .18, .22 + t() * .12);
-        for (let _e = 0; _e < nt.length; _e++) E.position.y = ne + (6.1 + _e * 3.1) * kt, E.scale.set(kt * (1 - _e * .2), kt * (1 - _e * .14), kt * (1 - _e * .2)), E.updateMatrix(), nt[_e].setMatrixAt(jt, E.matrix), nt[_e].setColorAt(jt, Ae);
+            kt = .75 + t() * 1.15,
+            treeType = Math.floor(t() * 4);
+        const ck = cellKey(Kt, we),
+            cell = ensureCell(ck);
+        E.position.set(Kt, ne + 2 * kt, we), E.scale.setScalar(kt), E.rotation.set(0, t() * Math.PI * 2, 0), E.updateMatrix();
+        const Ae = new ee().setHSL(.30 + t() * .08, .20 + t() * .20, .20 + t() * .15);
+        if (treeType === 0) {
+            cell.trunks[0].push(E.matrix.elements.slice());
+            for (let _e = 0; _e < 3; _e++) {
+                E.position.y = ne + (6.1 + _e * 3.1) * kt;
+                E.scale.set(kt * (1 - _e * .2), kt * (1 - _e * .14), kt * (1 - _e * .2));
+                E.updateMatrix();
+                cell.leaves[0][_e].push(E.matrix.elements.slice());
+                cell.leaves[0][_e + 3] = cell.leaves[0][_e + 3] || [];
+                cell.leaves[0][_e + 3].push(Ae.clone());
+            }
+        } else if (treeType === 1) {
+            E.scale.set(kt * .85, kt * 1.1, kt * .85);
+            E.updateMatrix();
+            cell.trunks[1].push(E.matrix.elements.slice());
+            for (let _e = 0; _e < 3; _e++) {
+                E.position.y = ne + (6.6 + _e * 3.4) * kt;
+                E.scale.set(kt * (1.05 - _e * .22), kt * (1.0 - _e * .18), kt * (1.05 - _e * .22));
+                E.updateMatrix();
+                cell.leaves[1][_e].push(E.matrix.elements.slice());
+                cell.leaves[1][_e + 3] = cell.leaves[1][_e + 3] || [];
+                cell.leaves[1][_e + 3].push(Ae.clone());
+            }
+        } else if (treeType === 2) {
+            E.scale.set(kt * 1.1, kt * .7, kt * 1.1);
+            E.updateMatrix();
+            cell.trunks[2].push(E.matrix.elements.slice());
+            for (let _e = 0; _e < 3; _e++) {
+                E.position.y = ne + (4.2 + _e * 2.2) * kt;
+                E.scale.set(kt * (1.15 - _e * .18), kt * (1.05 - _e * .16), kt * (1.15 - _e * .18));
+                E.updateMatrix();
+                cell.leaves[2][_e].push(E.matrix.elements.slice());
+                cell.leaves[2][_e + 3] = cell.leaves[2][_e + 3] || [];
+                cell.leaves[2][_e + 3].push(Ae.clone());
+            }
+        } else {
+            cell.trunks[3].push(E.matrix.elements.slice());
+            for (let side = 0; side < 4; side++) {
+                E.position.set(Kt, ne + (6.2 + side * .5) * kt, we);
+                E.rotation.set(0, side * Math.PI / 2, 0);
+                E.scale.set(kt * .9, kt * .18, kt * 2.2);
+                E.updateMatrix();
+                cell.palms.push({x: Kt, y: ne + (6.2 + side * .5) * kt, z: we, ry: side * Math.PI / 2, sx: kt * .9, sy: kt * .18, sz: kt * 2.2});
+            }
+        }
         jt++
     }
-    for (const jt of [J, ...nt]) jt.instanceMatrix.needsUpdate = !0, jt.castShadow = !1, jt.receiveShadow = e === "high", jt.computeBoundingSphere(), o.add(jt);
-    a.push(N, Y, V, rt);
+    // Cria InstancedMesh por célula (área geográfica), não tudo de uma vez
+    const buildCell = (cell) => {
+        const trunks = [], leaves = [], palms = [];
+        for (let ti = 0; ti < 4; ti++) {
+            const mats = cell.trunks[ti];
+            if (!mats.length) continue;
+            const mesh = new fn(trunkGeos[ti], trunkMats[ti], mats.length);
+            mesh.instanceMatrix.needsUpdate = !0;
+            mesh.castShadow = !0;
+            mesh.receiveShadow = e === "high";
+            mesh.computeBoundingSphere();
+            for (let mi = 0; mi < mats.length; mi++) dummyM.fromArray(mats[mi]), mesh.setMatrixAt(mi, dummyM);
+            mesh.instanceMatrix.needsUpdate = !0;
+            trunks.push(mesh);
+            o.add(mesh);
+        }
+        for (let ti = 0; ti < 3; ti++) {
+            for (let li = 0; li < 3; li++) {
+                const mats = cell.leaves[ti][li];
+                if (!mats.length) continue;
+                const mesh = new fn(leafSets[ti][0], leafSets[ti][1], mats.length);
+                mesh.instanceMatrix.needsUpdate = !0;
+                mesh.receiveShadow = e === "high";
+                mesh.computeBoundingSphere();
+                const colors = cell.leaves[ti][li + 3];
+                for (let mi = 0; mi < mats.length; mi++) {
+                    dummyM.fromArray(mats[mi]);
+                    mesh.setMatrixAt(mi, dummyM);
+                    mesh.setColorAt(mi, colors[mi]);
+                }
+                mesh.instanceMatrix.needsUpdate = !0;
+                mesh.instanceColor.needsUpdate = !0;
+                leaves.push(mesh);
+                o.add(mesh);
+            }
+        }
+        for (const p of cell.palms) {
+            const leafMesh = new ce(leafGeoPalm, leafMatPalm);
+            leafMesh.position.set(p.x, p.y, p.z);
+            leafMesh.rotation.set(0, p.ry, 0);
+            leafMesh.scale.set(p.sx, p.sy, p.sz);
+            leafMesh.castShadow = !1;
+            leafMesh.receiveShadow = e === "high";
+            o.add(leafMesh);
+            palms.push(leafMesh);
+        }
+        cell.meshes = {trunks, leaves, palms};
+        cell.added = !0;
+    };
+    // Ativa as células inicialmente próximas (câmera começa no início da pista)
+    const updateTreeCells = (camX, camZ) => {
+        const loadDistSq = loadRadius * loadRadius;
+        for (const [key, cell] of cellData) {
+            const [cx, cz] = key.split(",").map(Number);
+            const cxw = cx * cellSize + cellSize / 2, czw = cz * cellSize + cellSize / 2;
+            const dx = cxw - camX, dz = czw - camZ;
+            const near = dx * dx + dz * dz < loadDistSq;
+            if (near && !cell.added) {
+                buildCell(cell);
+                activeCells.add(key);
+            } else if (!near && cell.added && activeCells.has(key)) {
+                const {trunks, leaves, palms} = cell.meshes;
+                for (const m of trunks) o.remove(m);
+                for (const m of leaves) o.remove(m);
+                for (const m of palms) o.remove(m);
+                cell.added = !1;
+                activeCells.delete(key);
+            }
+        }
+    };
+    // Ativa células ao redor da posição inicial do carro
+    updateTreeCells(0, 0);
+    a.push(trunkGeoRound, trunkMatRound, trunkGeoThin, trunkMatThin, trunkGeoShort, trunkMatShort, trunkGeoPalm, trunkMatPalm, leafGeoRound, leafMatRound, leafGeoCone, leafMatCone, leafGeoSmall, leafMatSmall, leafGeoPalm, leafMatPalm);
     const F = new Z0(1, 0),
         G = new oe({
             color: "#7c8271",
@@ -36813,6 +36964,9 @@ function cD(s, t, e) {
         group: o,
         setNight(jt) {
             R.color.set(jt ? "#5c666c" : "#b2bab4"), rt.color.set(jt ? "#2f4433" : "#69866b")
+        },
+        updateCamera(cp) {
+            updateTreeCells(cp.x, cp.z);
         },
         dispose() {
             s.remove(o);
@@ -38206,7 +38360,7 @@ class _D {
         const e = this.scene.fog;
         e.color.set(t.fog), e.density = t.fogDensity, this.sky.color.set(t.hemiSky), this.sky.groundColor.set(t.hemiGround), this.sky.intensity = t.hemiIntensity, this.sun.color.set(t.sun), this.sun.intensity = t.sunIntensity, this.renderer.toneMappingExposure = this.night ? 1.18 : 1.08;
         this.updateHeadlightBeams();
-        this.envLighting.apply(this.scene, this.kind, this.night, this.worldQuality === "high"), this.smoke.setNight(this.night), this.world.setNight(this.night), this.world.updateFocus?.(this.x, this.z), this.updateHazardReflections();
+        this.envLighting.apply(this.scene, this.kind, this.night, this.worldQuality === "high"), this.smoke.setNight(this.night), this.world.setNight(this.night), this.world.updateFocus?.(this.x, this.z), this.world.updateCamera?.(this.camera.position), this.updateHazardReflections();
         const weather = this.settings.weather || "clear";
         if (weather === "fog") e.density = .022, e.color.set(this.night ? "#29363c" : "#aab6b4"), this.scene.background.copy(e.color);
         else if (weather === "rain") e.density = Math.max(e.density,.007), e.color.set(this.night ? "#28343c" : "#889b9d"), this.scene.background.copy(e.color), this.sun.intensity *= .58;
