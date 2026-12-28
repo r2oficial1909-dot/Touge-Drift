@@ -31581,9 +31581,9 @@ function createDriverInterior() {
     for(let i=0;i<4;i++) {const button=box("Botão do painel",.025,.022,.01,-.09+i*.06,.90,-.214,i===0?accent:metal);button.name=`Botão do painel ${i+1}`}
     for (const x of [-.43, .43]) {
         const side=x<0?"passageiro":"piloto";
-        box(`Banco de corrida ${side} - base`,.48,.11,.57,x,.61,.42,fabric);
-        box(`Banco de corrida ${side} - costas`,.43,.56,.12,x,.91,.70,seat);
-        box(`Banco de corrida ${side} - cabeça`,.32,.19,.12,x,1.26,.70,seat);
+        box(`Banco de corrida ${side} - base`,.48,.11,.57,x,.61,.42,leatherMat);
+        box(`Banco de corrida ${side} - costas`,.43,.56,.12,x,.91,.70,leatherMat);
+        box(`Banco de corrida ${side} - cabeça`,.32,.19,.12,x,1.26,.70,leatherMat);
         for(const sign of [-1,1]) {
             box(`Apoio lateral ${side}`, .075,.45,.16,x+sign*.20,.92,.64,seat);
             box(`Apoio da coxa ${side}`, .075,.12,.48,x+sign*.20,.67,.42,seat);
@@ -31797,7 +31797,41 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     offset: 0,
     camber: 0
 }, m = "warm") {
-    const o = new ni,
+    const o = new ni;
+    let aoTex, chromeMat, leatherMat, asphaltMat;
+    const aoCanvas = document.createElement("canvas"),
+        aoCtx = aoCanvas.getContext("2d");
+    aoCanvas.width = 256;
+    aoCanvas.height = 256;
+    aoCtx.fillStyle = "#fff";
+    aoCtx.fillRect(0, 0, 256, 256);
+    aoCtx.fillStyle = "rgba(0,0,0,0.35)";
+    aoCtx.beginPath();
+    aoCtx.ellipse(128, 128, 90, 90, 0, 0, Math.PI * 2);
+    aoCtx.fill();
+    aoTex = new Hn(aoCanvas);
+    aoTex.colorSpace = un;
+        chromeMat = new I_({
+            color: 0xffffff,
+            roughness: .04,
+            metalness: 1,
+            clearcoat: 1,
+            clearcoatRoughness: .02,
+            envMapIntensity: 1.5,
+            side: Dn
+        }),
+        leatherMat = new oe({
+            color: "#4a3a2e",
+            roughness: .85,
+            metalness: .02,
+            side: Dn
+        }),
+        asphaltMat = new oe({
+            color: "#2a2f33",
+            roughness: 1,
+            metalness: .05,
+            side: Dn
+        }),
         l = a === "high" ? new I_({
             color: paintColor(s),
             roughness: .25,
@@ -31805,11 +31839,15 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
             clearcoat: 1,
             clearcoatRoughness: .1,
             envMapIntensity: 1.1,
+            aoMap: aoTex,
+            aoMapIntensity: 1,
             side: Dn
         }) : new oe({
             color: paintColor(s),
             roughness: .34,
             metalness: .12,
+            aoMap: aoTex,
+            aoMapIntensity: 1,
             side: Dn
         }),
         u = new oe({
@@ -31882,6 +31920,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
             emissiveIntensity: 1.4,
             roughness: .15
         }),
+        // Partes 1 e 7: cromo, couro, asfalto, oclusao ambiente
         {
             popupPods: M, hood: hood
         } = DN(o, {
@@ -31980,7 +32019,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     // Escapamento: ponteira única central, tamanho varia com a peça estética ESCAPAMENTO (3 níveis: pequeno/médio/grande).
     const exhaustAssembly=new ni; exhaustAssembly.name="Conjunto do escapamento";
     exhaustAssembly.position.set(.58,.235,2.14);o.add(exhaustAssembly);
-    const upgradeExhaust=new ce(new Tn(.075,.075,.34,20,1,!0),engine2jz.parts.materials.exhaust);
+    const upgradeExhaust=new ce(new Tn(.075,.075,.34,20,1,!0),chromeMat);
     upgradeExhaust.name="Tubo de escape";upgradeExhaust.rotation.x=Math.PI/2;exhaustAssembly.add(upgradeExhaust);
     const exhaustMouth=new ce(new Y0(.067,20),new oe({color:"#101415",roughness:1,side:Dn}));
     exhaustMouth.name="Interior da ponteira";exhaustMouth.position.z=.165;exhaustAssembly.add(exhaustMouth);
@@ -32051,7 +32090,41 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
     offset: 0,
     camber: 0
 }, m = "warm") {
-    const o = new ni,
+    const o = new ni;
+    let aoTexGTR, chromeMatGTR, leatherMatGTR, asphaltMatGTR;
+    const aoCanvasGTR = document.createElement("canvas"),
+        aoCtxGTR = aoCanvasGTR.getContext("2d");
+    aoCanvasGTR.width = 256;
+    aoCanvasGTR.height = 256;
+    aoCtxGTR.fillStyle = "#fff";
+    aoCtxGTR.fillRect(0, 0, 256, 256);
+    aoCtxGTR.fillStyle = "rgba(0,0,0,0.35)";
+    aoCtxGTR.beginPath();
+    aoCtxGTR.ellipse(128, 128, 90, 90, 0, 0, Math.PI * 2);
+    aoCtxGTR.fill();
+    aoTexGTR = new Hn(aoCanvasGTR);
+    aoTexGTR.colorSpace = un;
+        chromeMatGTR = new I_({
+            color: 0xffffff,
+            roughness: .04,
+            metalness: 1,
+            clearcoat: 1,
+            clearcoatRoughness: .02,
+            envMapIntensity: 1.5,
+            side: Dn
+        }),
+        leatherMatGTR = new oe({
+            color: "#4a3a2e",
+            roughness: .85,
+            metalness: .02,
+            side: Dn
+        }),
+        asphaltMatGTR = new oe({
+            color: "#2a2f33",
+            roughness: 1,
+            metalness: .05,
+            side: Dn
+        }),
         l = a === "high" ? new I_({
             color: paintColor(s),
             roughness: .25,
@@ -32059,11 +32132,15 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
             clearcoat: 1,
             clearcoatRoughness: .1,
             envMapIntensity: 1.1,
+            aoMap: aoTexGTR,
+            aoMapIntensity: 1,
             side: Dn
         }) : new oe({
             color: paintColor(s),
             roughness: .34,
             metalness: .12,
+            aoMap: aoTexGTR,
+            aoMapIntensity: 1,
             side: Dn
         }),
         u = new oe({
@@ -32226,7 +32303,7 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
     const engine2jz=create2JZ(); o.add(engine2jz.group);
     const exhaustAssembly=new ni; exhaustAssembly.name="Conjunto do escapamento";
     exhaustAssembly.position.set(.58,.30,2.48);o.add(exhaustAssembly);
-    const upgradeExhaust=new ce(new Tn(.075,.075,.34,20,1,!0),engine2jz.parts.materials.exhaust);
+    const upgradeExhaust=new ce(new Tn(.075,.075,.34,20,1,!0),chromeMatGTR);
     upgradeExhaust.name="Tubo de escape";upgradeExhaust.rotation.x=Math.PI/2;exhaustAssembly.add(upgradeExhaust);
     const exhaustMouth=new ce(new Y0(.067,20),new oe({color:"#101415",roughness:1,side:Dn}));
     exhaustMouth.name="Interior da ponteira";exhaustMouth.position.z=.165;exhaustAssembly.add(exhaustMouth);
@@ -36487,7 +36564,9 @@ function cD(s, t, e) {
             map: asphaltTexture,
             bumpMap: e === "high" ? asphaltTexture : null,
             bumpScale: .035,
-            roughness: .9,
+            roughness: 1,
+            metalness: .05,
+            color: "#2a2f33",
             side: Dn
         }));
     v.name = "Acostamento Akina"; y.name = "Asfalto Akina";
@@ -37951,6 +38030,9 @@ class _D {
     cameraOrbitYaw = 0;
     cameraOrbitPitch = 0;
     gaugeElapsed = 0;
+    // Parte 9: desfoque de movimento
+    motionBlurRT = null,
+    motionBlurStrength = 0.5,
     worldQuality = "high";
     constructor(t, e, a, o, l = () => {}, u = hu, h = kl, d = "akina", f = "day", x = zr, _ = "stock") {
         openTerrain = a === "free"; this.host = t, this.settings = e, this.mode = a, this.onStats = o, this.onEarn = l, this.appearance = h, this.stance = {
@@ -37960,7 +38042,7 @@ class _D {
             antialias: e.quality === "high",
             powerPreference: "high-performance",
             stencil: !1
-        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.05, this.renderer.shadowMap.enabled = e.quality === "high", this.renderer.shadowMap.type = El, this.renderer.shadowMap.autoUpdate = !1, this.renderer.shadowMap.needsUpdate = !0, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 3), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 1.4, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = ((e.selectedCar === "gtr" ? RM_GTR : RM))(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), applyMechanicalUpgrades(this.car, u), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
+        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.4, this.renderer.shadowMap.enabled = !0, this.renderer.shadowMap.type = El, this.renderer.shadowMap.autoUpdate = !0, this.renderer.shadowMap.needsUpdate = !0, this.motionBlurRT = new ls(window.innerWidth * this.renderScale, window.innerHeight * this.renderScale), this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 4.5), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 2.2, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = ((e.selectedCar === "gtr" ? RM_GTR : RM))(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), applyMechanicalUpgrades(this.car, u), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
         for (const T of [-1, 1]) {
             const C = new tT("#ffeccb", 0, 70, .52, .45, 1);
             C.position.set(T * .52, .7, -2.05);
@@ -38471,7 +38553,16 @@ class _D {
                 ...this.stats
             }), this.uiTime = 0)
         }
-        this.multiplayer?.update(t, a), this.audio.update(Math.hypot(this.vx, this.vz), this.controls.throttle, this.stats.drifting, this.settings, this.paused, this.dynamics.rpm, this.exhaustStage, this.stats.driftAngle), this.camera.updateMatrixWorld(), this.smoke.sync(this.camera), this.renderer.render(this.scene, this.camera), this.frame = requestAnimationFrame(this.animate)
+        this.multiplayer?.update(t, a), this.audio.update(Math.hypot(this.vx, this.vz), this.controls.throttle, this.stats.drifting, this.settings, this.paused, this.dynamics.rpm, this.exhaustStage, this.stats.driftAngle), this.camera.updateMatrixWorld(), this.smoke.sync(this.camera);
+        // Parte 9: desfoque de movimento
+        if (this.motionBlurRT) {
+            const prevRT = this.renderer.getRenderTarget();
+            this.renderer.setRenderTarget(this.motionBlurRT);
+            this.renderer.clear();
+            this.renderer.render(this.scene, this.camera);
+            this.renderer.setRenderTarget(prevRT);
+        }
+        this.renderer.render(this.scene, this.camera), this.frame = requestAnimationFrame(this.animate)
     };
     dispose() {
         this.disposed = !0, this.multiplayer?.dispose(), this.crowd?.dispose(), cancelAnimationFrame(this.frame), this.resizeObserver.disconnect(), this.envLighting.dispose(this.scene), this.smoke.dispose(), this.flames.dispose(), this.sparks.dispose(), this.audio.dispose(), this.sun.shadow.dispose(), CM(this.scene), this.renderer.dispose(), this.renderer.forceContextLoss(), this.renderer.domElement.remove()
