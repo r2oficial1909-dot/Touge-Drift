@@ -31581,9 +31581,9 @@ function createDriverInterior() {
     for(let i=0;i<4;i++) {const button=box("Botão do painel",.025,.022,.01,-.09+i*.06,.90,-.214,i===0?accent:metal);button.name=`Botão do painel ${i+1}`}
     for (const x of [-.43, .43]) {
         const side=x<0?"passageiro":"piloto";
-        box(`Banco de corrida ${side} - base`,.48,.11,.57,x,.61,.42,leatherMat);
-        box(`Banco de corrida ${side} - costas`,.43,.56,.12,x,.91,.70,leatherMat);
-        box(`Banco de corrida ${side} - cabeça`,.32,.19,.12,x,1.26,.70,leatherMat);
+        box(`Banco de corrida ${side} - base`,.48,.11,.57,x,.61,.42,fabric);
+        box(`Banco de corrida ${side} - costas`,.43,.56,.12,x,.91,.70,seat);
+        box(`Banco de corrida ${side} - cabeça`,.32,.19,.12,x,1.26,.70,seat);
         for(const sign of [-1,1]) {
             box(`Apoio lateral ${side}`, .075,.45,.16,x+sign*.20,.92,.64,seat);
             box(`Apoio da coxa ${side}`, .075,.12,.48,x+sign*.20,.67,.42,seat);
@@ -31797,41 +31797,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     offset: 0,
     camber: 0
 }, m = "warm") {
-    const o = new ni;
-    let aoTex, chromeMat, leatherMat, asphaltMat;
-    const aoCanvas = document.createElement("canvas"),
-        aoCtx = aoCanvas.getContext("2d");
-    aoCanvas.width = 256;
-    aoCanvas.height = 256;
-    aoCtx.fillStyle = "#fff";
-    aoCtx.fillRect(0, 0, 256, 256);
-    aoCtx.fillStyle = "rgba(0,0,0,0.35)";
-    aoCtx.beginPath();
-    aoCtx.ellipse(128, 128, 90, 90, 0, 0, Math.PI * 2);
-    aoCtx.fill();
-    aoTex = new Hn(aoCanvas);
-    aoTex.colorSpace = un;
-        chromeMat = new I_({
-            color: 0xffffff,
-            roughness: .04,
-            metalness: 1,
-            clearcoat: 1,
-            clearcoatRoughness: .02,
-            envMapIntensity: 1.5,
-            side: Dn
-        }),
-        leatherMat = new oe({
-            color: "#4a3a2e",
-            roughness: .85,
-            metalness: .02,
-            side: Dn
-        }),
-        asphaltMat = new oe({
-            color: "#2a2f33",
-            roughness: 1,
-            metalness: .05,
-            side: Dn
-        }),
+    const o = new ni,
         l = a === "high" ? new I_({
             color: paintColor(s),
             roughness: .25,
@@ -31839,15 +31805,11 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
             clearcoat: 1,
             clearcoatRoughness: .1,
             envMapIntensity: 1.1,
-            aoMap: aoTex,
-            aoMapIntensity: 1,
             side: Dn
         }) : new oe({
             color: paintColor(s),
             roughness: .34,
             metalness: .12,
-            aoMap: aoTex,
-            aoMapIntensity: 1,
             side: Dn
         }),
         u = new oe({
@@ -31920,7 +31882,6 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
             emissiveIntensity: 1.4,
             roughness: .15
         }),
-        // Partes 1 e 7: cromo, couro, asfalto, oclusao ambiente
         {
             popupPods: M, hood: hood
         } = DN(o, {
@@ -32019,7 +31980,7 @@ function RM(s = "panda", t = kl, e = "stock", a = "high", p = {
     // Escapamento: ponteira única central, tamanho varia com a peça estética ESCAPAMENTO (3 níveis: pequeno/médio/grande).
     const exhaustAssembly=new ni; exhaustAssembly.name="Conjunto do escapamento";
     exhaustAssembly.position.set(.58,.235,2.14);o.add(exhaustAssembly);
-    const upgradeExhaust=new ce(new Tn(.075,.075,.34,20,1,!0),chromeMat);
+    const upgradeExhaust=new ce(new Tn(.075,.075,.34,20,1,!0),engine2jz.parts.materials.exhaust);
     upgradeExhaust.name="Tubo de escape";upgradeExhaust.rotation.x=Math.PI/2;exhaustAssembly.add(upgradeExhaust);
     const exhaustMouth=new ce(new Y0(.067,20),new oe({color:"#101415",roughness:1,side:Dn}));
     exhaustMouth.name="Interior da ponteira";exhaustMouth.position.z=.165;exhaustAssembly.add(exhaustMouth);
@@ -32090,41 +32051,7 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
     offset: 0,
     camber: 0
 }, m = "warm") {
-    const o = new ni;
-    let aoTexGTR, chromeMatGTR, leatherMatGTR, asphaltMatGTR;
-    const aoCanvasGTR = document.createElement("canvas"),
-        aoCtxGTR = aoCanvasGTR.getContext("2d");
-    aoCanvasGTR.width = 256;
-    aoCanvasGTR.height = 256;
-    aoCtxGTR.fillStyle = "#fff";
-    aoCtxGTR.fillRect(0, 0, 256, 256);
-    aoCtxGTR.fillStyle = "rgba(0,0,0,0.35)";
-    aoCtxGTR.beginPath();
-    aoCtxGTR.ellipse(128, 128, 90, 90, 0, 0, Math.PI * 2);
-    aoCtxGTR.fill();
-    aoTexGTR = new Hn(aoCanvasGTR);
-    aoTexGTR.colorSpace = un;
-        chromeMatGTR = new I_({
-            color: 0xffffff,
-            roughness: .04,
-            metalness: 1,
-            clearcoat: 1,
-            clearcoatRoughness: .02,
-            envMapIntensity: 1.5,
-            side: Dn
-        }),
-        leatherMatGTR = new oe({
-            color: "#4a3a2e",
-            roughness: .85,
-            metalness: .02,
-            side: Dn
-        }),
-        asphaltMatGTR = new oe({
-            color: "#2a2f33",
-            roughness: 1,
-            metalness: .05,
-            side: Dn
-        }),
+    const o = new ni,
         l = a === "high" ? new I_({
             color: paintColor(s),
             roughness: .25,
@@ -32132,15 +32059,11 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
             clearcoat: 1,
             clearcoatRoughness: .1,
             envMapIntensity: 1.1,
-            aoMap: aoTexGTR,
-            aoMapIntensity: 1,
             side: Dn
         }) : new oe({
             color: paintColor(s),
             roughness: .34,
             metalness: .12,
-            aoMap: aoTexGTR,
-            aoMapIntensity: 1,
             side: Dn
         }),
         u = new oe({
@@ -32303,7 +32226,7 @@ function RM_GTR(s = "panda", t = kl, e = "stock", a = "high", p = {
     const engine2jz=create2JZ(); o.add(engine2jz.group);
     const exhaustAssembly=new ni; exhaustAssembly.name="Conjunto do escapamento";
     exhaustAssembly.position.set(.58,.30,2.48);o.add(exhaustAssembly);
-    const upgradeExhaust=new ce(new Tn(.075,.075,.34,20,1,!0),chromeMatGTR);
+    const upgradeExhaust=new ce(new Tn(.075,.075,.34,20,1,!0),engine2jz.parts.materials.exhaust);
     upgradeExhaust.name="Tubo de escape";upgradeExhaust.rotation.x=Math.PI/2;exhaustAssembly.add(upgradeExhaust);
     const exhaustMouth=new ce(new Y0(.067,20),new oe({color:"#101415",roughness:1,side:Dn}));
     exhaustMouth.name="Interior da ponteira";exhaustMouth.position.z=.165;exhaustAssembly.add(exhaustMouth);
@@ -36564,9 +36487,7 @@ function cD(s, t, e) {
             map: asphaltTexture,
             bumpMap: e === "high" ? asphaltTexture : null,
             bumpScale: .035,
-            roughness: 1,
-            metalness: .05,
-            color: "#2a2f33",
+            roughness: .9,
             side: Dn
         }));
     v.name = "Acostamento Akina"; y.name = "Asfalto Akina";
@@ -36730,10 +36651,9 @@ function cD(s, t, e) {
         o.add(house)
     }
     a.push(walls,roof,windowMat,wallGeo,roofGeo,doorGeo,windowGeo);
-    // Parte A + C: árvores diversificadas (4 tipos) + streaming por célula (carrega só o perto da câmera)
+    // Parte A: árvores diversificadas — 4 tipos (folha larga, conífera, frutífera, palmeira)
     const H = e === "high" ? 2200 : 1600,
-        cellSize = 150,
-        loadRadius = 340,
+        // Troncos por tipo
         trunkGeoRound = new Tn(.18, .33, 5, 5),
         trunkMatRound = new oe({color: "#524e3d", roughness: 1}),
         trunkGeoThin = new Tn(.10, .20, 6, 4),
@@ -36742,6 +36662,7 @@ function cD(s, t, e) {
         trunkMatShort = new oe({color: "#4a3a2e", roughness: 1}),
         trunkGeoPalm = new Tn(.06, .06, 8, 4),
         trunkMatPalm = new oe({color: "#3d352c", roughness: 1}),
+        // Folhas / copas por tipo
         leafGeoRound = new zf(3.6, 8, 7),
         leafMatRound = new oe({color: "#69866b", roughness: 1, flatShading: !0}),
         leafGeoCone = new zf(2.2, 9, 5),
@@ -36750,31 +36671,16 @@ function cD(s, t, e) {
         leafMatSmall = new oe({color: "#8fb07a", roughness: 1, flatShading: !0}),
         leafGeoPalm = new Xe(.5, .12, 2.4),
         leafMatPalm = new oe({color: "#5c8a3d", roughness: 1, flatShading: !0}),
-        trunkGeos = [trunkGeoRound, trunkGeoThin, trunkGeoShort, trunkGeoPalm],
-        trunkMats = [trunkMatRound, trunkMatThin, trunkMatShort, trunkMatPalm],
-        leafSets = [
-            [leafGeoRound, leafMatRound],
-            [leafGeoCone, leafMatCone],
-            [leafGeoSmall, leafMatSmall]
-        ],
-        cellData = new Map(),
-        activeCells = new Set();
-    const cellKey = (x, z) => `${Math.floor(x / cellSize)},${Math.floor(z / cellSize)}`;
-    const ensureCell = (key) => {
-        let c = cellData.get(key);
-        if (!c) {
-            c = {
-                key,
-                trunks: [[], [], [], []],
-                leaves: [[[], [], []], [[], [], []], [[], [], []]],
-                palms: [],
-                meshes: null,
-                added: !1
-            };
-            cellData.set(key, c);
-        }
-        return c;
-    };
+        // InstancedMeshes por tipo (fundo fixo, frustum culling do Three.js trata o resto)
+        J0 = new fn(trunkGeoRound, trunkMatRound, H),
+        J1 = new fn(trunkGeoThin, trunkMatThin, H),
+        J2 = new fn(trunkGeoShort, trunkMatShort, H),
+        J3 = new fn(trunkGeoPalm, trunkMatPalm, H),
+        L0 = Array.from({length: 3}, () => new fn(leafGeoRound, leafMatRound, H)),
+        L1 = Array.from({length: 3}, () => new fn(leafGeoCone, leafMatCone, H)),
+        L2 = Array.from({length: 3}, () => new fn(leafGeoSmall, leafMatSmall, H)),
+        c0 = 0, c1 = 0, c2 = 0, c3 = 0,
+        l0 = [0, 0, 0], l1 = [0, 0, 0], l2 = [0, 0, 0];
     const dummyM = new an();
     for (let jt = 0; jt < H;) {
         let Kt, we;
@@ -36790,128 +36696,73 @@ function cD(s, t, e) {
         const ne = fo(Kt, we, St),
             kt = .75 + t() * 1.15,
             treeType = Math.floor(t() * 4);
-        const ck = cellKey(Kt, we),
-            cell = ensureCell(ck);
         E.position.set(Kt, ne + 2 * kt, we), E.scale.setScalar(kt), E.rotation.set(0, t() * Math.PI * 2, 0), E.updateMatrix();
         const Ae = new ee().setHSL(.30 + t() * .08, .20 + t() * .20, .20 + t() * .15);
         if (treeType === 0) {
-            cell.trunks[0].push(E.matrix.elements.slice());
+            J0.setMatrixAt(c0, E.matrix);
             for (let _e = 0; _e < 3; _e++) {
                 E.position.y = ne + (6.1 + _e * 3.1) * kt;
                 E.scale.set(kt * (1 - _e * .2), kt * (1 - _e * .14), kt * (1 - _e * .2));
                 E.updateMatrix();
-                cell.leaves[0][_e].push(E.matrix.elements.slice());
-                cell.leaves[0][_e + 3] = cell.leaves[0][_e + 3] || [];
-                cell.leaves[0][_e + 3].push(Ae.clone());
+                L0[_e].setMatrixAt(l0[_e], E.matrix);
+                L0[_e].setColorAt(l0[_e], Ae);
+                l0[_e]++;
             }
+            c0++;
         } else if (treeType === 1) {
             E.scale.set(kt * .85, kt * 1.1, kt * .85);
             E.updateMatrix();
-            cell.trunks[1].push(E.matrix.elements.slice());
+            J1.setMatrixAt(c1, E.matrix);
             for (let _e = 0; _e < 3; _e++) {
                 E.position.y = ne + (6.6 + _e * 3.4) * kt;
                 E.scale.set(kt * (1.05 - _e * .22), kt * (1.0 - _e * .18), kt * (1.05 - _e * .22));
                 E.updateMatrix();
-                cell.leaves[1][_e].push(E.matrix.elements.slice());
-                cell.leaves[1][_e + 3] = cell.leaves[1][_e + 3] || [];
-                cell.leaves[1][_e + 3].push(Ae.clone());
+                L1[_e].setMatrixAt(l1[_e], E.matrix);
+                L1[_e].setColorAt(l1[_e], Ae);
+                l1[_e]++;
             }
+            c1++;
         } else if (treeType === 2) {
             E.scale.set(kt * 1.1, kt * .7, kt * 1.1);
             E.updateMatrix();
-            cell.trunks[2].push(E.matrix.elements.slice());
+            J2.setMatrixAt(c2, E.matrix);
             for (let _e = 0; _e < 3; _e++) {
                 E.position.y = ne + (4.2 + _e * 2.2) * kt;
                 E.scale.set(kt * (1.15 - _e * .18), kt * (1.05 - _e * .16), kt * (1.15 - _e * .18));
                 E.updateMatrix();
-                cell.leaves[2][_e].push(E.matrix.elements.slice());
-                cell.leaves[2][_e + 3] = cell.leaves[2][_e + 3] || [];
-                cell.leaves[2][_e + 3].push(Ae.clone());
+                L2[_e].setMatrixAt(l2[_e], E.matrix);
+                L2[_e].setColorAt(l2[_e], Ae);
+                l2[_e]++;
             }
+            c2++;
         } else {
-            cell.trunks[3].push(E.matrix.elements.slice());
+            J3.setMatrixAt(c3, E.matrix);
             for (let side = 0; side < 4; side++) {
                 E.position.set(Kt, ne + (6.2 + side * .5) * kt, we);
                 E.rotation.set(0, side * Math.PI / 2, 0);
                 E.scale.set(kt * .9, kt * .18, kt * 2.2);
                 E.updateMatrix();
-                cell.palms.push({x: Kt, y: ne + (6.2 + side * .5) * kt, z: we, ry: side * Math.PI / 2, sx: kt * .9, sy: kt * .18, sz: kt * 2.2});
+                const palmLeaf = new ce(leafGeoPalm, leafMatPalm);
+                palmLeaf.position.copy(E.position);
+                palmLeaf.rotation.copy(E.rotation);
+                palmLeaf.scale.copy(E.scale);
+                palmLeaf.castShadow = !1;
+                palmLeaf.receiveShadow = e === "high";
+                o.add(palmLeaf);
             }
+            c3++;
         }
         jt++
     }
-    // Cria InstancedMesh por célula (área geográfica), não tudo de uma vez
-    const buildCell = (cell) => {
-        const trunks = [], leaves = [], palms = [];
-        for (let ti = 0; ti < 4; ti++) {
-            const mats = cell.trunks[ti];
-            if (!mats.length) continue;
-            const mesh = new fn(trunkGeos[ti], trunkMats[ti], mats.length);
-            mesh.instanceMatrix.needsUpdate = !0;
-            mesh.castShadow = !0;
-            mesh.receiveShadow = e === "high";
-            mesh.computeBoundingSphere();
-            for (let mi = 0; mi < mats.length; mi++) dummyM.fromArray(mats[mi]), mesh.setMatrixAt(mi, dummyM);
-            mesh.instanceMatrix.needsUpdate = !0;
-            trunks.push(mesh);
-            o.add(mesh);
-        }
-        for (let ti = 0; ti < 3; ti++) {
-            for (let li = 0; li < 3; li++) {
-                const mats = cell.leaves[ti][li];
-                if (!mats.length) continue;
-                const mesh = new fn(leafSets[ti][0], leafSets[ti][1], mats.length);
-                mesh.instanceMatrix.needsUpdate = !0;
-                mesh.receiveShadow = e === "high";
-                mesh.computeBoundingSphere();
-                const colors = cell.leaves[ti][li + 3];
-                for (let mi = 0; mi < mats.length; mi++) {
-                    dummyM.fromArray(mats[mi]);
-                    mesh.setMatrixAt(mi, dummyM);
-                    mesh.setColorAt(mi, colors[mi]);
-                }
-                mesh.instanceMatrix.needsUpdate = !0;
-                mesh.instanceColor.needsUpdate = !0;
-                leaves.push(mesh);
-                o.add(mesh);
-            }
-        }
-        for (const p of cell.palms) {
-            const leafMesh = new ce(leafGeoPalm, leafMatPalm);
-            leafMesh.position.set(p.x, p.y, p.z);
-            leafMesh.rotation.set(0, p.ry, 0);
-            leafMesh.scale.set(p.sx, p.sy, p.sz);
-            leafMesh.castShadow = !1;
-            leafMesh.receiveShadow = e === "high";
-            o.add(leafMesh);
-            palms.push(leafMesh);
-        }
-        cell.meshes = {trunks, leaves, palms};
-        cell.added = !0;
-    };
-    // Ativa as células inicialmente próximas (câmera começa no início da pista)
-    const updateTreeCells = (camX, camZ) => {
-        const loadDistSq = loadRadius * loadRadius;
-        for (const [key, cell] of cellData) {
-            const [cx, cz] = key.split(",").map(Number);
-            const cxw = cx * cellSize + cellSize / 2, czw = cz * cellSize + cellSize / 2;
-            const dx = cxw - camX, dz = czw - camZ;
-            const near = dx * dx + dz * dz < loadDistSq;
-            if (near && !cell.added) {
-                buildCell(cell);
-                activeCells.add(key);
-            } else if (!near && cell.added && activeCells.has(key)) {
-                const {trunks, leaves, palms} = cell.meshes;
-                for (const m of trunks) o.remove(m);
-                for (const m of leaves) o.remove(m);
-                for (const m of palms) o.remove(m);
-                cell.added = !1;
-                activeCells.delete(key);
-            }
-        }
-    };
-    // Ativa células ao redor da posição inicial do carro
-    updateTreeCells(0, 0);
+    J0.count = c0, J0.instanceMatrix.needsUpdate = !0, J0.castShadow = !0, J0.receiveShadow = e === "high", J0.computeBoundingSphere(), o.add(J0);
+    J1.count = c1, J1.instanceMatrix.needsUpdate = !0, J1.castShadow = !0, J1.receiveShadow = e === "high", J1.computeBoundingSphere(), o.add(J1);
+    J2.count = c2, J2.instanceMatrix.needsUpdate = !0, J2.castShadow = !0, J2.receiveShadow = e === "high", J2.computeBoundingSphere(), o.add(J2);
+    J3.count = c3, J3.instanceMatrix.needsUpdate = !0, J3.castShadow = !0, J3.receiveShadow = e === "high", J3.computeBoundingSphere(), o.add(J3);
+    for (let _e = 0; _e < 3; _e++) {
+        L0[_e].count = l0[_e], L0[_e].instanceMatrix.needsUpdate = !0, L0[_e].instanceColor.needsUpdate = !0, L0[_e].receiveShadow = e === "high", L0[_e].computeBoundingSphere(), o.add(L0[_e]);
+        L1[_e].count = l1[_e], L1[_e].instanceMatrix.needsUpdate = !0, L1[_e].instanceColor.needsUpdate = !0, L1[_e].receiveShadow = e === "high", L1[_e].computeBoundingSphere(), o.add(L1[_e]);
+        L2[_e].count = l2[_e], L2[_e].instanceMatrix.needsUpdate = !0, L2[_e].instanceColor.needsUpdate = !0, L2[_e].receiveShadow = e === "high", L2[_e].computeBoundingSphere(), o.add(L2[_e]);
+    }
     a.push(trunkGeoRound, trunkMatRound, trunkGeoThin, trunkMatThin, trunkGeoShort, trunkMatShort, trunkGeoPalm, trunkMatPalm, leafGeoRound, leafMatRound, leafGeoCone, leafMatCone, leafGeoSmall, leafMatSmall, leafGeoPalm, leafMatPalm);
     const F = new Z0(1, 0),
         G = new oe({
@@ -36964,9 +36815,6 @@ function cD(s, t, e) {
         group: o,
         setNight(jt) {
             R.color.set(jt ? "#5c666c" : "#b2bab4"), rt.color.set(jt ? "#2f4433" : "#69866b")
-        },
-        updateCamera(cp) {
-            updateTreeCells(cp.x, cp.z);
         },
         dispose() {
             s.remove(o);
@@ -38184,9 +38032,6 @@ class _D {
     cameraOrbitYaw = 0;
     cameraOrbitPitch = 0;
     gaugeElapsed = 0;
-    // Parte 9: desfoque de movimento
-    motionBlurRT = null,
-    motionBlurStrength = 0.5,
     worldQuality = "high";
     constructor(t, e, a, o, l = () => {}, u = hu, h = kl, d = "akina", f = "day", x = zr, _ = "stock") {
         openTerrain = a === "free"; this.host = t, this.settings = e, this.mode = a, this.onStats = o, this.onEarn = l, this.appearance = h, this.stance = {
@@ -38196,7 +38041,7 @@ class _D {
             antialias: e.quality === "high",
             powerPreference: "high-performance",
             stencil: !1
-        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.4, this.renderer.shadowMap.enabled = !0, this.renderer.shadowMap.type = El, this.renderer.shadowMap.autoUpdate = !0, this.renderer.shadowMap.needsUpdate = !0, this.motionBlurRT = new ls(window.innerWidth * this.renderScale, window.innerHeight * this.renderScale), this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 4.5), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 2.2, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = ((e.selectedCar === "gtr" ? RM_GTR : RM))(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), applyMechanicalUpgrades(this.car, u), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
+        }), this.renderer.setPixelRatio(Math.min(devicePixelRatio, e.quality === "high" ? 1.25 : 1) * this.renderScale), this.renderer.outputColorSpace = un, this.renderer.toneMapping = Of, this.renderer.toneMappingExposure = 1.4, this.renderer.shadowMap.enabled = !0, this.renderer.shadowMap.type = El, this.renderer.shadowMap.autoUpdate = !0, this.renderer.shadowMap.needsUpdate = !0, this.renderer.domElement.setAttribute("aria-label", "Jogo 3D: Toyota AE86 na pista de montanha Akina Pass"), t.appendChild(this.renderer.domElement), this.scene.background = new ee("#b2c5c3"), this.scene.fog = new W0("#b2c5c3", .00265), this.scene.add(this.envLighting.skyDome), this.sky = new YS("#d5e3e0", "#66765a", 1.5), this.scene.add(this.sky), this.sun = new v0("#fff1d4", 4.5), this.sun.castShadow = !0, this.sun.shadow.mapSize.set(Rm, Rm), this.sun.shadow.camera.left = -22, this.sun.shadow.camera.right = 22, this.sun.shadow.camera.top = 22, this.sun.shadow.camera.bottom = -22, this.sun.shadow.camera.near = 1, this.sun.shadow.camera.far = 150, this.sun.shadow.camera.updateProjectionMatrix(), this.sun.shadow.bias = -12e-5, this.sun.shadow.normalBias = .016, this.sun.shadow.radius = 2.2, this.scene.add(this.sun, this.sun.target), this.world = Em(this.scene, this.worldQuality, this.kind), this.setupTraffic(), this.car = ((e.selectedCar === "gtr" ? RM_GTR : RM))(e.paint, h, _, this.worldQuality, this.stance, e.headlight || "warm"), applyLivery(this.car, e), applyMechanicalUpgrades(this.car, u), this.scene.add(this.car.group), this.smoke = new vD(this.worldQuality), this.flames.setPerformance(this.worldQuality === "high"), this.scene.add(this.smoke.group), this.sparks = new SparkSystem(this.worldQuality === "high" ? 220 : 120), this.scene.add(this.sparks.group);
         for (const T of [-1, 1]) {
             const C = new tT("#ffeccb", 0, 70, .52, .45, 1);
             C.position.set(T * .52, .7, -2.05);
@@ -38360,7 +38205,7 @@ class _D {
         const e = this.scene.fog;
         e.color.set(t.fog), e.density = t.fogDensity, this.sky.color.set(t.hemiSky), this.sky.groundColor.set(t.hemiGround), this.sky.intensity = t.hemiIntensity, this.sun.color.set(t.sun), this.sun.intensity = t.sunIntensity, this.renderer.toneMappingExposure = this.night ? 1.18 : 1.08;
         this.updateHeadlightBeams();
-        this.envLighting.apply(this.scene, this.kind, this.night, this.worldQuality === "high"), this.smoke.setNight(this.night), this.world.setNight(this.night), this.world.updateFocus?.(this.x, this.z), this.world.updateCamera?.(this.camera.position), this.updateHazardReflections();
+        this.envLighting.apply(this.scene, this.kind, this.night, this.worldQuality === "high"), this.smoke.setNight(this.night), this.world.setNight(this.night), this.world.updateFocus?.(this.x, this.z), this.updateHazardReflections();
         const weather = this.settings.weather || "clear";
         if (weather === "fog") e.density = .022, e.color.set(this.night ? "#29363c" : "#aab6b4"), this.scene.background.copy(e.color);
         else if (weather === "rain") e.density = Math.max(e.density,.007), e.color.set(this.night ? "#28343c" : "#889b9d"), this.scene.background.copy(e.color), this.sun.intensity *= .58;
@@ -38707,16 +38552,7 @@ class _D {
                 ...this.stats
             }), this.uiTime = 0)
         }
-        this.multiplayer?.update(t, a), this.audio.update(Math.hypot(this.vx, this.vz), this.controls.throttle, this.stats.drifting, this.settings, this.paused, this.dynamics.rpm, this.exhaustStage, this.stats.driftAngle), this.camera.updateMatrixWorld(), this.smoke.sync(this.camera);
-        // Parte 9: desfoque de movimento
-        if (this.motionBlurRT) {
-            const prevRT = this.renderer.getRenderTarget();
-            this.renderer.setRenderTarget(this.motionBlurRT);
-            this.renderer.clear();
-            this.renderer.render(this.scene, this.camera);
-            this.renderer.setRenderTarget(prevRT);
-        }
-        this.renderer.render(this.scene, this.camera), this.frame = requestAnimationFrame(this.animate)
+        this.multiplayer?.update(t, a), this.audio.update(Math.hypot(this.vx, this.vz), this.controls.throttle, this.stats.drifting, this.settings, this.paused, this.dynamics.rpm, this.exhaustStage, this.stats.driftAngle), this.camera.updateMatrixWorld(), this.smoke.sync(this.camera), this.renderer.render(this.scene, this.camera), this.frame = requestAnimationFrame(this.animate)
     };
     dispose() {
         this.disposed = !0, this.multiplayer?.dispose(), this.crowd?.dispose(), cancelAnimationFrame(this.frame), this.resizeObserver.disconnect(), this.envLighting.dispose(this.scene), this.smoke.dispose(), this.flames.dispose(), this.sparks.dispose(), this.audio.dispose(), this.sun.shadow.dispose(), CM(this.scene), this.renderer.dispose(), this.renderer.forceContextLoss(), this.renderer.domElement.remove()
