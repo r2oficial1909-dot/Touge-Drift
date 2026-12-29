@@ -36651,37 +36651,18 @@ function cD(s, t, e) {
         o.add(house)
     }
     a.push(walls,roof,windowMat,wallGeo,roofGeo,doorGeo,windowGeo);
-    // Parte A: árvores diversificadas — 4 tipos (folha larga, conífera, frutífera, palmeira)
     const H = e === "high" ? 2200 : 1600,
-        // Troncos por tipo
-        trunkGeoRound = new Tn(.18, .33, 5, 5),
-        trunkMatRound = new oe({color: "#524e3d", roughness: 1}),
-        trunkGeoThin = new Tn(.10, .20, 6, 4),
-        trunkMatThin = new oe({color: "#3e2f23", roughness: 1}),
-        trunkGeoShort = new Tn(.22, .22, 3, 5),
-        trunkMatShort = new oe({color: "#4a3a2e", roughness: 1}),
-        trunkGeoPalm = new Tn(.06, .06, 8, 4),
-        trunkMatPalm = new oe({color: "#3d352c", roughness: 1}),
-        // Folhas / copas por tipo
-        leafGeoRound = new zf(3.6, 8, 7),
-        leafMatRound = new oe({color: "#69866b", roughness: 1, flatShading: !0}),
-        leafGeoCone = new zf(2.2, 9, 5),
-        leafMatCone = new oe({color: "#4a7c59", roughness: 1, flatShading: !0}),
-        leafGeoSmall = new zf(1.8, 6, 6),
-        leafMatSmall = new oe({color: "#8fb07a", roughness: 1, flatShading: !0}),
-        leafGeoPalm = new Xe(.5, .12, 2.4),
-        leafMatPalm = new oe({color: "#5c8a3d", roughness: 1, flatShading: !0}),
-        // InstancedMeshes por tipo (fundo fixo, frustum culling do Three.js trata o resto)
-        J0 = new fn(trunkGeoRound, trunkMatRound, H),
-        J1 = new fn(trunkGeoThin, trunkMatThin, H),
-        J2 = new fn(trunkGeoShort, trunkMatShort, H),
-        J3 = new fn(trunkGeoPalm, trunkMatPalm, H),
-        L0 = Array.from({length: 3}, () => new fn(leafGeoRound, leafMatRound, H)),
-        L1 = Array.from({length: 3}, () => new fn(leafGeoCone, leafMatCone, H)),
-        L2 = Array.from({length: 3}, () => new fn(leafGeoSmall, leafMatSmall, H)),
-        c0 = 0, c1 = 0, c2 = 0, c3 = 0,
-        l0 = [0, 0, 0], l1 = [0, 0, 0], l2 = [0, 0, 0];
-    const dummyM = new an();
+        N = new Tn(.18, .33, 5, 5),
+        Y = new oe({
+            color: "#524e3d",
+            roughness: 1
+        }),
+        J = new fn(N, Y, H),
+        rt = new oe({color: "#69866b", roughness: 1, flatShading: !0}),
+        V = new zf(3.6, 8, 7),
+        nt = Array.from({
+            length: 3
+        }, () => new fn(V, rt, H));
     for (let jt = 0; jt < H;) {
         let Kt, we;
         if (t() < .72) {
@@ -36694,76 +36675,14 @@ function cD(s, t, e) {
         const St = Xi(Kt, we);
         if (St.distance < 12 || St.distance > 420 || dirtContact(Kt, we).distance < 11 || cabinSites.some(site => (Kt-site.x)**2+(we-site.z)**2 < 100)) continue;
         const ne = fo(Kt, we, St),
-            kt = .75 + t() * 1.15,
-            treeType = Math.floor(t() * 4);
-        E.position.set(Kt, ne + 2 * kt, we), E.scale.setScalar(kt), E.rotation.set(0, t() * Math.PI * 2, 0), E.updateMatrix();
-        const Ae = new ee().setHSL(.30 + t() * .08, .20 + t() * .20, .20 + t() * .15);
-        if (treeType === 0) {
-            J0.setMatrixAt(c0, E.matrix);
-            for (let _e = 0; _e < 3; _e++) {
-                E.position.y = ne + (6.1 + _e * 3.1) * kt;
-                E.scale.set(kt * (1 - _e * .2), kt * (1 - _e * .14), kt * (1 - _e * .2));
-                E.updateMatrix();
-                L0[_e].setMatrixAt(l0[_e], E.matrix);
-                L0[_e].setColorAt(l0[_e], Ae);
-                l0[_e]++;
-            }
-            c0++;
-        } else if (treeType === 1) {
-            E.scale.set(kt * .85, kt * 1.1, kt * .85);
-            E.updateMatrix();
-            J1.setMatrixAt(c1, E.matrix);
-            for (let _e = 0; _e < 3; _e++) {
-                E.position.y = ne + (6.6 + _e * 3.4) * kt;
-                E.scale.set(kt * (1.05 - _e * .22), kt * (1.0 - _e * .18), kt * (1.05 - _e * .22));
-                E.updateMatrix();
-                L1[_e].setMatrixAt(l1[_e], E.matrix);
-                L1[_e].setColorAt(l1[_e], Ae);
-                l1[_e]++;
-            }
-            c1++;
-        } else if (treeType === 2) {
-            E.scale.set(kt * 1.1, kt * .7, kt * 1.1);
-            E.updateMatrix();
-            J2.setMatrixAt(c2, E.matrix);
-            for (let _e = 0; _e < 3; _e++) {
-                E.position.y = ne + (4.2 + _e * 2.2) * kt;
-                E.scale.set(kt * (1.15 - _e * .18), kt * (1.05 - _e * .16), kt * (1.15 - _e * .18));
-                E.updateMatrix();
-                L2[_e].setMatrixAt(l2[_e], E.matrix);
-                L2[_e].setColorAt(l2[_e], Ae);
-                l2[_e]++;
-            }
-            c2++;
-        } else {
-            J3.setMatrixAt(c3, E.matrix);
-            for (let side = 0; side < 4; side++) {
-                E.position.set(Kt, ne + (6.2 + side * .5) * kt, we);
-                E.rotation.set(0, side * Math.PI / 2, 0);
-                E.scale.set(kt * .9, kt * .18, kt * 2.2);
-                E.updateMatrix();
-                const palmLeaf = new ce(leafGeoPalm, leafMatPalm);
-                palmLeaf.position.copy(E.position);
-                palmLeaf.rotation.copy(E.rotation);
-                palmLeaf.scale.copy(E.scale);
-                palmLeaf.castShadow = !1;
-                palmLeaf.receiveShadow = e === "high";
-                o.add(palmLeaf);
-            }
-            c3++;
-        }
+            kt = .75 + t() * 1.15;
+        E.position.set(Kt, ne + 2 * kt, we), E.scale.setScalar(kt), E.rotation.set(0, t() * Math.PI * 2, 0), E.updateMatrix(), J.setMatrixAt(jt, E.matrix);
+        const Ae = new ee().setHSL(.32 + t() * .055, .18 + t() * .18, .22 + t() * .12);
+        for (let _e = 0; _e < nt.length; _e++) E.position.y = ne + (6.1 + _e * 3.1) * kt, E.scale.set(kt * (1 - _e * .2), kt * (1 - _e * .14), kt * (1 - _e * .2)), E.updateMatrix(), nt[_e].setMatrixAt(jt, E.matrix), nt[_e].setColorAt(jt, Ae);
         jt++
     }
-    J0.count = c0, J0.instanceMatrix.needsUpdate = !0, J0.castShadow = !0, J0.receiveShadow = e === "high", J0.computeBoundingSphere(), o.add(J0);
-    J1.count = c1, J1.instanceMatrix.needsUpdate = !0, J1.castShadow = !0, J1.receiveShadow = e === "high", J1.computeBoundingSphere(), o.add(J1);
-    J2.count = c2, J2.instanceMatrix.needsUpdate = !0, J2.castShadow = !0, J2.receiveShadow = e === "high", J2.computeBoundingSphere(), o.add(J2);
-    J3.count = c3, J3.instanceMatrix.needsUpdate = !0, J3.castShadow = !0, J3.receiveShadow = e === "high", J3.computeBoundingSphere(), o.add(J3);
-    for (let _e = 0; _e < 3; _e++) {
-        L0[_e].count = l0[_e], L0[_e].instanceMatrix.needsUpdate = !0, L0[_e].instanceColor.needsUpdate = !0, L0[_e].receiveShadow = e === "high", L0[_e].computeBoundingSphere(), o.add(L0[_e]);
-        L1[_e].count = l1[_e], L1[_e].instanceMatrix.needsUpdate = !0, L1[_e].instanceColor.needsUpdate = !0, L1[_e].receiveShadow = e === "high", L1[_e].computeBoundingSphere(), o.add(L1[_e]);
-        L2[_e].count = l2[_e], L2[_e].instanceMatrix.needsUpdate = !0, L2[_e].instanceColor.needsUpdate = !0, L2[_e].receiveShadow = e === "high", L2[_e].computeBoundingSphere(), o.add(L2[_e]);
-    }
-    a.push(trunkGeoRound, trunkMatRound, trunkGeoThin, trunkMatThin, trunkGeoShort, trunkMatShort, trunkGeoPalm, trunkMatPalm, leafGeoRound, leafMatRound, leafGeoCone, leafMatCone, leafGeoSmall, leafMatSmall, leafGeoPalm, leafMatPalm);
+    for (const jt of [J, ...nt]) jt.instanceMatrix.needsUpdate = !0, jt.castShadow = !1, jt.receiveShadow = e === "high", jt.computeBoundingSphere(), o.add(jt);
+    a.push(N, Y, V, rt);
     const F = new Z0(1, 0),
         G = new oe({
             color: "#7c8271",
